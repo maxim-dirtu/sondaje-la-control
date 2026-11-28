@@ -13,7 +13,9 @@ each (house, election) only (M-1.3, M-1.7), one per house, so each house counts 
   houses (M-2.6).
 - :func:`compute_relative`: all of the above.
 
-The results are **descriptive**: they carry no significance test yet (T-024, M-4). Wording is
+The results are **descriptive**: a difference between houses can be sampling noise. The
+significance tests of M-4 (T-024) are in :mod:`sondaje.stats.significance` (``sondaje
+significance``). Wording is
 neutral (ADR-0003): a positive house effect means the house's estimate was higher than the
 other houses' estimates, relative to the result; it says nothing about a motive.
 """
@@ -85,8 +87,8 @@ _ENTITY_COLUMNS = HOUSE_EFFECT_COLUMNS[:11]
 """Columns of :func:`common_entity_errors`."""
 
 NOT_SIGNIFICANCE = (
-    "Descriptive only: no significance test yet (T-024). A difference between houses can be "
-    "sampling noise."
+    "Descriptive only: a difference between houses can be sampling noise. Significance tests "
+    "(M-4) are in 'sondaje significance'."
 )
 
 
@@ -353,7 +355,8 @@ def register(subparsers: "Subparsers") -> None:
             "Prepare the data (M-1) and compute the errors (M-2.1 to M-2.4), then compare the "
             "final poll of each house with the other houses' final polls on a common "
             "comparison set (M-2.8): the relative house effect per entity (M-2.5) and the "
-            "relative accuracy (M-2.6). Descriptive only, with no significance test (T-024). "
+            "relative accuracy (M-2.6). Descriptive only; the significance tests (M-4) are in "
+            "'sondaje significance'. "
             "With --output, also write comparison_sets.csv, house_effects.csv and "
             "relative_accuracy.csv to that directory."
         ),

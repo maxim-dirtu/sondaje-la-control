@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-from sondaje.prep import Prepared, PrepError, prepare
+from sondaje.prep import OTHERS, Prepared, PrepError, prepare
 
 if TYPE_CHECKING:
     from sondaje.cli import Subparsers
@@ -52,6 +52,9 @@ BALLOT_CHANGE_KINDS = ("excluded", "withdrawn")
 STATUS_OK = "ok"
 STATUS_FEW_POLLS = "few_polls"
 STATUS_NO_REFERENCE = "no_reference"
+
+SCOPE_POOLINGS: tuple[str, ...] = ("pooled", "domestic_only")
+"""Values of :attr:`MarketConfig.scope_pooling`; ``pooled`` is the default."""
 
 CAMPAIGN_COLUMNS: tuple[str, ...] = (
     "poll_id",
@@ -137,8 +140,16 @@ class MarketConfig:
     """Evaluated polls below which a campaign house effect has status ``few_polls``."""
     interval_z: float = 1.645
     """Normal quantile of the reported interval (1.645: 90%, as in M-4.4)."""
+    include_others: bool = True
+    """Keep the "others" bucket (M-1.2) in M-3 (D-3 of T-023). ``False`` drops its rows; every
+    entity is smoothed separately, so the other entities do not change."""
+    scope_pooling: str = "pooled"
+    """M-3.1 target scope: ``pooled`` uses the ``domestic`` and ``total`` polls as published
+    (D-4 of T-023); ``domestic_only`` leaves the ``total``-scope polls out of M-3."""
 
     def __post_init__(self) -> None:
+        if self.scope_pooling not in SCOPE_POOLINGS:
+            raise ValueError(f"scope_pooling must be one of {SCOPE_POOLINGS}")
         if self.bandwidth_days <= 0:
             raise ValueError("bandwidth_days must be > 0")
         if self.max_gap_days < 0:
@@ -194,13 +205,19 @@ def campaign_rows(prepared: Prepared, config: MarketConfig | None = None) -> pd.
     Implements the poll selection of METHODOLOGY M-3.2: eligible polls (M-1.3 OI-3/OI-4,
     M-1.7) with fieldwork ending at most ``campaign_days`` before election day. ``y`` is the
     normalized share in pp; ``var = 100² · s(1-s)/n · deff`` is its sampling variance (M-4.1),
-    ``NaN`` when ``n`` is unknown.
+    ``NaN`` when ``n`` is unknown. With ``include_others = False`` the "others" rows are left
+    out; with ``scope_pooling = "domestic_only"`` the polls of ``total`` scope are left out.
     """
     config = config or MarketConfig()
     methodology = prepared.config
     rows = prepared.rows
     in_campaign = rows["days_before"].le(methodology.campaign_days).fillna(False).astype(bool)
-    selected = rows[rows["eligible"].astype(bool) & in_campaign].copy()
+    keep = rows["eligible"].astype(bool) & in_campaign
+    if not config.include_others:
+        keep &= rows["entity_id"] != OTHERS
+    if config.scope_pooling == "domestic_only":
+        keep &= rows["target_scope"] == "domestic"
+    selected = rows[keep].copy()
     share = selected["s"].astype(float)
     selected["y"] = 100.0 * share
     selected["var"] = 1e4 * share * (1.0 - share) / selected["n"].astype(float) * methodology.deff

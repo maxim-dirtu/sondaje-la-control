@@ -15,6 +15,7 @@ from sondaje.cli import main
 from sondaje.config import MethodologyConfig
 from sondaje.prep import (
     NO_FIELDWORK_END,
+    NOMINATION_COLUMNS,
     NOT_HEADLINE,
     OTHERS,
     PUBLISHED_AFTER_VOTE,
@@ -578,6 +579,26 @@ def test_m14_domestic_target_uses_domestic_results(prepared: Prepared) -> None:
     assert poll(prepared, P_EDGE)["target_scope"] == "domestic"
 
 
+def test_m14_result_scope_option_compares_every_poll_with_the_domestic_result(
+    data_dir: Path, prepared: Prepared
+) -> None:
+    # The default is the poll's own target scope (the tests above); the option is not.
+    assert MethodologyConfig().result_scope == "as_published"
+    domestic = prepare(data_dir, MethodologyConfig(result_scope="domestic"))
+    # P_TOTAL against the domestic result: omega .008 < 1% goes to "others" (with its 2 pp).
+    r = shares(domestic, P_TOTAL, "r")
+    assert r == pytest.approx({"alfa": 0.40, "beta": 0.30, "gama": 0.292, OTHERS: 0.008})
+    assert shares(domestic, P_TOTAL)[OTHERS] == pytest.approx(0.05)
+    assert poll(domestic, P_TOTAL)["target_scope"] == "domestic"
+    # Domestic polls are unchanged.
+    pd.testing.assert_frame_equal(
+        domestic.rows[domestic.rows["poll_id"] != P_TOTAL].reset_index(drop=True),
+        prepared.rows[prepared.rows["poll_id"] != P_TOTAL].reset_index(drop=True),
+    )
+    with pytest.raises(ValueError, match="result_scope"):
+        MethodologyConfig(result_scope="diaspora")
+
+
 # --- M-1.5 alliances, lists, withdrawals, rounds, candidate → party --------------------------
 
 
@@ -624,6 +645,21 @@ def test_m15_candidate_lean_attributed_only_to_a_single_supporting_party(
     # Parliamentary rows carry no attribution.
     parliamentary = prepared.rows[prepared.rows["election_id"] == PARL]
     assert parliamentary["supporting_party_id"].isna().all()
+
+
+def test_m15_nominating_party_ignores_endorsements(prepared: Prepared) -> None:
+    # maria: beta nominated, gama endorsed → beta (the single nominating party); ion → alfa.
+    got = set(prepared.nominations.itertuples(index=False, name=None))
+    assert got == {(R1, "ion", "alfa"), (R1, "maria", "beta"), (R2, "ion", "alfa")}
+    assert tuple(prepared.nominations.columns) == NOMINATION_COLUMNS
+
+
+def test_m15_several_nominating_parties_give_no_nomination(tmp_path: Path) -> None:
+    synth = synthetic()
+    synth.support(R1, "ana", "alfa", "nominated")
+    synth.support(R1, "ana", "beta", "nominated")
+    nominated = prepare(synth.write(tmp_path / "data")).nominations
+    assert "ana" not in set(nominated["entity_id"])
 
 
 def test_m15_unmapped_entity_is_an_error(tmp_path: Path) -> None:
