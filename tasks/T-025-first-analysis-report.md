@@ -1,7 +1,7 @@
 ---
 id: T-025
 title: First analysis report and parameter sensitivity
-status: review
+status: done
 phase: 2
 depends_on: [T-010, T-012, T-013, T-014, T-015, T-021, T-022, T-023, T-024]
 owner: claude-opus (github-copilot-cli)
