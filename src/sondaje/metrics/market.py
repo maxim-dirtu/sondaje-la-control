@@ -223,7 +223,7 @@ def campaign_rows(prepared: Prepared, config: MarketConfig | None = None) -> pd.
     selected["var"] = 1e4 * share * (1.0 - share) / selected["n"].astype(float) * methodology.deff
     selected["days_before"] = selected["days_before"].astype(int)
     regimes = ballot_regimes(prepared.adjustments, config)
-    selected["regime"] = selected["poll_id"].map(regimes).fillna(FINAL_BALLOT)
+    selected["regime"] = [regimes.get(poll_id, FINAL_BALLOT) for poll_id in selected["poll_id"]]
     return selected[list(CAMPAIGN_COLUMNS)].reset_index(drop=True)
 
 
