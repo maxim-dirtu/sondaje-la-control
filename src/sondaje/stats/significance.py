@@ -261,7 +261,7 @@ def lean_units(
     Left out: rows without a house effect (no other house in the election) and the common
     "others" (:data:`OTHERS`), whose content differs from one election to the next.
 
-    ``lean_id`` identifies the entity across elections (M-4.2):
+    ``lean_id`` identifies the entity across elections (METHODOLOGY M-4.5):
 
     - ``attribution="nominated"`` (the default; owner decision 2026-11-28): a presidential
       candidate counts as a party only when exactly one party (or alliance) officially
@@ -412,7 +412,7 @@ def t_test(he: Sequence[float], alternative: str = "two-sided") -> TTest:
 
 
 def bh_qvalues(p_values: pd.Series) -> pd.Series:
-    """Benjamini-Hochberg q-values (false discovery rate) of a family of p-values (M-4).
+    """Benjamini-Hochberg q-values (false discovery rate) of a family of p-values (M-4.5).
 
     The family is every non-empty p-value of ``p_values``; empty values stay empty. The
     q-value of the ``i``-th smallest of ``m`` p-values is ``min_{j>=i} min(1, m·p_(j)/j)``
@@ -439,7 +439,7 @@ def cross_election_tests(
     ``sign_q`` and ``t_q`` are the Benjamini-Hochberg q-values of ``sign_p`` and ``t_p`` over
     every tested combination of the table (:func:`bh_qvalues`). ``two_house_elections`` lists
     the elections where the unit's reference was a single other house (``n_ref_houses = 1``);
-    they stay in the tests and are flagged (owner decision, 2026-11-28).
+    they stay in the tests and are flagged (owner decision, 2026-11-28). Conventions: M-4.5.
     """
     _check_alternative(alternative)
     if min_elections < 2:

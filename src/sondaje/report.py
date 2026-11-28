@@ -625,6 +625,7 @@ def effect_sizes(report_tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
         triple = [*pair, "entity_id"]
         ra, ra_at = largest(rankings, pair, "ra", variation)
         mae, mae_at = largest(rankings, pair, "mae", variation)
+        b, b_at = largest(rankings, pair, "b", variation)
         he_max, he_at = largest(he, triple, "he", variation)
         che_max, che_at = largest(che, triple, "che", variation)
         base_pairs = set(
@@ -641,6 +642,8 @@ def effect_sizes(report_tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
                 "d_ra_at": ra_at,
                 "max_abs_d_mae": mae,
                 "d_mae_at": mae_at,
+                "max_abs_d_b": b,
+                "d_b_at": b_at,
                 "max_abs_d_he": he_max,
                 "d_he_at": he_at,
                 "max_abs_d_che": che_max,
@@ -872,7 +875,7 @@ def _limitations(report: Report) -> list[str]:
         f"**Sample of elections.** {len(elections)} elections ({', '.join(elections)}): one "
         "parliamentary election and the two rounds of one presidential election. The two "
         "rounds are two weeks apart and polled by the same houses, so their errors are "
-        "unlikely to be independent; they still count as separate units (M-1.5, owner decision "
+        "unlikely to be independent; they still count as separate units (M-1.6, owner decision "
         "2026-11-28).",
         f"**Houses.** {len(houses)} pollsters ({', '.join(houses)}; ADR-0012). Houses with a "
         f"final poll per election: {per_election}. A house effect is measured against the other "
@@ -1235,20 +1238,21 @@ def _section_effect_sizes(report: Report) -> str:
     for name, value, where in (
         ("RA", "max_abs_d_ra", "d_ra_at"),
         ("MAE", "max_abs_d_mae", "d_mae_at"),
+        ("B", "max_abs_d_b", "d_b_at"),
         ("he", "max_abs_d_he", "d_he_at"),
         ("che", "max_abs_d_che", "d_che_at"),
     ):
-        moved = table[value].fillna(0.0) >= 0.005
+        moved = table[value].fillna(0.0) >= (0.0005 if name == "B" else 0.005)
         columns[name] = table[value]
         columns[f"{name} at"] = table[where].where(moved, "-")
     columns["houses dropped"] = table["houses_dropped"].replace("", "-")
     view = pd.DataFrame(columns)
-    formats = dict.fromkeys(("RA", "MAE", "he", "che"), ".2f")
+    formats = dict.fromkeys(("RA", "MAE", "he", "che"), ".2f") | {"B": ".3f"}
     return (
-        "Largest absolute change from the baseline, in pp, of `RA` (M-2.6), `MAE` (M-2.2), "
-        "`he` (M-2.5) and `che` (M-3.2), and where it occurs (election/house or "
-        "election/house/entity; named entities only). `0.00` means the parameter does not "
-        "move that output on this data.\n\n" + _md_table(view, formats)
+        "Largest absolute change from the baseline of `RA` (M-2.6), `MAE` (M-2.2), `he` "
+        "(M-2.5) and `che` (M-3.2), in pp, and of `B` (M-2.4, log-odds), and where it occurs "
+        "(election/house or election/house/entity; named entities only). `0.00` means the "
+        "parameter does not move that output on this data.\n\n" + _md_table(view, formats)
     )
 
 

@@ -141,6 +141,14 @@ Polls from the same house for the same election are **not independent**. The
 statistical unit for cross-election inference is the pair `(house, election)`
 (`unit_id` in the prepared tables).
 
+- **Presidential rounds.** Each round is a separate election `E` (M-1.5), and
+  so a separate unit, even though the two rounds of one election are about two
+  weeks apart and polled by the same houses, so their errors are unlikely to
+  be independent (owner decision, 2026-11-28). Averaging the house effects of
+  the rounds into one unit per (house, presidential election) is a
+  sensitivity option of the significance tests only (`rounds = combined`,
+  `sondaje significance --rounds combined`); it never changes M-2 or M-3.
+
 ### M-1.7 Publication timing
 A poll whose first publication (`published_date`) is **on or after election
 day** is shown to users, with an explicit notice that it was published after
@@ -397,6 +405,49 @@ b_{h,j}   ~ N(0, τ_b²)          house bias, partially pooled
 Report the posterior mean of `b`, its 90% credible interval, and
 `P(b > 0)` / `P(b < 0)`.
 
+### M-4.5 Conventions of the frequentist tests (T-024, T-025)
+Choices M-4.1 to M-4.3 leave open. Implemented by `sondaje.stats.significance`.
+With three elections at most, every result of M-4.2 and M-4.3 is
+**preliminary** ([ADR-0007](decisions/0007-mvp-scope.md)).
+
+- **M-4.1 inputs.** Every eligible poll (M-1.3, M-1.7), in or out of the
+  window. `z = e / SE` with `e` from M-2.1 and `SE` in pp. `z` is empty when
+  the poll has no `n` (`no_sample_size`) or when `r` is 0 or 1
+  (`result_share_0_or_1`). `n_method = sample_size` overstates `n` (M-1.1
+  OI-5), and so overstates `|z|`.
+- **Units.** One `he` (M-2.5) per (house, election) (M-1.6), from the final
+  poll. Left out: elections where the house has no reference house (`he`
+  empty) and the common "others", whose content differs between elections.
+- **Entity identity across elections (`attribution`).** Default
+  `nominated` (owner decision, 2026-11-28): a presidential candidate counts
+  as a party only when exactly one party or alliance officially nominated
+  them (`candidate_support.csv`, `support_type = nominated`). Endorsements
+  never count. With several nominating parties (for example an alliance and
+  its member parties), or none, the candidate stays a separate entity, as in
+  M-1.5. If two candidates of one (house, election) would map to the same
+  party, both stay separate. Options, for sensitivity: `party` (the single
+  supporting party, nominating or endorsing, M-1.5) and `entity` (no
+  attribution).
+- **Tests.** Two-sided by default. A tie (`|he| ≤ 1e-9` pp) has no sign: it is
+  left out of the sign test and kept in the t-test. A (house, entity) with
+  fewer than 3 elections is reported as `insufficient (< 3 elections)` and is
+  not tested. With 3 elections a two-sided sign test cannot give a p-value
+  below 0.25 (`sign_p_min` is reported).
+- **Two-house elections.** In an election with only two houses, each `he` is
+  the mirror image of the other house's (M-2.8), so it does not show which
+  house deviates. Such units stay in the tests (owner decision, 2026-11-28)
+  and are listed per test in `two_house_elections`; reports flag them.
+- **Multiple comparisons.** Next to every raw p-value, the
+  Benjamini–Hochberg q-value (false discovery rate) is reported (owner
+  decision, 2026-11-28): `sign_q` for `sign_p`, `t_q` for `t_p`. The family is
+  every (house, entity) combination tested in the same run, one family per
+  test. The raw p-values are kept.
+- **Wording.** A small p- or q-value indicates a systematic deviation that
+  sampling noise alone is unlikely to produce; it says nothing about a motive
+  ([ADR-0003](decisions/0003-neutral-language.md)). A large one means the
+  values are consistent with sampling noise, or that the test has too little
+  power.
+
 ---
 
 ## M-5 Trust score
@@ -470,7 +521,12 @@ T-020 task Log.
 | `max_gap_days` | 28 days | M-3.1 | T-025 |
 | `max_extrapolation_days` | 7 days | M-3.1 | T-025 |
 | `regime_min_dropped` | 10 pp | M-3.1 | T-025 |
+| `include_others` ("others" in M-3) | true | M-3.1 | T-025 (sensitivity: false) |
+| `scope_pooling` (target scopes in M-3) | pooled | M-3.1 | T-025 (sensitivity: `domestic_only`) |
+| `result_scope` | as_published | M-1.4 | T-025 (sensitivity: `domestic` for every poll) |
 | `min_polls` (campaign house effect) | 3 | M-3.2 | T-025 |
+| `attribution` | nominated | M-4.5 | owner decision 2026-11-28 (options: `party`, `entity`) |
+| `rounds` | separate | M-1.6 | owner decision 2026-11-28 (sensitivity: `combined`) |
 | `deff` | 1.5 | M-4.1 | literature / T-040 |
 | `c1`, `c2` | 2 pp, 0.33 | M-3.3 | T-042 |
 | `herding_flag` | 0.5 | M-3.4 | T-041 |
