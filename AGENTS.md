@@ -144,6 +144,8 @@ command from the repository root (or your worktree root).
 | Error metrics (M-2.1 to M-2.4) | `uv run sondaje errors` (`--output build/errors`; `--zero-floor f` for the log-odds sensitivity) |
 | Relative house effect and accuracy (M-2.5, M-2.6) | `uv run sondaje relative` (`--output build/relative`; `--weighting recency\|equal`) |
 | Market average and campaign house effect (M-3.1, M-3.2) | `uv run sondaje market` (`--output build/m3`) |
+| Significance tests (M-4.1 to M-4.3, M-4.5) | `uv run sondaje significance` (`--output build/significance`) |
+| Analysis report with parameter sensitivity | `uv run sondaje report` (`--summary docs/reports/first-analysis.md` regenerates the committed summary) |
 | Archive a poll publication (download, SHA-256, Web Archive snapshot, manifest + inventory) | `uv run sondaje archive --pollster <id> <url>` |
 | Draft poll results from a text PDF / an HTML page (always reviewed before use) | `uv run sondaje extract-pdf ...` / `uv run sondaje extract-html ...` |
 | Render PDF pages to PNG for double entry | `uv run sondaje render-pdf ...` |
