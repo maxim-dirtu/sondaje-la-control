@@ -1,0 +1,420 @@
+# First analysis report: pollster accuracy and house effects (MVP data)
+
+> Generated from `data/` by `uv run sondaje report --summary docs/reports/first-analysis.md` (T-025). Do not edit by hand: change the data or the code and regenerate. The methodology is [METHODOLOGY.md](../METHODOLOGY.md) (M-1 to M-4); the full tables are written to `build/report/`.
+
+## 1. Limitations (read first)
+
+- **Sample of elections.** 3 elections (parl-2024-cd, pres-2025-r1, pres-2025-r2): one parliamentary election and the two rounds of one presidential election. The two rounds are two weeks apart and polled by the same houses, so their errors are unlikely to be independent; they still count as separate units (M-1.6, owner decision 2026-11-28).
+- **Houses.** 4 pollsters (atlasintel, curs, sociopol, verifield; ADR-0012). Houses with a final poll per election: `parl-2024-cd` 3, `pres-2025-r1` 3, `pres-2025-r2` 4. A house effect is measured against the other houses of the dataset only (M-2.8, I-013), so it is relative to 1 to 3 other houses, not to the whole industry.
+- **Data coverage.** 45 polls recorded, 36 eligible for the metrics, 17 inside the 28-day accuracy window, 10 final polls (one per house and election). 1 publication(s) in the inventories are not yet processed. Coverage per house and election is in section 2.
+- **Verified polls.** 20 of 45 polls (44%) are marked `verified` against the original publication; by house: atlasintel 8/11, curs 9/10, sociopol 2/19, verifield 1/5. Unverified values come from media reports of the poll and may contain transcription or reporting differences.
+- **Sample sizes.** 26 of 36 eligible polls publish only the total sample size (`n_method = sample_size`), which overstates the number of respondents behind the vote shares: their sampling errors are understated and their z-scores overstated (M-1.1 OI-5, M-4.1).
+- **Significance is preliminary** ([ADR-0007](../decisions/0007-mvp-scope.md)). Each (house, election) is one unit (M-1.6), so no house has more than 3 units; 3 of 29 (house, entity) combinations reach the 3 units a test needs. With 3 units a two-sided sign test cannot give a p-value below 0.25, and a t-test has 2 degrees of freedom. Benjamini-Hochberg q-values are shown next to the p-values.
+- **Two-candidate rounds** (pres-2025-r2): the two candidates' errors, and so their house effects, are mirror images of each other.
+- **Descriptive results.** Rankings and house effects describe systematic deviations of published polls from the result and from the other houses. A difference between houses can be sampling noise, and none of the figures says anything about a motive ([ADR-0003](../decisions/0003-neutral-language.md)).
+
+## Key figures
+
+- `parl-2024-cd`: on the common comparison set the final poll closest to the result was atlasintel (MAE 3.23 pp, 3 days out), the furthest curs (MAE 4.20 pp, 26 days out).
+- `pres-2025-r1`: on the common comparison set the final poll closest to the result was sociopol (MAE 3.38 pp, 4 days out), the furthest curs (MAE 4.72 pp, 24 days out).
+- `pres-2025-r2`: on the common comparison set the final poll closest to the result was atlasintel (MAE 3.14 pp, 3 days out), the furthest verifield (MAE 10.56 pp, 12 days out).
+- Largest final-poll house effect: sociopol showed victor-ponta ~9.0 pp higher than the other houses did, relative to the result (`pres-2025-r1`, he = +9.03 pp).
+- Rankings by relative accuracy: 3 of 4 stable across the grid (per election and the cross-election mean).
+- Final-poll house effect signs: 2 of 41 unstable across the grid; campaign house effect signs: 2 of 58.
+- 3 (house, entity) combinations tested (preliminary); smallest t-test q-value 0.46, smallest sign-test p-value 1.00 (floor 0.25 with 3 elections).
+
+## 2. Data coverage
+
+Polls recorded per election and house (`polls`), of which marked `verified`, eligible for the metrics (M-1.3, M-1.7), and inside the accuracy window, with the final poll used in the comparisons between houses.
+
+| election | house | polls | verified | eligible | in window | final poll: days before | final poll: target | final poll: verified |
+|---|---|---|---|---|---|---|---|---|
+| parl-2024-cd | atlasintel | 1 | 1 | 1 | 1 | 3 | domestic | True |
+| parl-2024-cd | curs | 5 | 5 | 5 | 1 | 26 | domestic | True |
+| parl-2024-cd | sociopol | 2 | 0 | 2 | 1 | 9 | domestic | False |
+| parl-2024-cd | verifield | 2 | 0 | 1 | 0 | - |  | - |
+| pres-2025-r1 | atlasintel | 8 | 5 | 5 | 3 | 3 | total | False |
+| pres-2025-r1 | curs | 4 | 4 | 3 | 1 | 24 | domestic | True |
+| pres-2025-r1 | sociopol | 16 | 2 | 12 | 5 | 4 | domestic | True |
+| pres-2025-r1 | verifield | 2 | 0 | 2 | 0 | - |  | - |
+| pres-2025-r2 | atlasintel | 2 | 2 | 2 | 2 | 3 | total | True |
+| pres-2025-r2 | curs | 1 | 0 | 1 | 1 | 7 | domestic | False |
+| pres-2025-r2 | sociopol | 1 | 0 | 1 | 1 | 6 | domestic | False |
+| pres-2025-r2 | verifield | 1 | 1 | 1 | 1 | 12 | domestic | True |
+
+Publications found in each house's inventory: `verified` (recorded as polls), `excluded` (no voting-intention topline for the election, or a duplicate), and `pending` (found but not yet processed).
+
+| election | house | found | verified | excluded | pending |
+|---|---|---|---|---|---|
+| (no election) | atlasintel | 2 | 0 | 2 | 0 |
+| (no election) | sociopol | 8 | 0 | 8 | 0 |
+| (no election) | verifield | 4 | 0 | 4 | 0 |
+| parl-2024-cd | atlasintel | 2 | 1 | 1 | 0 |
+| parl-2024-cd | curs | 11 | 5 | 6 | 0 |
+| parl-2024-cd | sociopol | 8 | 3 | 5 | 0 |
+| parl-2024-cd | verifield | 6 | 4 | 2 | 0 |
+| pres-2025-r1 | atlasintel | 16 | 12 | 4 | 0 |
+| pres-2025-r1 | curs | 8 | 3 | 5 | 0 |
+| pres-2025-r1 | sociopol | 50 | 31 | 18 | 1 |
+| pres-2025-r1 | verifield | 6 | 5 | 1 | 0 |
+| pres-2025-r2 | atlasintel | 4 | 2 | 2 | 0 |
+| pres-2025-r2 | curs | 5 | 2 | 3 | 0 |
+| pres-2025-r2 | sociopol | 8 | 1 | 7 | 0 |
+| pres-2025-r2 | verifield | 3 | 2 | 1 | 0 |
+
+Houses: `atlasintel` = AtlasIntel, `curs` = CURS, `sociopol` = Sociopol, `verifield` = Verifield.
+
+## 3. Accuracy of the final polls
+
+Final poll of each house (M-1.3). `MAE` is on the poll's own comparison set (M-2.2, `k` entities); `MAE common` on the common set of the election (M-2.8, `k common`); `RA` is `MAE common` minus the median of the other houses (M-2.6; negative: closer to the result than the others); `B` is the log-odds accuracy (M-2.4). Errors in pp; rank 1 is closest to the result.
+
+**parl-2024-cd**
+
+| house | days before | k | MAE | k common | MAE common | RA | B | rank RA | rank MAE |
+|---|---|---|---|---|---|---|---|---|---|
+| atlasintel | 3 | 12 | 2.02 | 7 | 3.23 | -0.50 | 0.295 | 1 | 1 |
+| sociopol | 9 | 7 | 3.27 | 7 | 3.27 | -0.45 | 0.264 | 2 | 2 |
+| curs | 26 | 8 | 3.92 | 7 | 4.20 | +0.95 | 0.369 | 3 | 3 |
+
+**pres-2025-r1**
+
+| house | days before | k | MAE | k common | MAE common | RA | B | rank RA | rank MAE |
+|---|---|---|---|---|---|---|---|---|---|
+| sociopol | 4 | 6 | 3.38 | 6 | 3.38 | -0.89 | 0.422 | 1 | 1 |
+| atlasintel | 3 | 6 | 3.80 | 6 | 3.80 | -0.25 | 0.359 | 2 | 2 |
+| curs | 24 | 6 | 4.72 | 6 | 4.72 | +1.13 | 0.558 | 3 | 3 |
+
+**pres-2025-r2**
+
+| house | days before | k | MAE | k common | MAE common | RA | B | rank RA | rank MAE |
+|---|---|---|---|---|---|---|---|---|---|
+| atlasintel | 3 | 2 | 3.14 | 2 | 3.14 | -5.02 | 0.126 | 1 | 1 |
+| curs | 7 | 2 | 7.16 | 2 | 7.16 | -1.00 | 0.287 | 2 | 2 |
+| sociopol | 6 | 2 | 8.16 | 2 | 8.16 | +1.00 | 0.327 | 3 | 3 |
+| verifield | 12 | 2 | 10.56 | 2 | 10.56 | +3.40 | 0.424 | 4 | 4 |
+
+**Across elections** (unweighted mean over the elections each house covers; descriptive only, because how to aggregate `RA` across elections is still open, T-043, and a house with one election is compared on that election alone)
+
+| house | elections | mean MAE | mean MAE common | mean RA | rank RA | rank MAE |
+|---|---|---|---|---|---|---|
+| atlasintel | 3 | 2.99 | 3.39 | -1.92 | 1 | 1 |
+| sociopol | 3 | 4.93 | 4.93 | -0.11 | 2 | 2 |
+| curs | 3 | 5.27 | 5.36 | +0.36 | 3 | 3 |
+| verifield | 1 | 10.56 | 10.56 | +3.40 | 4 | 4 |
+
+## 4. House effects per party (final polls)
+
+Relative house effect `he` of each final poll (M-2.5): the house's signed error minus the recency-weighted mean error of the other houses' final polls, on the common comparison set (M-2.8), in pp. Positive: the house showed the entity higher than the other houses did, relative to the result. `others` is the common "others" bucket.
+
+**parl-2024-cd** (3 houses)
+
+| house | psd | aur | pnl | usr | udmr | sos | others |
+|---|---|---|---|---|---|---|---|
+| atlasintel | -8.76 | +2.81 | -2.01 | +4.58 | +0.50 | -1.40 | +4.28 |
+| curs | +8.04 | -6.68 | +6.12 | -4.16 | -0.35 | +0.98 | -3.95 |
+| sociopol | +8.22 | -2.13 | +1.36 | -4.30 | -0.48 | +1.35 | -4.01 |
+
+Merged into the common "others": drept, fd, pot, reper, sens.
+
+**pres-2025-r1** (3 houses)
+
+| house | george-simion | crin-antonescu | nicusor-dan | victor-ponta | elena-lasconi | others |
+|---|---|---|---|---|---|---|
+| atlasintel | -4.83 | +7.30 | +3.47 | -8.86 | +1.27 | +1.64 |
+| curs | -5.18 | -0.03 | -1.86 | -1.08 | +2.23 | +5.92 |
+| sociopol | +5.39 | -7.35 | -3.31 | +9.03 | -1.51 | -2.26 |
+
+**pres-2025-r2** (4 houses)
+
+| house | nicusor-dan | george-simion |
+|---|---|---|
+| atlasintel | +5.09 | -5.09 |
+| curs | -1.26 | +1.26 |
+| sociopol | -2.67 | +2.67 |
+| verifield | -4.92 | +4.92 |
+
+## 5. Campaign house effects
+
+Campaign house effect `che` (M-3.2): the mean deviation of a house's campaign polls (up to 120 days before the vote) from the market average of the other houses at the same dates, in pp, with its 90% interval. `*`: fewer than 3 evaluated polls (`few_polls`); `-`: no other house polled at the same time.
+
+**parl-2024-cd**
+
+| house | psd | aur | pnl | usr | udmr | sos | pot | sens | fd | reper | drept | others |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| atlasintel | -8.5* [-12.6, -4.4] | +2.1* [-1.6, +5.8] | +0.1* [-3.2, +3.4] | +1.6* [-1.6, +4.8] | +1.1* [-0.9, +3.1] | -1.3* [-3.5, +0.8] | - | - | +0.1* [-1.1, +1.3] | - | - | -6.3* [-8.7, -3.9] |
+| curs | +4.8 [+2.3, +7.3] | -5.9 [-8.3, -3.5] | +5.4 [+3.3, +7.5] | -3.2 [-5.1, -1.3] | -0.6 [-1.7, +0.6] | +1.4 [+0.1, +2.7] | - | - | +0.9 [+0.1, +1.8] | - | - | +1.8 [+0.6, +3.0] |
+| sociopol | +2.9* [+0.4, +5.4] | -0.9* [-3.1, +1.3] | +1.8* [-1.1, +4.7] | -4.1* [-6.3, -2.0] | +0.3* [-0.9, +1.5] | +0.6* [-0.6, +1.9] | - | - | -0.8* [-1.8, +0.3] | -0.9* [-1.8, -0.1] | - | +4.6* [+2.5, +6.7] |
+| verifield | +0.8* [-2.7, +4.3] | +4.0* [+0.8, +7.1] | -6.5* [-9.2, -3.7] | +5.1* [+2.2, +8.1] | -0.5* [-2.1, +1.0] | -0.7* [-2.5, +1.0] | - | - | -0.1* [-1.4, +1.1] | +1.1* [+0.1, +2.2] | - | -0.5* [-2.0, +0.9] |
+
+**pres-2025-r1**
+
+| house | george-simion | crin-antonescu | nicusor-dan | victor-ponta | elena-lasconi | others |
+|---|---|---|---|---|---|---|
+| atlasintel | -1.9 [-6.2, +2.3] | +2.4 [-0.8, +5.5] | +7.0 [+3.2, +10.8] | -10.1 [-12.2, -7.9] | -1.9 [-4.0, +0.1] | -1.0 [-4.1, +2.2] |
+| curs | -6.6* [-9.4, -3.9] | +4.1 [+2.4, +5.8] | +0.4 [-3.8, +4.7] | -3.5* [-5.7, -1.2] | +0.9 [-3.5, +5.3] | +7.5 [+1.9, +13.1] |
+| sociopol | +5.0 [+3.0, +7.0] | -8.0 [-10.1, -5.9] | -8.0 [-10.6, -5.4] | +9.6 [+7.2, +12.0] | +3.3 [+2.0, +4.6] | -6.2 [-8.5, -4.0] |
+| verifield | +3.2* [+0.1, +6.2] | +5.8* [-8.9, +20.5] | -2.4* [-8.0, +3.2] | +5.5* [+2.9, +8.1] | -0.7* [-7.1, +5.7] | +2.3* [-4.6, +9.3] |
+
+**pres-2025-r2**
+
+| house | nicusor-dan | george-simion |
+|---|---|---|
+| atlasintel | +3.7* [+1.6, +5.8] | -3.7* [-5.8, -1.6] |
+| curs | +0.7* [-1.8, +3.2] | -0.7* [-3.2, +1.8] |
+| sociopol | -0.6* [-4.1, +2.8] | +0.6* [-2.8, +4.1] |
+| verifield | -3.3* [-8.0, +1.4] | +3.3* [-1.4, +8.0] |
+
+## 6. Significance (preliminary)
+
+**M-4.1 sampling z-scores.** 30 of 53 (final poll, entity) errors lie outside the 95% sampling band (|z| > 1.96), with `deff` = 1.5. Because `n` is overstated for most polls (section 1), this count is an upper bound. Errors this large are common in election polling: they show that sampling error alone does not explain the final-poll errors, not which house deviates.
+
+**M-4.2 / M-4.3 across elections** (preliminary; entities identified by the party that nominated the candidate; presidential rounds as separate units). 3 of 29 (house, entity) combinations have the 3 elections a test needs; the others are listed as insufficient in `build/report/tests.csv`. `sign p min` is the smallest p-value the sign test can give; q is the Benjamini-Hochberg q-value over the tested combinations.
+
+| house | entity | via | elections | mean he | +/- | sign p | sign q | sign p min | t | t p | t q | two-house |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| atlasintel | aur | aur, george-simion | 3 | -2.37 | 1/2 | 1.000 | 1.000 | 0.250 | -0.92 | 0.457 | 0.464 | - |
+| curs | aur | aur, george-simion | 3 | -3.54 | 1/2 | 1.000 | 1.000 | 0.250 | -1.45 | 0.284 | 0.464 | - |
+| sociopol | aur | aur, george-simion | 3 | +1.98 | 2/1 | 1.000 | 1.000 | 0.250 | +0.90 | 0.464 | 0.464 | - |
+
+A p-value or q-value above 0.05 means the house effects are consistent with sampling noise or that three elections give the tests too little power; it is not evidence of no lean.
+
+## 7. Sensitivity analysis
+
+### 7.1 Grid
+
+One parameter at a time is changed from the defaults (not a full factorial). `affects` names the outputs the parameter can change; the others are identical to the baseline by construction.
+
+| variation | parameter | value | affects |
+|---|---|---|---|
+| baseline | defaults | METHODOLOGY defaults | M-2, M-3, M-4 |
+| window-21 | window_days (M-1.3) | 21 | M-2, M-4 |
+| window-35 | window_days (M-1.3) | 35 | M-2, M-4 |
+| tau-5 | tau (M-1.3) | 5 | M-2.5, M-4 |
+| tau-10 | tau (M-1.3) | 10 | M-2.5, M-4 |
+| threshold-0.5 | small_party_threshold (M-1.2) | 0.5% | M-2, M-3, M-4 |
+| threshold-2 | small_party_threshold (M-1.2) | 2% | M-2, M-3, M-4 |
+| lt-0 | lt_fraction (M-1.1) | 0 | M-2, M-3, M-4 |
+| lt-1 | lt_fraction (M-1.1) | 1 | M-2, M-3, M-4 |
+| share-base-all-first | share_base_priority (M-1.1) | all_respondents first | M-2, M-3, M-4 |
+| zero-floor-0.005 | zero_floor (M-2.7) | 0.005 | B only |
+| weighting-equal | weighting (M-2.8) | equal | M-2.5, M-4 |
+| bandwidth-7 | bandwidth_days (M-3.1) | 7 | M-3 |
+| bandwidth-21 | bandwidth_days (M-3.1) | 21 | M-3 |
+| max-gap-14 | max_gap_days (M-3.1) | 14 | M-3 |
+| max-gap-42 | max_gap_days (M-3.1) | 42 | M-3 |
+| regime-5 | regime_min_dropped (M-3.1) | 5 pp | M-3 |
+| regime-20 | regime_min_dropped (M-3.1) | 20 pp | M-3 |
+| regime-off | regime_min_dropped (M-3.1) | no regimes (one curve) | M-3 |
+| others-out-m3 | "others" in M-3 (T-023 D-3) | left out | M-3 |
+| result-domestic | result scope (M-1.4, T-023 D-4) | every poll vs. the domestic result | M-2, M-4 |
+| campaign-domestic-only | campaign scope (M-3.1, T-023 D-4) | total-scope polls left out of M-3 | M-3 |
+| early-finals-excluded | final polls > 21 days out (CURS) | excluded from M-2.5/M-2.6 | M-2, M-4 |
+| rounds-combined | presidential rounds (M-1.6) | one unit (averaged) | M-4 only |
+| attribution-party | candidate attribution (M-4.2) | single supporting party (nominated or endorsed) | M-4 only |
+| attribution-entity | candidate attribution (M-4.2) | entity (no attribution) | M-4 only |
+
+### 7.2 Instability rules
+
+- **Ranking.** The houses of an election (or of the cross-election mean) are ordered by one metric, lowest first. The ranking is *unstable* when at least one variation puts two houses that are present in both runs in the other order. A house that drops out of a variation (for example, no final poll inside a 21-day window) does not by itself make the ranking unstable.
+- **Sign.** A house effect (`he`, M-2.5; `che`, M-3.2) above +0.5 pp is positive, below -0.5 pp negative, and in between near zero (half of the 1 pp to which most polls are published). The sign is *unstable* when at least one variation gives a positive value and at least one a negative value. The common "others" is left out of this rule, because its content changes with the parameters (M-1.2, M-2.8).
+- **Test.** A cross-election test (M-4.2, M-4.3) is *unstable* when, in at least one variation, it is no longer tested (fewer than 3 elections) or its mean house effect changes sign under the rule above.
+
+### 7.3 Size of the changes
+
+Largest absolute change from the baseline of `RA` (M-2.6), `MAE` (M-2.2), `he` (M-2.5) and `che` (M-3.2), in pp, and of `B` (M-2.4, log-odds), and where it occurs (election/house or election/house/entity; named entities only). `0.00` means the parameter does not move that output on this data.
+
+| variation | RA | RA at | MAE | MAE at | B | B at | he | he at | che | che at | houses dropped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| window-21 | 0.67 | pres-2025-r1/atlasintel | 0.00 | - | 0.000 | - | 0.43 | pres-2025-r1/atlasintel/george-simion | 0.00 | - | curs (parl-2024-cd); curs (pres-2025-r1) |
+| window-35 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| tau-5 | 0.00 | - | 0.00 | - | 0.000 | - | 0.57 | parl-2024-cd/curs/psd | 0.00 | - | - |
+| tau-10 | 0.00 | - | 0.00 | - | 0.000 | - | 0.58 | parl-2024-cd/sociopol/psd | 0.00 | - | - |
+| threshold-0.5 | 0.00 | - | 0.92 | pres-2025-r1/atlasintel | 0.013 | pres-2025-r1/atlasintel | 0.00 | - | 0.00 | - | - |
+| threshold-2 | 0.00 | - | 0.34 | parl-2024-cd/atlasintel | 0.014 | parl-2024-cd/atlasintel | 0.00 | - | 0.00 | - | - |
+| lt-0 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| lt-1 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| share-base-all-first | 0.02 | pres-2025-r1/atlasintel | 0.02 | pres-2025-r1/atlasintel | 0.003 | pres-2025-r1/atlasintel | 0.08 | parl-2024-cd/atlasintel/udmr | 0.08 | parl-2024-cd/atlasintel/udmr | - |
+| zero-floor-0.005 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| weighting-equal | 0.00 | - | 0.00 | - | 0.000 | - | 4.92 | parl-2024-cd/sociopol/psd | 0.00 | - | - |
+| bandwidth-7 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 1.59 | parl-2024-cd/atlasintel/aur | - |
+| bandwidth-21 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.65 | parl-2024-cd/atlasintel/usr | - |
+| max-gap-14 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 2.81 | parl-2024-cd/curs/aur | - |
+| max-gap-42 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.62 | pres-2025-r1/sociopol/victor-ponta | - |
+| regime-5 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| regime-20 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| regime-off | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 2.55 | pres-2025-r1/atlasintel/crin-antonescu | - |
+| others-out-m3 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| result-domestic | 1.56 | pres-2025-r2/atlasintel | 1.56 | pres-2025-r2/atlasintel | 0.063 | pres-2025-r2/atlasintel | 2.26 | pres-2025-r1/atlasintel/george-simion | 0.00 | - | - |
+| campaign-domestic-only | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 2.19 | pres-2025-r1/atlasintel/nicusor-dan | - |
+| early-finals-excluded | 0.67 | pres-2025-r1/atlasintel | 0.00 | - | 0.000 | - | 0.43 | pres-2025-r1/atlasintel/george-simion | 0.00 | - | curs (parl-2024-cd); curs (pres-2025-r1) |
+| rounds-combined | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| attribution-party | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| attribution-entity | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+
+### 7.4 Rankings across the grid
+
+**By relative accuracy RA (M-2.6)**
+
+| election | baseline order (closest first) | stable | variations that change the order |
+|---|---|---|---|
+| parl-2024-cd | atlasintel < sociopol < curs | stable | - |
+| pres-2025-r1 | sociopol < atlasintel < curs | stable | - |
+| pres-2025-r2 | atlasintel < curs < sociopol < verifield | stable | - |
+| all | atlasintel < sociopol < curs < verifield | **unstable** | window-21: atlasintel < curs < sociopol < verifield \| early-finals-excluded: atlasintel < curs < sociopol < verifield |
+
+**By MAE on the poll's own comparison set (M-2.2)**
+
+| election | baseline order (closest first) | stable | variations that change the order |
+|---|---|---|---|
+| parl-2024-cd | atlasintel < sociopol < curs | stable | - |
+| pres-2025-r1 | sociopol < atlasintel < curs | **unstable** | threshold-0.5: atlasintel < sociopol < curs |
+| pres-2025-r2 | atlasintel < curs < sociopol < verifield | stable | - |
+| all | atlasintel < sociopol < curs < verifield | stable | - |
+
+**By log-odds accuracy B (M-2.4)**
+
+| election | baseline order (closest first) | stable | variations that change the order |
+|---|---|---|---|
+| parl-2024-cd | sociopol < atlasintel < curs | stable | - |
+| pres-2025-r1 | atlasintel < sociopol < curs | stable | - |
+| pres-2025-r2 | atlasintel < curs < sociopol < verifield | stable | - |
+| all | atlasintel < sociopol < curs < verifield | **unstable** | window-21: atlasintel < curs < sociopol < verifield \| early-finals-excluded: atlasintel < curs < sociopol < verifield |
+
+**Order by variation** (closest first; `(2)`: only two houses, so the house effects are mirror images). Variations that cannot change M-2 (M-3 and M-4 only) are omitted.
+
+*relative accuracy RA (M-2.6)*
+
+| variation | parl-2024-cd | pres-2025-r1 | pres-2025-r2 | all |
+|---|---|---|---|---|
+| baseline | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| window-21 | atlasintel < sociopol (2) | sociopol < atlasintel (2) | atlasintel < curs < sociopol < verifield | atlasintel < curs < sociopol < verifield |
+| window-35 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| tau-5 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| tau-10 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| threshold-0.5 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| threshold-2 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| lt-0 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| lt-1 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| share-base-all-first | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| weighting-equal | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| result-domestic | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| early-finals-excluded | atlasintel < sociopol (2) | sociopol < atlasintel (2) | atlasintel < curs < sociopol < verifield | atlasintel < curs < sociopol < verifield |
+
+*MAE on the poll's own comparison set (M-2.2)*
+
+| variation | parl-2024-cd | pres-2025-r1 | pres-2025-r2 | all |
+|---|---|---|---|---|
+| baseline | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| window-21 | atlasintel < sociopol (2) | sociopol < atlasintel (2) | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| window-35 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| tau-5 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| tau-10 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| threshold-0.5 | atlasintel < sociopol < curs | atlasintel < sociopol < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| threshold-2 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| lt-0 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| lt-1 | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| share-base-all-first | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| weighting-equal | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| result-domestic | atlasintel < sociopol < curs | sociopol < atlasintel < curs | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+| early-finals-excluded | atlasintel < sociopol (2) | sociopol < atlasintel (2) | atlasintel < curs < sociopol < verifield | atlasintel < sociopol < curs < verifield |
+
+### 7.5 Final polls fielded 24-26 days before the vote
+
+Final polls fielded more than 21 days before the vote: curs in `parl-2024-cd` (26 days), curs in `pres-2025-r1` (24 days). Such a poll carries the movement of opinion after its fieldwork in its own error (T-022 Follow-ups). Three treatments:
+
+1. **As-is** (baseline): compared like any final poll; in the other houses' reference its recency weight is small.
+2. **Excluded** (`early-finals-excluded`): the house drops out of M-2.5/M-2.6 in that election (the same final polls as a 21-day window).
+3. **Same period** (`time-matched`): each final poll is compared with the other houses' campaign market at its own fieldwork date (the M-3.2 deviation of that poll) instead of with the result. This measures a house effect, not accuracy, so it gives no ranking.
+
+| election | metric | as-is order | excluded: order | depends on the treatment |
+|---|---|---|---|---|
+| parl-2024-cd | ra | atlasintel < sociopol < curs | atlasintel < sociopol | no |
+| parl-2024-cd | mae | atlasintel < sociopol < curs | atlasintel < sociopol | no |
+| parl-2024-cd | b | sociopol < atlasintel < curs | sociopol < atlasintel | no |
+| pres-2025-r1 | ra | sociopol < atlasintel < curs | sociopol < atlasintel | no |
+| pres-2025-r1 | mae | sociopol < atlasintel < curs | sociopol < atlasintel | no |
+| pres-2025-r1 | b | atlasintel < sociopol < curs | atlasintel < sociopol | no |
+| pres-2025-r2 | ra | atlasintel < curs < sociopol < verifield | atlasintel < curs < sociopol < verifield | no |
+| pres-2025-r2 | mae | atlasintel < curs < sociopol < verifield | atlasintel < curs < sociopol < verifield | no |
+| pres-2025-r2 | b | atlasintel < curs < sociopol < verifield | atlasintel < curs < sociopol < verifield | no |
+| all | ra | atlasintel < sociopol < curs < verifield | atlasintel < curs < sociopol < verifield | yes |
+| all | mae | atlasintel < sociopol < curs < verifield | atlasintel < sociopol < curs < verifield | no |
+| all | b | atlasintel < sociopol < curs < verifield | atlasintel < curs < sociopol < verifield | yes |
+
+`no` means that the order of the houses that remain is the same; the excluded house has no rank in that election, so its place there rests on its early poll alone.
+
+Final polls against the result (`he`, M-2.5) and against the other houses at the same dates (`same period`, M-3.2 deviation of the final poll), in pp; named entities only:
+
+| election | house | days before | entity | he | same period |
+|---|---|---|---|---|---|
+| parl-2024-cd | atlasintel | 3 | aur | +2.81 | +2.12 |
+| parl-2024-cd | atlasintel | 3 | pnl | -2.01 | +0.09 |
+| parl-2024-cd | atlasintel | 3 | psd | -8.76 | -8.48 |
+| parl-2024-cd | atlasintel | 3 | sos | -1.40 | -1.34 |
+| parl-2024-cd | atlasintel | 3 | udmr | +0.50 | +1.07 |
+| parl-2024-cd | atlasintel | 3 | usr | +4.58 | +1.59 |
+| parl-2024-cd | curs | 26 | aur | -6.68 | -6.54 |
+| parl-2024-cd | curs | 26 | pnl | +6.12 | +5.75 |
+| parl-2024-cd | curs | 26 | psd | +8.04 | +5.49 |
+| parl-2024-cd | curs | 26 | sos | +0.98 | +0.70 |
+| parl-2024-cd | curs | 26 | udmr | -0.35 | +0.10 |
+| parl-2024-cd | curs | 26 | usr | -4.16 | -4.50 |
+| parl-2024-cd | sociopol | 9 | aur | -2.13 | +0.27 |
+| parl-2024-cd | sociopol | 9 | pnl | +1.36 | +0.01 |
+| parl-2024-cd | sociopol | 9 | psd | +8.22 | +2.55 |
+| parl-2024-cd | sociopol | 9 | sos | +1.35 | +0.98 |
+| parl-2024-cd | sociopol | 9 | udmr | -0.48 | -0.23 |
+| parl-2024-cd | sociopol | 9 | usr | -4.30 | -2.81 |
+| pres-2025-r1 | atlasintel | 3 | crin-antonescu | +7.30 | +4.12 |
+| pres-2025-r1 | atlasintel | 3 | elena-lasconi | +1.27 | +1.80 |
+| pres-2025-r1 | atlasintel | 3 | george-simion | -4.83 | -1.07 |
+| pres-2025-r1 | atlasintel | 3 | nicusor-dan | +3.47 | +3.21 |
+| pres-2025-r1 | atlasintel | 3 | victor-ponta | -8.86 | -7.63 |
+| pres-2025-r1 | curs | 24 | crin-antonescu | -0.03 | +4.19 |
+| pres-2025-r1 | curs | 24 | elena-lasconi | +2.23 | +1.47 |
+| pres-2025-r1 | curs | 24 | george-simion | -5.18 | -8.29 |
+| pres-2025-r1 | curs | 24 | nicusor-dan | -1.86 | -0.84 |
+| pres-2025-r1 | curs | 24 | victor-ponta | -1.08 | -2.09 |
+| pres-2025-r1 | sociopol | 4 | crin-antonescu | -7.35 | -3.70 |
+| pres-2025-r1 | sociopol | 4 | elena-lasconi | -1.51 | -2.59 |
+| pres-2025-r1 | sociopol | 4 | george-simion | +5.39 | +3.61 |
+| pres-2025-r1 | sociopol | 4 | nicusor-dan | -3.31 | -0.67 |
+| pres-2025-r1 | sociopol | 4 | victor-ponta | +9.03 | +5.40 |
+| pres-2025-r2 | atlasintel | 3 | george-simion | -5.09 | -3.93 |
+| pres-2025-r2 | atlasintel | 3 | nicusor-dan | +5.09 | +3.93 |
+| pres-2025-r2 | curs | 7 | george-simion | +1.26 | -0.73 |
+| pres-2025-r2 | curs | 7 | nicusor-dan | -1.26 | +0.73 |
+| pres-2025-r2 | sociopol | 6 | george-simion | +2.67 | +0.63 |
+| pres-2025-r2 | sociopol | 6 | nicusor-dan | -2.67 | -0.63 |
+| pres-2025-r2 | verifield | 12 | george-simion | +4.92 | +3.31 |
+| pres-2025-r2 | verifield | 12 | nicusor-dan | -4.92 | -3.31 |
+
+### 7.6 Signs of the house effects across the grid
+
+**Final-poll house effects `he` (M-2.5)**: 2 of 41 (election, house, entity) signs are unstable.
+
+| election | house | entity | baseline | min | max | opposite sign in |
+|---|---|---|---|---|---|---|
+| parl-2024-cd | sociopol | aur | -2.13 | -2.40 | +1.30 | weighting-equal (+1.30) |
+| parl-2024-cd | sociopol | pnl | +1.36 | -1.70 | +1.60 | weighting-equal (-1.70) |
+
+**Campaign house effects `che` (M-3.2)**: 2 of 58 (election, house, entity) signs are unstable.
+
+| election | house | entity | baseline | min | max | opposite sign in |
+|---|---|---|---|---|---|---|
+| pres-2025-r2 | sociopol | george-simion | +0.63 | -0.70 | +0.63 | campaign-domestic-only (-0.70) |
+| pres-2025-r2 | sociopol | nicusor-dan | -0.63 | -0.63 | +0.70 | campaign-domestic-only (+0.70) |
+
+### 7.7 Cross-election tests across the grid
+
+Every (house, entity) tested in at least one run. Presidential rounds as one unit (`rounds-combined`) and the other attribution modes change only these tests. `two-house elections in`: runs where a tested unit had a single reference house (kept in the test and flagged).
+
+| house | entity | baseline | mean he | t p | t q | stable | changes | two-house elections in |
+|---|---|---|---|---|---|---|---|---|
+| atlasintel | aur | tested | -2.37 | 0.457 | 0.464 | **unstable** | rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | window-21: parl-2024-cd, pres-2025-r1 \| early-finals-excluded: parl-2024-cd, pres-2025-r1 |
+| curs | aur | tested | -3.54 | 0.284 | 0.464 | **unstable** | window-21: 1 election(s) \| early-finals-excluded: 1 election(s) \| rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | - |
+| sociopol | aur | tested | +1.98 | 0.464 | 0.464 | **unstable** | rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | window-21: parl-2024-cd, pres-2025-r1 \| early-finals-excluded: parl-2024-cd, pres-2025-r1 |
+
+## Files
+
+`uv run sondaje report` writes, to `build/report/`: `variations.csv`, `rankings.csv`, `house_effects.csv`, `campaign_effects.csv`, `tests.csv`, `rank_stability.csv`, `he_stability.csv`, `che_stability.csv`, `test_stability.csv`, `effect_sizes.csv`, `time_matched.csv`, `coverage.csv`, `inventory.csv`, and this summary as `first-analysis.md`. Every CSV is in long form with a `variation_id` column where it covers the grid.

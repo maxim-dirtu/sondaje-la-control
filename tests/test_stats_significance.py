@@ -17,18 +17,21 @@ from sondaje.cli import main
 from sondaje.config import MethodologyConfig
 from sondaje.metrics.errors import ErrorMetrics, MetricsInputError, compute_errors
 from sondaje.metrics.relative import compute_relative
-from sondaje.prep import OTHERS, Prepared
+from sondaje.prep import NOMINATION_COLUMNS, OTHERS, Prepared
 from sondaje.stats.significance import (
     LEAN_UNIT_COLUMNS,
     NOTE,
     STATUS_INSUFFICIENT,
     STATUS_TESTED,
     TEST_COLUMNS,
+    TWO_HOUSE_NOTE,
     Z_DEGENERATE_RESULT,
     Z_NO_SAMPLE_SIZE,
     Z_OK,
     Z_SCORE_COLUMNS,
     Significance,
+    bh_qvalues,
+    combine_rounds,
     compute_significance,
     cross_election_tests,
     lean_units,
@@ -404,7 +407,7 @@ def test_party_attribution_follows_the_supporting_party() -> None:
     polls += [Poll(h, "e1", two(0.40)) for h in "bc"]
     polls += [Poll(h, e, cand(0.40), parties=support) for h in "bc" for e in ("e2", "e3")]
     metrics = metrics_of(*polls)
-    by_party = compute_significance(metrics)
+    by_party = compute_significance(metrics, attribution="party")
     alfa = row_of(by_party, "a", "alfa")
     assert alfa["n_elections"] == 3
     assert alfa["entities"] == "alfa;ion"
@@ -422,8 +425,115 @@ def test_party_attribution_falls_back_when_two_rows_share_a_party() -> None:
     support = (("ion", "alfa"), ("ana", "alfa"))
     polls = [Poll("a", "e1", entities, parties=support)]
     polls += [Poll(h, "e1", exact, parties=support) for h in "bc"]
-    units = compute_significance(metrics_of(*polls)).lean_units
+    metrics = metrics_of(*polls)
+    units = compute_significance(metrics, attribution="party").lean_units
     assert set(units["lean_id"]) == {"ion", "ana", "vasile"}
+    both = nominations(("e1", "ion", "alfa"), ("e1", "ana", "alfa"))
+    units = compute_significance(metrics, nominations=both).lean_units
+    assert set(units["lean_id"]) == {"ion", "ana", "vasile"}
+
+
+def nominations(*rows: tuple[str, str, str]) -> pd.DataFrame:
+    return pd.DataFrame(rows, columns=list(NOMINATION_COLUMNS))
+
+
+def candidate_metrics() -> ErrorMetrics:
+    # e1 parliamentary (party alfa); e2 and e3 presidential with candidate ion, whose single
+    # supporting party is alfa in both rounds (supporting_party_id).
+    def cand(s: float) -> Entities:
+        return [("ion", s, 0.40), ("vasile", 1.0 - s, 0.60)]
+
+    support = (("ion", "alfa"),)
+    polls = [Poll("a", "e1", two(0.43))]
+    polls += [Poll("a", e, cand(s), parties=support) for e, s in (("e2", 0.41), ("e3", 0.42))]
+    polls += [Poll(h, "e1", two(0.40)) for h in "bc"]
+    polls += [Poll(h, e, cand(0.40), parties=support) for h in "bc" for e in ("e2", "e3")]
+    return metrics_of(*polls)
+
+
+def test_nominated_attribution_is_the_default_and_ignores_endorsements() -> None:
+    # alfa nominated ion in e2 only; in e3 it only endorsed him (supporting_party_id is set,
+    # but there is no nomination). Nominated: alfa = e1 + e2, ion = e3. Party: alfa = 3.
+    metrics = candidate_metrics()
+    nominated = compute_significance(metrics, nominations=nominations(("e2", "ion", "alfa")))
+    assert nominated.attribution == "nominated"
+    alfa = row_of(nominated, "a", "alfa")
+    assert (alfa["n_elections"], alfa["elections"], alfa["entities"]) == (2, "e1;e2", "alfa;ion")
+    assert row_of(nominated, "a", "ion")["elections"] == "e3"
+    # Without a nomination table no candidate is attributed.
+    assert row_of(compute_significance(metrics), "a", "ion")["n_elections"] == 2
+    by_party = compute_significance(metrics, attribution="party")
+    assert row_of(by_party, "a", "alfa")["n_elections"] == 3
+
+
+def test_nominated_attribution_reaches_three_elections_with_both_rounds() -> None:
+    metrics = candidate_metrics()
+    both = nominations(("e2", "ion", "alfa"), ("e3", "ion", "alfa"))
+    alfa = row_of(compute_significance(metrics, nominations=both), "a", "alfa")
+    assert alfa["n_elections"] == 3
+    assert alfa["status"] == STATUS_TESTED
+
+
+def test_bh_qvalues_match_reference_values() -> None:
+    # m = 4 tested p-values (the NaN is not part of the family). Sorted: .01, .03, .04, .20;
+    # m·p/rank: .04, .06, .0533, .20; running minimum from the top: .04, .0533, .0533, .20.
+    p = pd.Series([0.01, 0.04, math.nan, 0.03, 0.20])
+    q = bh_qvalues(p)
+    assert q.iloc[[0, 1, 3, 4]].to_list() == pytest.approx([0.04, 0.16 / 3, 0.16 / 3, 0.20])
+    assert math.isnan(q.iloc[2])
+    reference = stats.false_discovery_control([0.01, 0.04, 0.03, 0.20], method="bh")
+    assert q.dropna().to_list() == pytest.approx(list(reference))
+    assert bh_qvalues(pd.Series([math.nan, math.nan])).isna().all()
+
+
+def test_tests_carry_q_values_next_to_the_p_values() -> None:
+    result = compute_significance(three_elections())
+    tested = result.tests[result.tests["status"] == STATUS_TESTED]
+    assert len(tested) > 1
+    expected = stats.false_discovery_control(tested["t_p"].to_numpy(), method="bh")
+    assert tested["t_q"].to_list() == pytest.approx(list(expected))
+    expected = stats.false_discovery_control(tested["sign_p"].to_numpy(), method="bh")
+    assert tested["sign_q"].to_list() == pytest.approx(list(expected))
+    assert (tested["t_q"] >= tested["t_p"] - 1e-12).all()
+    untested = result.tests[result.tests["status"] != STATUS_TESTED]
+    assert untested["t_q"].isna().all()
+
+
+def test_two_house_elections_stay_in_the_tests_and_are_flagged() -> None:
+    # e1 has houses a and b only: their house effects are mirror images.
+    polls = [Poll("a", e, two(A_ALFA[e])) for e in ELECTIONS]
+    polls += [Poll("b", e, two(0.40)) for e in ELECTIONS]
+    polls += [Poll("c", e, two(0.40)) for e in ("e2", "e3")]
+    result = compute_significance(metrics_of(*polls))
+    a = row_of(result, "a", "alfa")
+    assert a["n_elections"] == 3
+    assert a["status"] == STATUS_TESTED
+    assert a["two_house_elections"] == "e1"
+    assert row_of(result, "c", "alfa")["two_house_elections"] == ""
+    text = summarize(result)
+    assert TWO_HOUSE_NOTE in text
+
+
+def test_rounds_can_be_combined_into_one_unit() -> None:
+    elections = {"parl-2099-cd": 0.43, "pres-2099-r1": 0.41, "pres-2099-r2": 0.42}
+    polls = [Poll("a", e, two(s)) for e, s in elections.items()]
+    polls += [Poll(h, e, two(0.40)) for h in "bc" for e in elections]
+    metrics = metrics_of(*polls)
+    separate = compute_significance(metrics)
+    assert separate.rounds == "separate"
+    assert row_of(separate, "a", "alfa")["n_elections"] == 3
+    combined = compute_significance(metrics, rounds="combined")
+    units = combined.lean_units.query("pollster_id == 'a' and lean_id == 'alfa'")
+    assert units["election_id"].to_list() == ["parl-2099-cd", "pres-2099"]
+    # he = +3 (parl), +1 and +2 (rounds) → the rounds average to +1.5.
+    assert units["he"].to_list() == pytest.approx([3.0, 1.5])
+    assert units["unit_id"].to_list() == ["a:parl-2099-cd", "a:pres-2099"]
+    assert units["poll_id"].iloc[1] == "a-pres-2099-r1;a-pres-2099-r2"
+    a = row_of(combined, "a", "alfa")
+    assert a["n_elections"] == 2
+    assert a["status"] == STATUS_INSUFFICIENT
+    assert "rounds averaged into one unit" in summarize(combined)
+    assert combine_rounds(combined.lean_units.iloc[0:0]).empty
 
 
 def test_rejects_unknown_options() -> None:
@@ -434,6 +544,8 @@ def test_rejects_unknown_options() -> None:
         compute_significance(metrics, weighting="median")
     with pytest.raises(ValueError, match="alternative"):
         compute_significance(metrics, alternative="bigger")
+    with pytest.raises(ValueError, match="rounds"):
+        compute_significance(metrics, rounds="pooled")
 
 
 # --- Wording, summary and CLI ---------------------------------------------------------------

@@ -30,6 +30,7 @@ from sondaje.metrics.errors import register as register_errors
 from sondaje.metrics.market import register as register_market
 from sondaje.metrics.relative import register as register_relative
 from sondaje.prep import register as register_prep
+from sondaje.report import register as register_report
 from sondaje.stats.significance import register as register_significance
 from sondaje.validation.command import register as register_validate
 
@@ -49,6 +50,7 @@ COMMANDS: list[Registrar] = [
     register_market,
     register_relative,
     register_significance,
+    register_report,
 ]
 """Registrars for every subcommand, in the order they appear in ``--help``."""
 

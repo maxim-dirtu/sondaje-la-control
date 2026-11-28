@@ -18,6 +18,10 @@ DEFAULT_SHARE_BASE_PRIORITY: tuple[str, ...] = (
 )
 """M-1.1 (OI-1): the share base used when a poll publishes several, first match wins."""
 
+RESULT_SCOPES: tuple[str, ...] = ("as_published", "domestic")
+"""M-1.4: which result a poll is compared with. ``as_published`` (default): the poll's own
+``target_scope``; ``domestic``: the domestic result for every poll (T-025 sensitivity)."""
+
 DEFAULT_TRUST_WEIGHTS: dict[str, float] = {
     "relative_accuracy": 0.35,
     "systematic_bias": 0.30,
@@ -45,6 +49,9 @@ class MethodologyConfig:
     """M-1.1 (OI-1): order in which share bases are chosen."""
     lt_fraction: float = 0.5
     """M-1.1 (OI-2): a value published as "<x" enters the normalization as ``x * lt_fraction``."""
+    result_scope: str = "as_published"
+    """M-1.4: compare each poll with the result of its own ``target_scope`` (``as_published``)
+    or with the domestic result (``domestic``, a sensitivity option); see :data:`RESULT_SCOPES`."""
     campaign_days: int = 120
     """M-3.2: campaign window, in days before election day."""
     deff: float = 1.5
@@ -71,6 +78,8 @@ class MethodologyConfig:
             raise ValueError("small_party_threshold must be in [0, 1)")
         if not 0 <= self.lt_fraction <= 1:
             raise ValueError("lt_fraction must be in [0, 1]")
+        if self.result_scope not in RESULT_SCOPES:
+            raise ValueError(f"result_scope must be one of {RESULT_SCOPES}")
         unknown = [base for base in self.share_base_priority if base not in SHARE_BASES]
         if unknown:
             raise ValueError(f"unknown share base(s) in share_base_priority: {unknown}")

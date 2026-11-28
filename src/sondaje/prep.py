@@ -140,6 +140,12 @@ ADJUSTMENT_COLUMNS: tuple[str, ...] = (
 )
 """Columns of :attr:`Prepared.adjustments`, in order."""
 
+NOMINATION_COLUMNS: tuple[str, ...] = ("election_id", "entity_id", "party_id")
+"""Columns of :attr:`Prepared.nominations`, in order."""
+
+NOMINATED = "nominated"
+"""``candidate_support.support_type`` of a party that formally proposed the candidate."""
+
 
 class PrepError(Exception):
     """The data cannot be prepared (it does not load, or breaks a rule M-1 relies on)."""
@@ -163,12 +169,20 @@ class Adjustment:
 
 @dataclass(frozen=True)
 class Prepared:
-    """The output of :func:`prepare`: per-entity rows, per-poll flags, and the adjustment log."""
+    """The output of :func:`prepare`: per-entity rows, per-poll flags, and the adjustment log.
+
+    ``nominations`` has one row per presidential candidate that exactly one party or alliance
+    nominated (``candidate_support.csv``, ``support_type = nominated``): ``election_id``,
+    ``entity_id`` (the candidate) and ``party_id`` (M-1.5, M-4.2 attribution).
+    """
 
     rows: pd.DataFrame
     polls: pd.DataFrame
     adjustments: pd.DataFrame
     config: MethodologyConfig
+    nominations: pd.DataFrame = field(
+        default_factory=lambda: pd.DataFrame(columns=list(NOMINATION_COLUMNS))
+    )
 
 
 @dataclass
@@ -184,6 +198,8 @@ class _Election:
     """poll entity → (relation, result entity) from ``entity_map.csv`` (M-1.5)."""
     supporters: dict[str, set[str]] = field(default_factory=dict)
     """candidate → supporting parties from ``candidate_support.csv`` (M-1.5, I-016)."""
+    nominators: dict[str, set[str]] = field(default_factory=dict)
+    """candidate → the parties among ``supporters`` that nominated the candidate."""
 
     @property
     def contestants(self) -> set[str]:
@@ -246,6 +262,8 @@ def _elections(dataset: Dataset) -> dict[str, _Election]:
             party = support_row.get_str("party_entity_id")
             if candidate and party:
                 election.supporters.setdefault(candidate, set()).add(party)
+                if support_row.get_str("support_type") == NOMINATED:
+                    election.nominators.setdefault(candidate, set()).add(party)
         elections[election_id] = election
     return elections
 
@@ -326,6 +344,30 @@ def supporting_party(election: _Election, entity_id: str) -> str | None:
     return next(iter(parties)) if len(parties) == 1 else None
 
 
+def nominating_party(election: _Election, entity_id: str) -> str | None:
+    """The party that nominated a presidential candidate (M-1.5, M-4.2 attribution).
+
+    The single party or alliance with ``support_type = nominated`` for the candidate;
+    endorsements are ignored. ``None`` when no party or several parties nominated the
+    candidate (for example an alliance and its member parties), and outside presidential
+    elections.
+    """
+    if election.election_type != PRESIDENTIAL:
+        return None
+    parties = election.nominators.get(entity_id, set())
+    return next(iter(parties)) if len(parties) == 1 else None
+
+
+def _nominations(elections: dict[str, _Election]) -> pd.DataFrame:
+    records = [
+        {"election_id": election_id, "entity_id": candidate, "party_id": party}
+        for election_id, election in sorted(elections.items())
+        for candidate in sorted(election.nominators)
+        if (party := nominating_party(election, candidate)) is not None
+    ]
+    return _frame(records, NOMINATION_COLUMNS)
+
+
 @dataclass
 class _PollOutcome:
     record: dict[str, object]
@@ -352,6 +394,8 @@ def _prepare_poll(
     poll_id = poll.get_str("poll_id") or ""
     pollster_id = poll.get_str("pollster_id") or ""
     scope = poll.get_str("target_scope") or ""
+    if config.result_scope == "domestic":
+        scope = "domestic"
     coverage = poll.get_str("topline_coverage") or ""
     fieldwork_end = poll.get_date("fieldwork_end")
     days_before = (election.election_date - fieldwork_end).days if fieldwork_end else None
@@ -574,8 +618,10 @@ def prepare(data_dir: Path, config: MethodologyConfig | None = None) -> Prepared
 
     Implements METHODOLOGY M-1.1 (normalization, OI-1 share base, OI-2 "<x" values, partial
     toplines, OI-5 ``n``), M-1.2 (comparison set, "others"), M-1.3 (window, recency weight,
-    final poll, OI-3 scenarios, OI-4 missing dates), M-1.4 (target scope), M-1.5 (alliances,
-    parties on another party's list, withdrawals and exclusions, rounds, candidate → party),
+    final poll, OI-3 scenarios, OI-4 missing dates), M-1.4 (target scope, or the domestic
+    result for every poll with ``config.result_scope = "domestic"``), M-1.5 (alliances,
+    parties on another party's list, withdrawals and exclusions, rounds, candidate → party,
+    and the nominating party in :attr:`Prepared.nominations`),
     M-1.6 (``unit_id`` = (house, election)), and M-1.7 (polls published on or after election
     day). Every adjustment is returned in :attr:`Prepared.adjustments` and logged at INFO level.
 
@@ -638,7 +684,7 @@ def prepare(data_dir: Path, config: MethodologyConfig | None = None) -> Prepared
     ).reset_index(drop=True)
 
     adjustment_frame = _frame((asdict(a) for a in adjustments), ADJUSTMENT_COLUMNS)
-    return Prepared(row_frame, poll_frame, adjustment_frame, config)
+    return Prepared(row_frame, poll_frame, adjustment_frame, config, _nominations(elections))
 
 
 _DERIVED = ("eligible", "in_window", "final_poll")

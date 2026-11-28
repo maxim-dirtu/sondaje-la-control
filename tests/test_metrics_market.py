@@ -32,8 +32,8 @@ from sondaje.metrics.market import (
     market_curve,
     smoother_weights,
 )
-from sondaje.prep import prepare
-from test_prep import Synth, candidate
+from sondaje.prep import OTHERS, prepare
+from test_prep import P_TOTAL, Synth, candidate, synthetic
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ELECTION = "pres-2099-r1"
@@ -467,6 +467,37 @@ def test_campaign_window_follows_the_methodology_config(tmp_path: Path) -> None:
     data_dir = presidential_campaign().write(tmp_path / "data")
     narrow = prepare(data_dir, MethodologyConfig(campaign_days=30))
     assert campaign_rows(narrow)["days_before"].max() == 30
+
+
+def test_others_and_scope_options_only_remove_rows(tmp_path: Path) -> None:
+    # test_prep.synthetic has "others" rows and one total-scope poll (P_TOTAL).
+    prepared = prepare(synthetic().write(tmp_path / "data"))
+    default = campaign_rows(prepared)
+    assert MarketConfig().include_others is True
+    assert MarketConfig().scope_pooling == "pooled"
+    pd.testing.assert_frame_equal(
+        default, campaign_rows(prepared, MarketConfig(include_others=True, scope_pooling="pooled"))
+    )
+    assert OTHERS in set(default["entity_id"])
+    assert P_TOTAL in set(default["poll_id"])
+    without_others = campaign_rows(prepared, MarketConfig(include_others=False))
+    pd.testing.assert_frame_equal(
+        without_others, default[default["entity_id"] != OTHERS].reset_index(drop=True)
+    )
+    domestic = campaign_rows(prepared, MarketConfig(scope_pooling="domestic_only"))
+    pd.testing.assert_frame_equal(
+        domestic, default[default["poll_id"] != P_TOTAL].reset_index(drop=True)
+    )
+    with pytest.raises(ValueError, match="scope_pooling"):
+        MarketConfig(scope_pooling="total_only")
+
+
+def test_dropping_others_leaves_the_other_entities_unchanged(prepared_campaign) -> None:
+    default = analyze(prepared_campaign).effects
+    without = analyze(prepared_campaign, MarketConfig(include_others=False)).effects
+    pd.testing.assert_frame_equal(
+        without, default[default["entity_id"] != OTHERS].reset_index(drop=True)
+    )
 
 
 def test_analyze_on_prepared_data(prepared_campaign) -> None:
