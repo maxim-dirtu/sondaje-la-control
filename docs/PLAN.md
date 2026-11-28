@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-11-27 · **Current phase:** 2 (Core metrics). Phases 0 and 1 (M1) are complete; T-016…T-018 finish the collection round.
+**Last updated:** 2026-11-28 · **Current phase:** 3 (Internal prototype & UX). Phases 0–2 (M0–M2) are complete.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -105,6 +105,13 @@ Verifield 5) across the three elections.
 **Milestone M2:** a reproducible report compares the MVP pollsters on the 3
 elections.
 Development can start on synthetic fixtures before M1 is reached.
+**Reached 2026-11-28** with [first-analysis.md](reports/first-analysis.md).
+Owner decisions on the T-025 findings, which carry over to T-030:
+- The market average keeps recency weighting. Where the equal-weight house
+  effect differs by more than 2 pp, show it as well.
+- There is no ranking across elections until T-043: results are shown per election only.
+- Aligning total-scope polls to domestic results in M-3 (D-4) is deferred
+  until there is more data.
 
 ### Phase 3: Internal prototype & UX
 | ID | Task | Depends on |
