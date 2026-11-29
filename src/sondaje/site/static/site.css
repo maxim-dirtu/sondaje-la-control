@@ -1,0 +1,117 @@
+@charset "UTF-8";
+/*
+ * Prototype additions (T-030) on top of the T-031 design system (tokens.css, components.css,
+ * copied unchanged from docs/ux/mockups/). Tokens only, no raw colours.
+ */
+
+/* ---------- Page rhythm ---------- */
+.section { margin-top: var(--space-6); }
+.section-sm { margin-top: var(--space-4); }
+.section-title { font-size: var(--fs-lg); margin-bottom: var(--space-4); }
+.stack-sm > * + * { margin-top: var(--space-4); }
+.mono, code { font-family: var(--font-mono); font-size: 0.8125rem; }
+.hash { word-break: break-all; font-size: 0.6875rem; color: var(--color-text-muted); }
+.links-row { margin-top: var(--space-4); color: var(--color-text-muted); }
+.chart-title { font-size: var(--fs-base); margin-bottom: var(--space-2); }
+.caveats { margin-top: var(--space-4); }
+
+/* ---------- Prototype notice (real data, not public; replaces the fictitious-data banner) ---------- */
+.prototype-bar {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--fs-xs);
+  text-align: center;
+  padding: var(--space-1) var(--space-4);
+}
+
+/* ---------- Desktop two-column layouts (fix 8: checked above 960 px) ---------- */
+.layout-2col { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
+.layout-toc { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 60rem) {
+  .layout-2col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .layout-toc { grid-template-columns: 15rem minmax(0, 1fr); }
+  .toc { position: sticky; top: 5rem; }
+}
+.toc ol { margin: 0; padding-left: var(--space-5); font-size: var(--fs-sm); }
+.toc li + li { margin-top: var(--space-2); }
+.prose-card p { max-width: var(--measure); }
+
+/* ---------- Switchers (elections, entities, houses) and view links ---------- */
+.switcher { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.switcher a {
+  font-size: var(--fs-sm); text-decoration: none; color: var(--color-text-muted);
+  border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  padding: 2px var(--space-3); background: var(--color-surface);
+}
+.switcher a[aria-current="page"] { background: var(--color-text); color: var(--color-surface); border-color: var(--color-text); }
+.segmented--links a {
+  font-size: var(--fs-sm); text-decoration: none; color: var(--color-text-muted);
+  padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill);
+}
+.segmented--links a[aria-current="page"] { background: var(--color-text); color: var(--color-surface); }
+.selectors { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+.entity-links { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.which { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--fs-sm); }
+
+/* ---------- Tags for data states ---------- */
+.tag--reduced { border-style: dashed; color: var(--color-notice-text); border-color: var(--color-notice-border); background: var(--color-notice-bg); }
+.tag--after-vote { border-color: var(--color-text); color: var(--color-text); font-weight: var(--fw-semibold); }
+.tag--na { border-style: dashed; color: var(--color-text-subtle); }
+.callout--reduced { background: var(--color-notice-bg); border-left-color: var(--color-notice-border); color: var(--color-notice-text); }
+.row-after-vote td { background: var(--color-surface-sunken); }
+.row-insufficient td { color: var(--color-text-subtle); }
+
+/* ---------- Source button (↗) and popover (fix 9) ---------- */
+.src-btn {
+  font: inherit; font-size: var(--fs-xs); line-height: 1;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text-muted);
+  padding: 2px 4px; cursor: pointer; vertical-align: middle;
+  min-width: 1.5rem; min-height: 1.5rem;
+}
+.src-btn:hover { color: var(--color-text); border-color: var(--color-text); }
+.link-btn { font: inherit; border: 0; background: none; padding: 0; text-decoration: underline; cursor: pointer; color: var(--color-link); }
+.popover {
+  max-width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2); background: var(--color-surface); color: var(--color-text);
+  padding: var(--space-4) var(--space-5); font-size: var(--fs-sm); line-height: var(--lh-snug);
+}
+.popover::backdrop { background: rgba(16, 24, 40, 0.12); }
+.popover p { margin: 0 0 var(--space-2); }
+.popover__title { font-weight: var(--fw-semibold); }
+.popover__role { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--tracking-eyebrow); color: var(--color-text-subtle); font-weight: var(--fw-bold); }
+.popover__docs { list-style: none; margin: var(--space-3) 0; padding: 0; }
+.popover__docs li { border-top: 1px solid var(--color-border); padding-top: var(--space-3); margin-top: var(--space-3); }
+
+/* ---------- Charts: states and elements not in the mock-up CSS ---------- */
+/* No confidence interval yet: light fill and a coloured outline (not "≈", not "clear"). */
+.db-over.is-noci { fill: var(--color-over-soft); stroke: var(--color-over); stroke-width: 1; }
+.db-under.is-noci { fill: var(--color-under-soft); stroke: var(--color-under); stroke-width: 1; }
+.legend__swatch--noci { background: var(--color-over-soft); border-color: var(--color-over); }
+.heat.is-noci { background: var(--color-surface); border-color: var(--color-border-strong); color: var(--color-text); font-weight: var(--fw-semibold); }
+.heat a.heat__link { color: inherit; text-decoration: none; display: block; }
+.heat__extra { font-style: italic; }
+/* Lower verification level (verified = false): a dashed ring around the mark. */
+.im-dot.is-unverified { stroke: var(--color-notice-text); stroke-width: 1.5; stroke-dasharray: 2 1.5; }
+.chart .t-small { font-size: 11px; }
+.chart .swatch { stroke: var(--color-border-strong); stroke-width: 0.5; }
+.band-5 { fill: var(--color-bg); }
+.band-3 { fill: var(--color-surface-sunken); }
+.band-1 { fill: var(--color-market-soft); }
+.window-band { fill: var(--color-window); }
+.market-line { fill: none; stroke: var(--color-market); stroke-width: 1.5; }
+.house-line { fill: none; stroke: var(--color-house); stroke-width: 1.5; }
+.gap-over { stroke: var(--color-over); stroke-width: 3; opacity: 0.55; }
+.gap-under { stroke: var(--color-under); stroke-width: 3; opacity: 0.55; }
+.result-tick { stroke: var(--color-result); stroke-width: 3; }
+.mark-excluded { fill: none; stroke: var(--color-text-muted); stroke-width: 2; }
+
+@media (max-width: 40rem) {
+  .heat { min-height: 2.75rem; }
+  .src-btn { min-width: 2rem; min-height: 2rem; }
+}
+.tag--unrated { background: repeating-linear-gradient(135deg, var(--color-surface) 0 5px, var(--color-surface-sunken) 5px 10px); }
+.chart--target, .chart--timeline { max-width: 52rem; margin: 0 auto; }
+.which .tag, td .tag, dd .tag { white-space: normal; }

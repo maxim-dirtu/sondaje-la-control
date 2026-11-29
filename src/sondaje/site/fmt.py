@@ -1,0 +1,104 @@
+"""Locale strings and number formatting for the Romanian UI (visual-language.md §4).
+
+Every user-facing string lives in ``locale/<lang>.toml``; code refers to it by key. The copy
+is a draft: the final Romanian wording belongs to T-051.
+"""
+
+import math
+import tomllib
+from importlib import resources
+from typing import Any
+
+MINUS = "\u2212"
+
+
+class Locale:
+    def __init__(self, strings: dict[str, Any]) -> None:
+        self._strings = strings
+
+    @classmethod
+    def load(cls, lang: str = "ro") -> "Locale":
+        text = resources.files("sondaje.site").joinpath("locale", f"{lang}.toml").read_text("utf-8")
+        return cls(tomllib.loads(text))
+
+    def raw(self, key: str) -> Any:
+        node: Any = self._strings
+        for part in key.split("."):
+            if not isinstance(node, dict) or part not in node:
+                raise KeyError(f"missing locale key {key!r}")
+            node = node[part]
+        return node
+
+    def __call__(self, key: str, **values: Any) -> str:
+        text = self.raw(key)
+        if not isinstance(text, str):
+            raise KeyError(f"locale key {key!r} is not a string")
+        return text.format(**values) if values else text
+
+    def has(self, key: str) -> bool:
+        try:
+            self.raw(key)
+        except KeyError:
+            return False
+        return True
+
+    # --- numbers -----------------------------------------------------------------------------
+
+    @staticmethod
+    def is_missing(value: Any) -> bool:
+        if value is None:
+            return True
+        try:
+            return math.isnan(float(value))
+        except (TypeError, ValueError):
+            return value == ""
+
+    def number(self, value: Any, digits: int = 1) -> str:
+        """``3.14159`` -> ``3,1``; thousands with a dot; a real minus sign."""
+        if self.is_missing(value):
+            return self("common.na")
+        text = f"{abs(float(value)):,.{digits}f}"
+        text = text.replace(",", "\u0000").replace(".", ",").replace("\u0000", ".")
+        sign = MINUS if float(value) < 0 and float(text.replace(".", "").replace(",", ".")) else ""
+        return f"{sign}{text}"
+
+    def signed(self, value: Any, digits: int = 1) -> str:
+        """Explicit plus for positive values: ``+3,1``, a real minus sign for negative ones."""
+        if self.is_missing(value):
+            return self("common.na")
+        text = self.number(value, digits)
+        return f"+{text}" if float(value) > 0 and text.strip("0,.") else text
+
+    def pct(self, fraction: Any, digits: int = 1) -> str:
+        """A share given as a fraction (0.214) as a percentage (``21,4%``)."""
+        if self.is_missing(fraction):
+            return self("common.na")
+        return f"{self.number(float(fraction) * 100, digits)}%"
+
+    def pct_points(self, value: Any, digits: int = 1) -> str:
+        """A share already in percent (21.4) as ``21,4%``."""
+        if self.is_missing(value):
+            return self("common.na")
+        return f"{self.number(value, digits)}%"
+
+    def interval(self, low: Any, high: Any, digits: int = 1) -> str:
+        if self.is_missing(low) or self.is_missing(high):
+            return self("common.na")
+        return self("common.interval", low=self.signed(low, digits), high=self.signed(high, digits))
+
+    def count(self, n: int, one_key: str, many_key: str) -> str:
+        """Romanian counting: ``1 zi``, ``3 zile``, ``26 de zile`` (``de`` from 20 up)."""
+        n = int(n)
+        if n == 1:
+            return f"{n} {self(one_key)}"
+        linker = f" {self('common.count_linker')}" if n % 100 >= 20 or (n and n % 100 == 0) else ""
+        return f"{n}{linker} {self(many_key)}"
+
+    def date(self, iso: Any) -> str:
+        """``2024-11-28`` -> ``28 nov. 2024``."""
+        if self.is_missing(iso):
+            return self("common.na")
+        text = str(iso)[:10]
+        year, month, day = text.split("-")
+        months = self.raw("common.months")
+        return f"{int(day)} {months[int(month) - 1]} {year}"

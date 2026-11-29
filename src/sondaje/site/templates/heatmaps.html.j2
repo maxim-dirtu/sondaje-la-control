@@ -1,0 +1,17 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('heatmap.eyebrow') }}</p>
+  <h1>{{ t('heatmap.title') }}</h1>
+  <p class="question">{{ t('heatmap.question') }}</p>
+</div>
+<div class="grid-3">
+  {% for e in items %}
+  <div class="card">
+    <p class="card__title"><a href="{{ e.route }}">{{ e.label }}</a></p>
+    <p class="text-small"><a href="{{ e.route }}">{{ t('heatmap.view_campaign') }}</a> · <a href="{{ e.final }}">{{ t('heatmap.view_final') }}</a></p>
+  </div>
+  {% endfor %}
+</div>
+<p class="callout section">{{ t('heatmap.cross_election') }}</p>
+{% endblock %}

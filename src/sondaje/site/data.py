@@ -1,0 +1,309 @@
+"""Data layer of the prototype: run the pipeline into ``build/`` and load its output.
+
+The prototype reads only:
+
+- the CSV tables written by the metric commands (``sondaje prep``, ``errors``, ``market``,
+  ``relative``, ``significance`` and ``report``) to ``build/``;
+- the canonical registries (``data/registry/``) for names and colours;
+- the canonical provenance files (``polls.csv`` for ``verified`` and ``document_id``,
+  ``archive_manifest.csv``, ``inventory.csv``, ``results.csv``) for the source links.
+
+It never computes a metric: every figure shown comes from a column of a build table. The
+loaders below only select, join and sort rows.
+"""
+
+import contextlib
+import io
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from sondaje.config import MethodologyConfig
+
+BASELINE = "baseline"
+EQUAL_WEIGHTING = "weighting-equal"
+"""Variation of ``build/report`` with equal market weights (M-2.8, owner decision 2026-11-28)."""
+ALL_ELECTIONS = "all"
+OTHERS = "_others"
+"""The common "others" bucket of M-2.8 and M-3 (no registry entity)."""
+
+
+@dataclass(frozen=True)
+class PipelineStep:
+    command: str
+    subdir: str
+    tables: tuple[str, ...]
+
+
+PIPELINE: tuple[PipelineStep, ...] = (
+    PipelineStep("prep", "prep", ("polls", "rows")),
+    PipelineStep("errors", "errors", ("final_polls", "entity_errors")),
+    PipelineStep("market", "m3", ("campaign", "market", "deviations", "effects")),
+    PipelineStep("relative", "relative", ("house_effects", "relative_accuracy", "comparison_sets")),
+    PipelineStep("significance", "significance", ("z_scores", "tests")),
+    PipelineStep(
+        "report",
+        "report",
+        (
+            "rankings",
+            "house_effects",
+            "rank_stability",
+            "he_stability",
+            "che_stability",
+            "coverage",
+            "inventory",
+        ),
+    ),
+)
+"""The commands whose output the prototype reads, in run order, and the tables it uses."""
+
+
+class PipelineError(RuntimeError):
+    pass
+
+
+def run_pipeline(data_dir: Path, build_dir: Path, steps: Sequence[PipelineStep] = PIPELINE) -> None:
+    """Run every metric command with its defaults, writing to ``build_dir/<subdir>``."""
+    from sondaje.cli import main
+
+    for step in steps:
+        argv = [step.command, "--data-dir", str(data_dir), "--output", str(build_dir / step.subdir)]
+        sink = io.StringIO()
+        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+            code = main(argv)
+        if code != 0:
+            raise PipelineError(f"'sondaje {' '.join(argv)}' failed:\n{sink.getvalue()}")
+
+
+def _read(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        raise PipelineError(f"missing pipeline output {path}; run without --skip-pipeline")
+    return pd.read_csv(path, keep_default_na=True)
+
+
+def _read_text(path: Path) -> pd.DataFrame:
+    """Canonical CSVs: every cell as text, empty cells as ''."""
+    return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+
+
+def _concat_text(paths: Sequence[Path]) -> pd.DataFrame:
+    frames = [_read_text(p) for p in sorted(paths)]
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
+def _bool(series: pd.Series) -> pd.Series:
+    return series.map(lambda v: str(v).strip().lower() == "true").astype(bool)
+
+
+@dataclass(frozen=True)
+class Registry:
+    pollsters: pd.DataFrame
+    elections: pd.DataFrame
+    entities: pd.DataFrame
+
+    def pollster_name(self, pollster_id: str) -> str:
+        row = self.pollsters.loc[self.pollsters["pollster_id"] == pollster_id]
+        return pollster_id if row.empty else str(row.iloc[0]["short_name"] or row.iloc[0]["name"])
+
+    def election_row(self, election_id: str) -> pd.Series:
+        row = self.elections.loc[self.elections["election_id"] == election_id]
+        if row.empty:
+            raise KeyError(election_id)
+        return row.iloc[0]
+
+    def entity_row(self, entity_id: str) -> pd.Series | None:
+        row = self.entities.loc[self.entities["entity_id"] == entity_id]
+        return None if row.empty else row.iloc[0]
+
+
+@dataclass(frozen=True)
+class SiteData:
+    """Every table the prototype shows, loaded from ``build/`` and ``data/``."""
+
+    build_dir: Path
+    data_dir: Path
+    config: MethodologyConfig
+    registry: Registry
+    # build/prep
+    polls: pd.DataFrame
+    rows: pd.DataFrame
+    # build/errors
+    final_polls: pd.DataFrame
+    entity_errors: pd.DataFrame
+    # build/m3
+    campaign: pd.DataFrame
+    market: pd.DataFrame
+    deviations: pd.DataFrame
+    campaign_effects: pd.DataFrame
+    # build/relative
+    house_effects: pd.DataFrame
+    relative_accuracy: pd.DataFrame
+    comparison_sets: pd.DataFrame
+    # build/significance
+    z_scores: pd.DataFrame
+    tests: pd.DataFrame
+    # build/report (baseline rows, plus the equal-weight house effects)
+    rankings: pd.DataFrame
+    house_effects_equal: pd.DataFrame
+    rank_stability: pd.DataFrame
+    he_stability: pd.DataFrame
+    che_stability: pd.DataFrame
+    coverage: pd.DataFrame
+    inventory_summary: pd.DataFrame
+    # data/ (provenance only)
+    canonical_polls: pd.DataFrame
+    poll_manifests: pd.DataFrame
+    election_manifests: pd.DataFrame
+    inventories: pd.DataFrame
+    results: pd.DataFrame
+
+    # --- selections -------------------------------------------------------------------------
+
+    @property
+    def election_ids(self) -> list[str]:
+        """Elections with pipeline output, in date order."""
+        present = set(self.polls["election_id"])
+        elections = self.registry.elections
+        elections = elections[elections["election_id"].isin(present)]
+        return list(elections.sort_values("election_date")["election_id"])
+
+    @property
+    def pollster_ids(self) -> list[str]:
+        return sorted(set(self.polls["pollster_id"]))
+
+    def baseline_rankings(self, election_id: str) -> pd.DataFrame:
+        ranks = self.rankings[self.rankings["election_id"] == election_id]
+        return ranks.sort_values(["rank_ra", "pollster_id"])
+
+    def elections_with_final_poll(self, pollster_id: str) -> int | None:
+        """``n_elections`` of the cross-election row of ``rankings.csv`` (None if absent)."""
+        row = self.rankings[
+            (self.rankings["election_id"] == ALL_ELECTIONS)
+            & (self.rankings["pollster_id"] == pollster_id)
+        ]
+        return None if row.empty else int(row.iloc[0]["n_elections"])
+
+    def verified(self, poll_id: str) -> bool | None:
+        row = self.canonical_polls.loc[self.canonical_polls["poll_id"] == poll_id]
+        return None if row.empty else bool(row.iloc[0]["verified"].lower() == "true")
+
+    def canonical_poll(self, poll_id: str) -> pd.Series | None:
+        row = self.canonical_polls.loc[self.canonical_polls["poll_id"] == poll_id]
+        return None if row.empty else row.iloc[0]
+
+    def entity_order(self, election_id: str) -> list[str]:
+        """Entities of an election in a stable display order.
+
+        The common comparison set of M-2.8 first, in its own order (by result), then the other
+        entities of the campaign tables in order of appearance, the common "others" last.
+        """
+        order: list[str] = []
+        sets = self.comparison_sets[self.comparison_sets["election_id"] == election_id]
+        if not sets.empty:
+            order += [e for e in str(sets.iloc[0]["common_entities"]).split(";") if e]
+        for table in (self.house_effects, self.campaign_effects):
+            for entity in table.loc[table["election_id"] == election_id, "entity_id"]:
+                if entity not in order and entity != OTHERS:
+                    order.append(entity)
+        return [*order, OTHERS]
+
+
+def load_registry(data_dir: Path) -> Registry:
+    registry = data_dir / "registry"
+    return Registry(
+        pollsters=_read_text(registry / "pollsters.csv"),
+        elections=_read_text(registry / "elections.csv"),
+        entities=_read_text(registry / "entities.csv"),
+    )
+
+
+def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
+    """Load the pipeline output under ``build_dir`` and the provenance files under ``data_dir``."""
+    tables: dict[str, dict[str, pd.DataFrame]] = {}
+    for step in PIPELINE:
+        tables[step.subdir] = {
+            name: _read(build_dir / step.subdir / f"{name}.csv") for name in step.tables
+        }
+    prep, errors, m3 = tables["prep"], tables["errors"], tables["m3"]
+    relative, significance, report = tables["relative"], tables["significance"], tables["report"]
+
+    polls = prep["polls"].copy()
+    for column in ("published_after_vote", "eligible", "in_window", "final_poll", "headline"):
+        polls[column] = _bool(polls[column])
+    rows = prep["rows"].copy()
+    for column in ("published_after_vote", "eligible", "in_window", "final_poll", "headline"):
+        rows[column] = _bool(rows[column])
+
+    rankings = report["rankings"]
+    rankings = rankings[rankings["variation_id"] == BASELINE].reset_index(drop=True)
+    report_he = report["house_effects"]
+    equal = report_he[report_he["variation_id"] == EQUAL_WEIGHTING].reset_index(drop=True)
+
+    poll_dirs = sorted(p for p in (data_dir / "polls").iterdir() if p.is_dir())
+    election_dirs = sorted(p for p in (data_dir / "elections").iterdir() if p.is_dir())
+    canonical_polls = _concat_text(
+        [d / "polls.csv" for d in poll_dirs if (d / "polls.csv").exists()]
+    )
+    poll_manifests = _concat_text(
+        [d / "archive_manifest.csv" for d in poll_dirs if (d / "archive_manifest.csv").exists()]
+    )
+    if not poll_manifests.empty:
+        poll_manifests["pollster_id"] = [
+            next((d.name for d in poll_dirs if doc.startswith(f"{d.name}-")), "")
+            for doc in poll_manifests["document_id"]
+        ]
+    election_manifests = pd.concat(
+        [
+            _read_text(d / "archive_manifest.csv").assign(election_id=d.name)
+            for d in election_dirs
+            if (d / "archive_manifest.csv").exists()
+        ]
+        or [pd.DataFrame()],
+        ignore_index=True,
+    )
+    inventories = pd.concat(
+        [
+            _read_text(d / "inventory.csv").assign(pollster_id=d.name)
+            for d in poll_dirs
+            if (d / "inventory.csv").exists()
+        ]
+        or [pd.DataFrame()],
+        ignore_index=True,
+    )
+    results = _concat_text(
+        [d / "results.csv" for d in election_dirs if (d / "results.csv").exists()]
+    )
+
+    return SiteData(
+        build_dir=build_dir,
+        data_dir=data_dir,
+        config=MethodologyConfig(),
+        registry=load_registry(data_dir),
+        polls=polls,
+        rows=rows,
+        final_polls=errors["final_polls"],
+        entity_errors=errors["entity_errors"],
+        campaign=m3["campaign"],
+        market=m3["market"],
+        deviations=m3["deviations"],
+        campaign_effects=m3["effects"],
+        house_effects=relative["house_effects"],
+        relative_accuracy=relative["relative_accuracy"],
+        comparison_sets=relative["comparison_sets"],
+        z_scores=significance["z_scores"],
+        tests=significance["tests"],
+        rankings=rankings,
+        house_effects_equal=equal,
+        rank_stability=report["rank_stability"],
+        he_stability=report["he_stability"],
+        che_stability=report["che_stability"],
+        coverage=report["coverage"],
+        inventory_summary=report["inventory"],
+        canonical_polls=canonical_polls,
+        poll_manifests=poll_manifests,
+        election_manifests=election_manifests,
+        inventories=inventories,
+        results=results,
+    )

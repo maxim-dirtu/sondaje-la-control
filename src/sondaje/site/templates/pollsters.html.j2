@@ -1,0 +1,23 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, grade %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('pollsters.eyebrow') }}</p>
+  <h1>{{ t('pollsters.title') }}</h1>
+  <p class="question">{{ t('pollsters.question') }}</p>
+</div>
+<div class="grid-2">
+  {% for c in cards %}
+  <a class="card card--link{% if c.grade.state == 'unrated' %} card--dashed{% endif %}" href="{{ c.route }}">
+    <div class="card__head">
+      <div>
+        <p class="card__title">{{ c.name }}</p>
+        <p class="card__meta">{{ c.coverage }}</p>
+      </div>
+      {{ grade(c.grade, small=True) }}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

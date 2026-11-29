@@ -1,0 +1,1696 @@
+"""View models of the prototype pages, built from :class:`~sondaje.site.data.SiteData`.
+
+Every number shown is a value of a ``build/`` table, formatted for the Romanian UI. The code
+here selects, sorts, counts and formats rows; it computes no metric. The few display rules
+(which bar is solid, which cell is coloured, when the equal-weight value is shown) compare a
+pipeline value with a threshold and are listed below with their source.
+"""
+
+import datetime as dt
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
+from typing import Any
+
+import pandas as pd
+from markupsafe import Markup, escape
+
+from sondaje.site import routes, svg
+from sondaje.site.data import OTHERS, SiteData
+from sondaje.site.fmt import Locale
+from sondaje.site.sources import (
+    ROLE_CROSS_CHECK,
+    ROLE_INVENTORY,
+    ROLE_NOTES,
+    ROLE_PRIMARY,
+    ROLE_RESULTS,
+    SourceIndex,
+)
+
+# --- Display rules (thresholds applied to pipeline values, never metrics) --------------------
+
+EQUAL_WEIGHT_SHOW_PP = 2.0
+"""Show the equal-weight house effect next to the recency-weighted one when they differ by
+more than this (owner decision 2026-11-28, T-025; T-030 fix 10)."""
+ALPHA = 0.05
+"""Level below which a q-value of the cross-election tests counts as a clear deviation
+(M-4.5, the wording of docs/reports/first-analysis.md section 6)."""
+Z_95 = 1.96
+"""Half-width, in standard errors, of a poll's 95% sampling band (M-4.1; the report counts
+errors with |z| > 1.96)."""
+GRADE_MIN_ELECTIONS = 3
+"""No grade below 3 elections with a final poll (M-5.2, ADR-0010)."""
+CERTAINTY_MEDIUM, CERTAINTY_HIGH = 3, 6
+"""Certainty level from the number of elections covered (M-5.2)."""
+HEAT_STEPS: tuple[float, ...] = (1.0, 2.0, 3.0, 4.0)
+"""Heatmap colour steps by absolute value, in pp (visual-language.md §5)."""
+MIN_POLLS_LINE = 3
+"""Below this many polls, the timeline shows dots only (storyboard §5)."""
+
+
+@dataclass
+class Page:
+    route: str
+    template: str
+    nav: str
+    title: str
+    context: dict[str, Any] = field(default_factory=dict)
+
+
+def _present(value: Any) -> bool:
+    return not Locale.is_missing(value)
+
+
+def _f(value: Any) -> float | None:
+    return float(value) if _present(value) else None
+
+
+class SourceLinks:
+    """Per-page collector of the source buttons (↗) and their popovers (T-030 fix 9)."""
+
+    def __init__(self, index: SourceIndex, t: Locale) -> None:
+        self._index = index
+        self._t = t
+        self._polls: dict[str, None] = {}
+        self._results: dict[str, None] = {}
+
+    def _button(self, target: str, label: str) -> Markup:
+        return Markup(
+            f'<button type="button" class="src-btn" popovertarget="{escape(target)}" '
+            f'aria-label="{escape(label)}" title="{escape(label)}">\u2197</button>'
+        )
+
+    def poll(self, poll_id: str) -> Markup:
+        if not self._index.has_poll(poll_id):
+            return Markup("")
+        self._polls[poll_id] = None
+        return self._button(f"pop-{poll_id}", self._t("popover.open_label"))
+
+    def result(self, election_id: str) -> Markup:
+        self._results[election_id] = None
+        return self._button(f"pop-result-{election_id}", self._t("popover.results_link"))
+
+    def verification_tag(self, poll_id: str) -> Markup:
+        if not self._index.has_poll(poll_id) or self._index.poll(poll_id).verified:
+            return Markup("")
+        t = self._t
+        return Markup(
+            f'<span class="tag tag--reduced" title="{escape(t("verification.reduced_long"))}">'
+            f"{escape(t('verification.reduced'))}</span>"
+        )
+
+    def _documents(self, documents: Iterable[Any]) -> str:
+        t = self._t
+        roles = {
+            ROLE_PRIMARY: "popover.role_primary",
+            ROLE_INVENTORY: "popover.role_inventory",
+            ROLE_NOTES: "popover.role_notes",
+            ROLE_RESULTS: "popover.role_results",
+            ROLE_CROSS_CHECK: "popover.role_cross_check",
+        }
+        items = []
+        for doc in documents:
+            links = [
+                f'<a href="{escape(doc.source_url)}" target="_blank" rel="noopener noreferrer">'
+                f"{escape(t('popover.original'))} \u2197</a>"
+            ]
+            if doc.archive_url:
+                links.append(
+                    f'<a href="{escape(doc.archive_url)}" target="_blank" '
+                    f'rel="noopener noreferrer">{escape(t("popover.archive"))} \u2197</a>'
+                )
+            else:
+                links.append(f'<span class="subtle">{escape(t("popover.no_archive"))}</span>')
+            meta = " · ".join(
+                escape(v)
+                for v in (doc.title, t.date(doc.published_date) if doc.published_date else "")
+                if v
+            )
+            items.append(
+                f'<li><p class="popover__role">{escape(t(roles[doc.role]))}</p>'
+                f"<p>{' · '.join(links)}</p>"
+                + (f'<p class="subtle">{meta}</p>' if meta else "")
+                + f'<p class="subtle mono" title="{escape(t("popover.hash"))}">'
+                f"{escape(t('popover.hash'))}: {escape(doc.sha256[:16])}…</p>"
+                f'<p><a href="{routes.source_document(doc.document_id)}">'
+                f"{escape(doc.document_id)}</a></p></li>"
+            )
+        return "".join(items)
+
+    def popovers(self) -> Markup:
+        t = self._t
+        out = []
+        for poll_id in self._polls:
+            sources = self._index.poll(poll_id)
+            level = (
+                t("verification.full_long") if sources.verified else t("verification.reduced_long")
+            )
+            source_type = (
+                t(f"verification.source_type_{sources.source_type}")
+                if t.has(f"verification.source_type_{sources.source_type}")
+                else sources.source_type
+            )
+            out.append(
+                f'<div id="pop-{escape(poll_id)}" popover class="popover">'
+                f'<p class="popover__title">{escape(t("popover.title_poll"))}</p>'
+                f'<p class="mono subtle">{escape(poll_id)}</p>'
+                f"<p><strong>{escape(t('popover.level'))}:</strong> {escape(level)} "
+                f'<span class="subtle">({escape(source_type)})</span></p>'
+                f'<ul class="popover__docs">{self._documents(sources.documents)}</ul>'
+                f'<p><a href="{routes.SOURCES}">{escape(t("popover.sources_page"))}</a> · '
+                f'<button type="button" class="link-btn" popovertarget="pop-{escape(poll_id)}" '
+                f'popovertargetaction="hide">{escape(t("popover.close"))}</button></p></div>'
+            )
+        for election_id in self._results:
+            sources = self._index.result(election_id)
+            out.append(
+                f'<div id="pop-result-{escape(election_id)}" popover class="popover">'
+                f'<p class="popover__title">{escape(t("popover.title_result"))}</p>'
+                f"<p><strong>{escape(t('popover.level'))}:</strong> "
+                f"{escape(t('verification.source_type_official'))}</p>"
+                f'<ul class="popover__docs">{self._documents(sources.documents)}</ul>'
+                f'<p><a href="{routes.SOURCES}">{escape(t("popover.sources_page"))}</a> · '
+                f'<button type="button" class="link-btn" '
+                f'popovertarget="pop-result-{escape(election_id)}" popovertargetaction="hide">'
+                f"{escape(t('popover.close'))}</button></p></div>"
+            )
+        return Markup("".join(out))
+
+
+class SiteBuilder:
+    """Builds the view model of every page of the prototype."""
+
+    def __init__(
+        self,
+        data: SiteData,
+        locale: Locale,
+        *,
+        generated: dt.date | None = None,
+        fixtures: bool = False,
+    ) -> None:
+        self.data = data
+        self.t = locale
+        self.generated = generated or dt.date.today()
+        self.fixtures = fixtures
+        self.index = SourceIndex(
+            data.canonical_polls,
+            data.poll_manifests,
+            data.inventories,
+            data.results,
+            data.election_manifests,
+        )
+
+    # --- labels -------------------------------------------------------------------------------
+
+    def election_label(self, election_id: str) -> str:
+        row = self.data.registry.election_row(election_id)
+        year = str(row["election_date"])[:4]
+        kind = row["election_type"]
+        key = f"election_names.{kind}" if self.t.has(f"election_names.{kind}") else None
+        if key is None:
+            return self.t("election_names.other", name=row["name"])
+        return self.t(key, year=year, round=row["round"])
+
+    def entity_label(self, entity_id: str) -> str:
+        if entity_id == OTHERS:
+            return self.t("common.others")
+        row = self.data.registry.entity_row(entity_id)
+        return entity_id if row is None else str(row["short_name"] or row["name"])
+
+    def entity_colour(self, entity_id: str) -> str | None:
+        row = self.data.registry.entity_row(entity_id)
+        return None if row is None or not row["color"] else str(row["color"])
+
+    def house_label(self, pollster_id: str) -> str:
+        return self.data.registry.pollster_name(pollster_id)
+
+    def days(self, n: Any) -> str:
+        return self.t.count(int(float(n)), "common.days_one", "common.days_many")
+
+    def polls_count(self, n: int) -> str:
+        return self.t.count(n, "common.polls_one", "common.polls_many")
+
+    def houses_count(self, n: int) -> str:
+        return self.t.count(n, "common.houses_one", "common.houses_many")
+
+    def window(self) -> str:
+        return self.days(self.data.config.window_days)
+
+    def join(self, items: list[str]) -> str:
+        if len(items) <= 1:
+            return "".join(items)
+        return self.t("common.list_sep").join(items[:-1]) + self.t("common.list_and") + items[-1]
+
+    def pp(self, value: Any, digits: int = 2) -> str:
+        return self.t.signed(value, digits)
+
+    # --- shared page parts --------------------------------------------------------------------
+
+    def base_context(self, links: SourceLinks) -> dict[str, Any]:
+        data, t = self.data, self.t
+        retrieved = max((v for v in data.canonical_polls.get("retrieved_at", []) if v), default="")
+        return {
+            "t": t,
+            "routes": routes,
+            "links": links,
+            "fixtures": self.fixtures,
+            "generated": t.date(self.generated.isoformat()),
+            "footer": t(
+                "site.footer",
+                polls=len(data.polls),
+                retrieved=t.date(retrieved) if retrieved else t("common.na"),
+            ),
+            "preliminary": t(
+                "preliminary.body",
+                elections=len(data.election_ids),
+                houses=len(data.pollster_ids),
+            ),
+            "nav_items": [
+                ("leaderboard", routes.LEADERBOARD),
+                ("pollsters", routes.POLLSTERS),
+                ("heatmap", routes.HEATMAPS),
+                ("elections", routes.ELECTIONS),
+                ("campaigns", routes.CAMPAIGNS),
+                ("sources", routes.SOURCES),
+                ("methodology", routes.METHODOLOGY),
+            ],
+        }
+
+    def grade_state(self, pollster_id: str) -> dict[str, Any]:
+        """Grade badge state (M-5.2, ADR-0010): no grade below 3 elections; else provisional."""
+        n = self.data.elections_with_final_poll(pollster_id) or 0
+        if n < CERTAINTY_MEDIUM:
+            certainty = "low"
+        elif n < CERTAINTY_HIGH:
+            certainty = "medium"
+        else:
+            certainty = "high"
+        name = self.house_label(pollster_id)
+        if n < GRADE_MIN_ELECTIONS:
+            return {
+                "state": "unrated",
+                "label": self.t("states.no_grade"),
+                "short": self.t("states.no_grade"),
+                "reason": self.t("states.no_grade_reason", name=name, n=n),
+                "certainty": certainty,
+                "certainty_label": self.t(f"states.certainty_{certainty}"),
+                "n": n,
+            }
+        return {
+            "state": "pending",
+            "label": self.t("states.grade_pending"),
+            "short": self.t("states.grade_pending_short"),
+            "reason": self.t("states.grade_pending_reason"),
+            "certainty": certainty,
+            "certainty_label": self.t(f"states.certainty_{certainty}"),
+            "n": n,
+        }
+
+    def poll_status(self, poll: pd.Series) -> str:
+        t = self.t
+        if poll["published_after_vote"]:
+            return t("after_vote.notice")
+        if not poll["eligible"]:
+            reason = str(poll["exclusion_reason"])
+            key = f"exclusion.{reason}"
+            return t(key) if t.has(key) else t("exclusion.other", reason=reason)
+        if poll["final_poll"]:
+            return t("poll_status.final")
+        if poll["in_window"]:
+            return t("poll_status.in_window", window=self.window())
+        if float(poll["days_before"]) <= self.data.config.campaign_days:
+            return t("poll_status.campaign")
+        return t("poll_status.outside")
+
+    def poll_rows(self, polls: pd.DataFrame, links: SourceLinks) -> list[dict[str, Any]]:
+        t = self.t
+        out = []
+        polls = polls.sort_values(
+            ["election_date", "fieldwork_end", "poll_id"], na_position="first"
+        )
+        for _, poll in polls.iterrows():
+            out.append(
+                {
+                    "poll_id": poll["poll_id"],
+                    "house": self.house_label(poll["pollster_id"]),
+                    "house_route": routes.pollster(poll["pollster_id"]),
+                    "election": self.election_label(poll["election_id"]),
+                    "fieldwork": t(
+                        "common.date_range",
+                        start=t.date(poll["fieldwork_start"]),
+                        end=t.date(poll["fieldwork_end"]),
+                    ),
+                    "published": t.date(poll["published_date"]),
+                    "days": self.days(poll["days_before"])
+                    if _present(poll["days_before"])
+                    else t("common.na"),
+                    "status": self.poll_status(poll),
+                    "after_vote": bool(poll["published_after_vote"]),
+                    "final": bool(poll["final_poll"]),
+                    "scenario": "" if poll["headline"] else str(poll.get("scenario", "") or ""),
+                    "src": links.poll(poll["poll_id"]),
+                    "verification": links.verification_tag(poll["poll_id"]),
+                }
+            )
+        return out
+
+    def last_eligible(self, election_id: str, pollster_id: str) -> str:
+        polls = self.data.polls
+        eligible = polls[
+            (polls["election_id"] == election_id)
+            & (polls["pollster_id"] == pollster_id)
+            & polls["eligible"]
+        ]
+        if eligible.empty:
+            return self.t("states.no_eligible")
+        return self.t("states.last_eligible", days=self.days(eligible["days_before"].min()))
+
+    def equal_weight_note(
+        self, election_id: str, pollster_id: str, entity_id: str, he: Any
+    ) -> tuple[str, str]:
+        """The equal-weight he, when it differs from the recency-weighted one by > 2 pp."""
+        equal = self.data.house_effects_equal
+        row = equal[
+            (equal["election_id"] == election_id)
+            & (equal["pollster_id"] == pollster_id)
+            & (equal["entity_id"] == entity_id)
+        ]
+        if row.empty or not _present(he) or not _present(row.iloc[0]["he"]):
+            return "", ""
+        value = float(row.iloc[0]["he"])
+        if abs(value - float(he)) <= EQUAL_WEIGHT_SHOW_PP:
+            return "", ""
+        return (
+            self.t("states.equal_weight", value=self.pp(value)),
+            self.t(
+                "states.equal_weight_long",
+                value=self.pp(value),
+                threshold=self.t.number(EQUAL_WEIGHT_SHOW_PP, 0),
+            ),
+        )
+
+    def he_range(self, election_id: str, pollster_id: str, entity_id: str) -> pd.Series | None:
+        table = self.data.he_stability
+        row = table[
+            (table["election_id"] == election_id)
+            & (table["pollster_id"] == pollster_id)
+            & (table["entity_id"] == entity_id)
+        ]
+        return None if row.empty else row.iloc[0]
+
+    def che_stability(self, election_id: str, pollster_id: str, entity_id: str) -> pd.Series | None:
+        table = self.data.che_stability
+        row = table[
+            (table["election_id"] == election_id)
+            & (table["pollster_id"] == pollster_id)
+            & (table["entity_id"] == entity_id)
+        ]
+        return None if row.empty else row.iloc[0]
+
+    @staticmethod
+    def ci_clear(low: Any, high: Any) -> bool:
+        """The 90% interval lies on one side of zero (visual-language.md §6)."""
+        return _present(low) and _present(high) and (float(low) > 0 or float(high) < 0)
+
+    def final_poll(self, election_id: str, pollster_id: str) -> pd.Series | None:
+        table = self.data.final_polls
+        row = table[(table["election_id"] == election_id) & (table["pollster_id"] == pollster_id)]
+        return None if row.empty else row.iloc[0]
+
+    def z_row(self, poll_id: str, entity_id: str) -> pd.Series | None:
+        table = self.data.z_scores
+        row = table[(table["poll_id"] == poll_id) & (table["entity_id"] == entity_id)]
+        return None if row.empty else row.iloc[0]
+
+    # --- pages ----------------------------------------------------------------------------------
+
+    def pages(self) -> Iterator[Page]:
+        yield self.home()
+        yield self.leaderboard()
+        yield self.pollsters_index()
+        for pollster_id in self.data.pollster_ids:
+            yield self.pollster(pollster_id)
+        yield self.elections_index()
+        for election_id in self.data.election_ids:
+            yield self.election(election_id)
+        yield self.heatmaps_index()
+        for election_id in self.data.election_ids:
+            for view in routes.HEATMAP_VIEWS:
+                yield self.heatmap(election_id, view)
+        yield from self.campaign_pages()
+        yield self.methodology()
+        yield self.sources()
+
+    def _page(
+        self, route: str, template: str, nav: str, title: str, links: SourceLinks, **context: Any
+    ) -> Page:
+        ctx = self.base_context(links)
+        ctx.update(context)
+        ctx["page_title"] = title
+        ctx["nav"] = nav
+        return Page(route, template, nav, title, ctx)
+
+    def home(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t = self.t
+        screens = [
+            ("leaderboard", routes.LEADERBOARD),
+            ("pollsters", routes.POLLSTERS),
+            ("heatmap", routes.HEATMAPS),
+            ("elections", routes.ELECTIONS),
+            ("campaigns", routes.CAMPAIGNS),
+            ("methodology", routes.METHODOLOGY),
+            ("sources", routes.SOURCES),
+        ]
+        return self._page(
+            routes.HOME,
+            "home.html.j2",
+            "home",
+            t("home.title"),
+            links,
+            lead=t(
+                "home.lead",
+                elections=len(self.data.election_ids),
+                houses=len(self.data.pollster_ids),
+            ),
+            screens=[
+                {"title": t(f"nav.{key}"), "desc": t(f"home.{key}_desc"), "route": route}
+                for key, route in screens
+            ],
+        )
+
+    # Leaderboard ---------------------------------------------------------------------------
+
+    def leaderboard(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        blocks = []
+        for election_id in data.election_ids:
+            ranks = data.baseline_rankings(election_id)
+            rows = []
+            for _, rank in ranks.iterrows():
+                pid = rank["pollster_id"]
+                final = self.final_poll(election_id, pid)
+                rows.append(
+                    {
+                        "place": int(rank["rank_ra"])
+                        if _present(rank["rank_ra"])
+                        else t("common.na"),
+                        "house": self.house_label(pid),
+                        "route": routes.pollster(pid),
+                        "days": self.days(rank["days_before"]),
+                        "date": t.date(final["fieldwork_end"]) if final is not None else "",
+                        "scope": t(f"scope.{final['target_scope']}") if final is not None else "",
+                        "src": links.poll(rank["poll_id"]),
+                        "verification": links.verification_tag(rank["poll_id"]),
+                        "mae": t.number(rank["mae"], 2),
+                        "k": int(rank["k"]),
+                        "mae_common": t.number(rank["mae_common"], 2),
+                        "k_common": int(rank["k_common"]),
+                        "ra": self.pp(rank["ra"]),
+                        "ra_class": "over" if _f(rank["ra"]) and rank["ra"] > 0 else "under",
+                        "b": t.number(rank["b"], 3),
+                        "grade": self.grade_state(pid),
+                    }
+                )
+            without = [
+                {
+                    "house": self.house_label(pid),
+                    "route": routes.pollster(pid),
+                    "reason": self.last_eligible(election_id, pid),
+                    "grade": self.grade_state(pid),
+                }
+                for pid in data.pollster_ids
+                if pid not in set(ranks["pollster_id"])
+            ]
+            if len(ranks) > 1:
+                best = ranks.loc[ranks["mae_common"].idxmin()]
+                worst = ranks.loc[ranks["mae_common"].idxmax()]
+                finding = t(
+                    "leaderboard.election_finding",
+                    best=self.house_label(best["pollster_id"]),
+                    best_mae=t.number(best["mae_common"], 2),
+                    worst=self.house_label(worst["pollster_id"]),
+                    worst_mae=t.number(worst["mae_common"], 2),
+                )
+            else:
+                finding = t("leaderboard.election_finding_single")
+            stability = data.rank_stability[
+                (data.rank_stability["election_id"] == election_id)
+                & (data.rank_stability["metric"] == "ra")
+            ]
+            if stability.empty or bool(stability.iloc[0]["stable"]):
+                stable_text = t("leaderboard.stable")
+            else:
+                stable_text = t("leaderboard.unstable", changed=stability.iloc[0]["changed_by"])
+            blocks.append(
+                {
+                    "election_id": election_id,
+                    "label": self.election_label(election_id),
+                    "route": routes.election(election_id),
+                    "date": t.date(data.registry.election_row(election_id)["election_date"]),
+                    "finding": finding,
+                    "stability": stable_text,
+                    "houses": t("leaderboard.houses_compared", n=self.houses_count(len(ranks))),
+                    "rows": rows,
+                    "without": without,
+                    "two_houses": len(ranks) == 2,
+                }
+            )
+        return self._page(
+            routes.LEADERBOARD,
+            "leaderboard.html.j2",
+            "leaderboard",
+            t("leaderboard.title"),
+            links,
+            finding=t("leaderboard.finding", elections=len(data.election_ids)),
+            blocks=blocks,
+        )
+
+    # Pollsters -----------------------------------------------------------------------------
+
+    def pollsters_index(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t = self.t
+        cards = [
+            {
+                "name": self.house_label(pid),
+                "route": routes.pollster(pid),
+                "coverage": t(
+                    "pollsters.final_in",
+                    n=self.data.elections_with_final_poll(pid) or 0,
+                    total=len(self.data.election_ids),
+                ),
+                "grade": self.grade_state(pid),
+            }
+            for pid in self.data.pollster_ids
+        ]
+        return self._page(
+            routes.POLLSTERS,
+            "pollsters.html.j2",
+            "pollsters",
+            t("pollsters.title"),
+            links,
+            cards=cards,
+        )
+
+    def _lead(self, pollster_id: str) -> tuple[str, str]:
+        """The balanced summary that opens a pollster card (ADR-0010; T-030 fix 2)."""
+        t, data = self.t, self.data
+        name = self.house_label(pollster_id)
+        n = data.elections_with_final_poll(pollster_id) or 0
+        total = len(data.election_ids)
+        ra = data.relative_accuracy[data.relative_accuracy["pollster_id"] == pollster_id]
+        closer, further = [], []
+        for election_id in data.election_ids:
+            row = ra[ra["election_id"] == election_id]
+            if row.empty or not _present(row.iloc[0]["ra"]):
+                continue
+            value = float(row.iloc[0]["ra"])
+            item = t(
+                "pollster.lead_accuracy_item",
+                election=self.election_label(election_id),
+                value=self.pp(value),
+            )
+            if value < 0:
+                closer.append(item)
+            elif value > 0:
+                further.append(item)
+        sentences = [t("pollster.lead_coverage", name=name, n=n, total=total)]
+        if closer and further:
+            sentences.append(
+                t(
+                    "pollster.lead_accuracy_both",
+                    closer=self.join(closer),
+                    further=self.join(further),
+                )
+            )
+        elif closer:
+            sentences.append(t("pollster.lead_accuracy_closer", closer=self.join(closer)))
+        elif further:
+            sentences.append(t("pollster.lead_accuracy_further", further=self.join(further)))
+        else:
+            sentences.append(t("pollster.lead_accuracy_none"))
+        tests = data.tests[data.tests["pollster_id"] == pollster_id]
+        tested = tests[tests["status"] == "tested"]
+        clear = tested[(tested["t_q"] < ALPHA) | (tested["sign_q"] < ALPHA)]
+        alpha = t.number(ALPHA, 2)
+        if not clear.empty:
+            meta = t("pollster.lead_clear", n=len(clear), alpha=alpha)
+        elif not tested.empty:
+            meta = t(
+                "pollster.lead_no_clear",
+                tested=t("pollster.lead_tested", n=len(tested), alpha=alpha),
+            )
+        else:
+            meta = t("pollster.lead_no_clear", tested=t("pollster.lead_untested"))
+        return " ".join(sentences), f"{meta} {t('pollster.lead_details')}"
+
+    def _final_section(
+        self, election_id: str, pollster_id: str, links: SourceLinks
+    ) -> dict[str, Any]:
+        t, data = self.t, self.data
+        he = data.house_effects[
+            (data.house_effects["election_id"] == election_id)
+            & (data.house_effects["pollster_id"] == pollster_id)
+        ]
+        if he.empty:
+            return {}
+        order = {e: i for i, e in enumerate(data.entity_order(election_id))}
+        he = he.assign(_o=he["entity_id"].map(order)).sort_values("_o")
+        bars, rows = [], []
+        for _, row in he.iterrows():
+            entity = row["entity_id"]
+            stab = self.he_range(election_id, pollster_id, entity)
+            low = _f(stab["min"]) if stab is not None else None
+            high = _f(stab["max"]) if stab is not None else None
+            bars.append(
+                svg.BarRow(
+                    label=self.entity_label(entity),
+                    swatch=self.entity_colour(entity),
+                    value=_f(row["he"]),
+                    value_text=self.pp(row["he"]),
+                    low=low,
+                    high=high,
+                    fill="noci",
+                    whisker="dotted",
+                )
+            )
+            z = self.z_row(row["poll_id"], entity)
+            rows.append(
+                {
+                    "entity": self.entity_label(entity),
+                    "swatch": self.entity_colour(entity),
+                    "entity_id": entity,
+                    "he": self.pp(row["he"]),
+                    "he_class": "over" if row["he"] > 0 else "under",
+                    "range": t.interval(low, high, 2) if low is not None else t("common.na"),
+                    "unstable": (
+                        t("states.sign_unstable", where=stab["opposite_sign_in"])
+                        if stab is not None and bool(stab["unstable"])
+                        else ""
+                    ),
+                    "equal": self.equal_weight_note(election_id, pollster_id, entity, row["he"])[0],
+                    "equal_long": self.equal_weight_note(
+                        election_id, pollster_id, entity, row["he"]
+                    )[1],
+                    "se": t.number(z["se"], 2) if z is not None else t("common.na"),
+                }
+            )
+        poll_id = he.iloc[0]["poll_id"]
+        desc = "; ".join(f"{b.label}: {b.value_text}" for b in bars)
+        chart = svg.diverging_bars(
+            bars,
+            title=f"{t('pollster.final_chart_title')} · {self.election_label(election_id)}",
+            desc=desc,
+            under_label=f"\u2190 {t('heatmap.legend_under')}",
+            over_label=f"{t('heatmap.legend_over')} \u2192",
+            axis_label=t("pollster.axis"),
+            css_id=f"he-{election_id}",
+        )
+        verified = data.verified(poll_id)
+        return {
+            "chart": chart,
+            "rows": rows,
+            "poll_id": poll_id,
+            "src": links.poll(poll_id),
+            "verification": links.verification_tag(poll_id),
+            "unverified_note": (
+                t("verification.in_figure", polls=poll_id) if verified is False else ""
+            ),
+            "two_houses": bool((he["n_ref_houses"] == 1).all()),
+            "days": self.days(he.iloc[0]["days_before"]),
+        }
+
+    def _campaign_section(self, election_id: str, pollster_id: str) -> dict[str, Any]:
+        t, data = self.t, self.data
+        effects = data.campaign_effects[
+            (data.campaign_effects["election_id"] == election_id)
+            & (data.campaign_effects["pollster_id"] == pollster_id)
+        ]
+        if effects.empty:
+            return {}
+        order = {e: i for i, e in enumerate(data.entity_order(election_id))}
+        effects = effects.assign(_o=effects["entity_id"].map(order)).sort_values("_o")
+        bars, rows = [], {}
+        for _, row in effects.iterrows():
+            entity = row["entity_id"]
+            status = row["status"]
+            clear = self.ci_clear(row["ci90_low"], row["ci90_high"])
+            if status == "no_reference" or not _present(row["che"]):
+                bars.append(
+                    svg.BarRow(
+                        label=self.entity_label(entity),
+                        swatch=self.entity_colour(entity),
+                        value=None,
+                        value_text=t("states.no_reference"),
+                    )
+                )
+            else:
+                text = self.t.signed(row["che"], 1)
+                bars.append(
+                    svg.BarRow(
+                        label=self.entity_label(entity),
+                        swatch=self.entity_colour(entity),
+                        value=float(row["che"]),
+                        value_text=text if clear else f"\u2248 {text}",
+                        low=_f(row["ci90_low"]),
+                        high=_f(row["ci90_high"]),
+                        fill="clear" if clear else "ns",
+                        whisker="dashed" if status == "few_polls" else "solid",
+                    )
+                )
+            stab = self.che_stability(election_id, pollster_id, entity)
+            rows[entity] = {
+                "che": self.t.signed(row["che"], 1)
+                if _present(row["che"])
+                else t("states.no_reference"),
+                "ci": t.interval(row["ci90_low"], row["ci90_high"]),
+                "clear": clear,
+                "che_class": ("over" if row["che"] > 0 else "under") if clear else "subtle",
+                "polls": f"{int(row['n_evaluated'])} / {int(row['n_polls'])}",
+                "few": status == "few_polls",
+                "status": status,
+                "unstable": (
+                    t("states.sign_unstable", where=stab["opposite_sign_in"])
+                    if stab is not None and bool(stab["unstable"])
+                    else ""
+                ),
+                "timeline": routes.campaign(election_id, pollster_id, entity),
+            }
+        desc = "; ".join(f"{b.label}: {b.value_text}" for b in bars)
+        chart = svg.diverging_bars(
+            bars,
+            title=f"{t('pollster.campaign_chart_title')} · {self.election_label(election_id)}",
+            desc=desc,
+            under_label=f"\u2190 {t('heatmap.legend_under')}",
+            over_label=f"{t('heatmap.legend_over')} \u2192",
+            axis_label=t("pollster.axis"),
+            css_id=f"che-{election_id}",
+        )
+        return {"chart": chart, "rows": rows}
+
+    def pollster(self, pollster_id: str) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        name = self.house_label(pollster_id)
+        lead, lead_meta = self._lead(pollster_id)
+        polls = data.polls[data.polls["pollster_id"] == pollster_id]
+        canonical = data.canonical_polls[data.canonical_polls["pollster_id"] == pollster_id]
+        coverage = data.coverage[data.coverage["pollster_id"] == pollster_id]
+
+        which, finals, campaign_only = [], [], []
+        sections = []
+        for election_id in data.election_ids:
+            label = self.election_label(election_id)
+            cov = coverage[coverage["election_id"] == election_id]
+            has_final = not cov.empty and _present(cov.iloc[0]["final_days_before"])
+            has_campaign = not data.campaign_effects[
+                (data.campaign_effects["election_id"] == election_id)
+                & (data.campaign_effects["pollster_id"] == pollster_id)
+            ].empty
+            if has_final:
+                status = t("pollster.which_final_campaign")
+                finals.append(label)
+            elif has_campaign:
+                status = t("pollster.which_campaign_only", window=self.window())
+                campaign_only.append(label)
+            else:
+                status = t("pollster.which_none")
+            which.append(
+                {
+                    "election": label,
+                    "route": routes.election(election_id),
+                    "status": status,
+                    "final": has_final,
+                }
+            )
+            if polls[polls["election_id"] == election_id].empty:
+                continue
+            final = self._final_section(election_id, pollster_id, links)
+            campaign = self._campaign_section(election_id, pollster_id)
+            entities = data.entity_order(election_id)
+            final_rows = {r["entity_id"]: r for r in final.get("rows", [])}
+            table = []
+            for entity in entities:
+                f_row = final_rows.get(entity)
+                c_row = campaign.get("rows", {}).get(entity)
+                if f_row is None and c_row is None:
+                    continue
+                table.append(
+                    {
+                        "entity": self.entity_label(entity),
+                        "swatch": self.entity_colour(entity),
+                        "final": f_row,
+                        "campaign": c_row,
+                    }
+                )
+            sections.append(
+                {
+                    "election_id": election_id,
+                    "label": label,
+                    "route": routes.election(election_id),
+                    "heatmap": routes.heatmap(election_id),
+                    "campaigns": routes.campaign(election_id, pollster_id),
+                    "final": final,
+                    "campaign": campaign,
+                    "table": table,
+                    "no_final": "" if final else self.last_eligible(election_id, pollster_id),
+                }
+            )
+        campaign_note = (
+            t(
+                "pollster.campaign_house_note",
+                name=name,
+                finals=self.join(finals),
+                campaign=self.join(campaign_only),
+            )
+            if campaign_only and finals
+            else ""
+        )
+        tests = data.tests[data.tests["pollster_id"] == pollster_id]
+        test_rows = []
+        for _, row in tests.sort_values(["status", "lean_id"], ascending=[False, True]).iterrows():
+            tested = row["status"] == "tested"
+            test_rows.append(
+                {
+                    "entity": self.entity_label(row["lean_id"]),
+                    "via": ", ".join(self.entity_label(e) for e in str(row["entities"]).split(";")),
+                    "n": int(row["n_elections"]),
+                    "mean": self.pp(row["mean_he"]),
+                    "t": f"{t.number(row['t_p'], 3)} / {t.number(row['t_q'], 3)}" if tested else "",
+                    "sign": (
+                        f"{t.number(row['sign_p'], 3)} / {t.number(row['sign_q'], 3)}"
+                        if tested
+                        else ""
+                    ),
+                    "tested": tested,
+                    "two_house": str(row["two_house_elections"])
+                    if _present(row["two_house_elections"])
+                    else "",
+                }
+            )
+        verified_count = int((canonical["verified"].str.lower() == "true").sum())
+        return self._page(
+            routes.pollster(pollster_id),
+            "pollster.html.j2",
+            "pollsters",
+            name,
+            links,
+            name=name,
+            lead=lead,
+            lead_meta=lead_meta,
+            grade_info=self.grade_state(pollster_id),
+            which=which,
+            campaign_note=campaign_note,
+            stats={
+                "polls": len(polls),
+                "elections": data.elections_with_final_poll(pollster_id) or 0,
+                "total": len(data.election_ids),
+                "verified": verified_count,
+                "canonical": len(canonical),
+            },
+            sections=sections,
+            tests=test_rows,
+            poll_rows=self.poll_rows(polls, links),
+            campaign_days=self.days(data.config.campaign_days),
+        )
+
+    # Elections -----------------------------------------------------------------------------
+
+    def elections_index(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        items = [
+            {
+                "label": self.election_label(e),
+                "route": routes.election(e),
+                "date": self.t.date(self.data.registry.election_row(e)["election_date"]),
+                "houses": self.houses_count(len(self.data.baseline_rankings(e))),
+            }
+            for e in self.data.election_ids
+        ]
+        return self._page(
+            routes.ELECTIONS,
+            "elections.html.j2",
+            "elections",
+            self.t("elections.title"),
+            links,
+            items=items,
+        )
+
+    def election(self, election_id: str) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        label = self.election_label(election_id)
+        ranks = data.baseline_rankings(election_id)
+        houses = list(ranks["pollster_id"])
+        if len(ranks) >= 1:
+            low = ranks.loc[ranks["mae_common"].idxmin()]
+            high = ranks.loc[ranks["mae_common"].idxmax()]
+            finding = t(
+                "election.finding",
+                n=self.houses_count(len(ranks)),
+                window=self.window(),
+                low=t.number(low["mae_common"], 2),
+                low_house=self.house_label(low["pollster_id"]),
+                high=t.number(high["mae_common"], 2),
+                high_house=self.house_label(high["pollster_id"]),
+            )
+        else:
+            finding = t("election.finding_none")
+
+        he = data.house_effects[data.house_effects["election_id"] == election_id]
+        finals = data.final_polls[data.final_polls["election_id"] == election_id]
+        scope_of = dict(zip(finals["poll_id"], finals["target_scope"], strict=True))
+        entities = [e for e in data.entity_order(election_id) if e in set(he["entity_id"])]
+        scopes = sorted({scope_of.get(p, "domestic") for p in he["poll_id"]})
+        results = []
+        target_rows = []
+        data_rows = []
+        for entity in entities:
+            ent = he[he["entity_id"] == entity]
+            by_scope: dict[str, float] = {}
+            for _, row in ent.iterrows():
+                by_scope.setdefault(scope_of.get(row["poll_id"], "domestic"), float(row["r"]))
+            results.append(
+                {
+                    "entity": self.entity_label(entity),
+                    "swatch": self.entity_colour(entity),
+                    "values": [
+                        t.pct(by_scope[s], 1) if s in by_scope else t("common.na") for s in scopes
+                    ],
+                }
+            )
+            marks = []
+            cells = []
+            for i, pid in enumerate(houses):
+                row = ent[ent["pollster_id"] == pid]
+                if row.empty:
+                    cells.append(None)
+                    continue
+                row = row.iloc[0]
+                z = self.z_row(row["poll_id"], entity)
+                se = _f(z["se"]) if z is not None else None
+                zval = _f(z["z"]) if z is not None else None
+                marks.append(
+                    svg.TargetMark(
+                        house_index=i,
+                        error=float(row["e"]),
+                        low=float(row["e"]) - Z_95 * se if se is not None else None,
+                        high=float(row["e"]) + Z_95 * se if se is not None else None,
+                        within_moe=zval is not None and abs(zval) <= Z_95,
+                        unverified=data.verified(row["poll_id"]) is False,
+                    )
+                )
+                cells.append(
+                    {
+                        "share": t.pct(row["s"], 1),
+                        "error": self.pp(row["e"]),
+                        "error_class": "over" if row["e"] > 0 else "under",
+                        "se": t.number(se, 2) if se is not None else t("common.na"),
+                        "src": links.poll(row["poll_id"]),
+                    }
+                )
+            result_bits = [
+                f"{t(f'election.scope_{s}')} {t.pct(by_scope[s], 1)}"
+                for s in scopes
+                if s in by_scope
+            ]
+            target_rows.append(
+                svg.TargetRow(
+                    label=self.entity_label(entity),
+                    sublabel=t("election.result_label", value=" · ".join(result_bits)),
+                    swatch=self.entity_colour(entity),
+                    marks=marks,
+                )
+            )
+            data_rows.append(
+                {
+                    "entity": self.entity_label(entity),
+                    "swatch": self.entity_colour(entity),
+                    "cells": cells,
+                }
+            )
+        chart = None
+        if target_rows:
+            desc = "; ".join(
+                f"{row['entity']}: "
+                + ", ".join(
+                    f"{self.house_label(pid)} {cell['error']}"
+                    for pid, cell in zip(houses, row["cells"], strict=True)
+                    if cell
+                )
+                for row in data_rows
+            )
+            chart = svg.target_plot(
+                target_rows,
+                house_count=len(houses),
+                title=f"{t('election.target_title')} · {label}",
+                desc=desc,
+                under_label=f"\u2190 {t('election.axis_under')}",
+                over_label=f"{t('election.axis_over')} \u2192",
+                axis_label=t("election.axis"),
+            )
+        house_rows = []
+        for i, (_, rank) in enumerate(ranks.iterrows()):
+            final = self.final_poll(election_id, rank["pollster_id"])
+            house_rows.append(
+                {
+                    "house": self.house_label(rank["pollster_id"]),
+                    "route": routes.pollster(rank["pollster_id"]),
+                    "shape": svg.legend_shape(svg.SHAPES[i % len(svg.SHAPES)]),
+                    "date": t.date(final["fieldwork_end"]) if final is not None else "",
+                    "days": self.days(rank["days_before"]),
+                    "scope": t(f"scope.{final['target_scope']}") if final is not None else "",
+                    "mae_common": t.number(rank["mae_common"], 2),
+                    "ra": self.pp(rank["ra"]),
+                    "src": links.poll(rank["poll_id"]),
+                    "verification": links.verification_tag(rank["poll_id"]),
+                }
+            )
+        without = [
+            {
+                "house": self.house_label(pid),
+                "route": routes.pollster(pid),
+                "reason": self.last_eligible(election_id, pid),
+            }
+            for pid in data.pollster_ids
+            if pid not in houses
+            and not data.polls[
+                (data.polls["election_id"] == election_id) & (data.polls["pollster_id"] == pid)
+            ].empty
+        ]
+        polls = data.polls[data.polls["election_id"] == election_id]
+        return self._page(
+            routes.election(election_id),
+            "election.html.j2",
+            "elections",
+            label,
+            links,
+            election_id=election_id,
+            label=label,
+            date=t(
+                "election.date",
+                date=t.date(data.registry.election_row(election_id)["election_date"]),
+            ),
+            finding=finding,
+            scopes=[t(f"election.scope_{s}") for s in scopes],
+            results=results,
+            result_src=links.result(election_id),
+            chart=chart,
+            house_rows=house_rows,
+            house_names=[self.house_label(p) for p in houses],
+            data_rows=data_rows,
+            without=without,
+            thin_market=t("election.thin_market", n=self.houses_count(len(houses))),
+            poll_rows=self.poll_rows(polls, links),
+            elections=[
+                (self.election_label(e), routes.election(e), e == election_id)
+                for e in data.election_ids
+            ],
+            heatmap=routes.heatmap(election_id),
+            campaigns=routes.campaign(election_id),
+        )
+
+    # Heatmap -------------------------------------------------------------------------------
+
+    def heatmaps_index(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        items = [
+            {
+                "label": self.election_label(e),
+                "route": routes.heatmap(e),
+                "final": routes.heatmap(e, "final"),
+            }
+            for e in self.data.election_ids
+        ]
+        return self._page(
+            routes.HEATMAPS,
+            "heatmaps.html.j2",
+            "heatmap",
+            self.t("heatmap.title"),
+            links,
+            items=items,
+        )
+
+    @staticmethod
+    def heat_step(value: float) -> int:
+        magnitude = abs(value)
+        return 1 + sum(magnitude >= step for step in HEAT_STEPS)
+
+    def heatmap(self, election_id: str, view: str) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        label = self.election_label(election_id)
+        houses = data.pollster_ids
+        rows = []
+        if view == "campaign":
+            table = data.campaign_effects[data.campaign_effects["election_id"] == election_id]
+        else:
+            table = data.house_effects[data.house_effects["election_id"] == election_id]
+        entities = [e for e in data.entity_order(election_id) if e in set(table["entity_id"])]
+        clear_cells, valued = [], 0
+        for pid in houses:
+            sub = table[table["pollster_id"] == pid]
+            if sub.empty:
+                rows.append(
+                    {
+                        "house": self.house_label(pid),
+                        "route": routes.pollster(pid),
+                        "cells": None,
+                        "reason": self.last_eligible(election_id, pid)
+                        if view == "final"
+                        else t("states.no_reference"),
+                        "two_houses": False,
+                    }
+                )
+                continue
+            cells = []
+            two_houses = False
+            for entity in entities:
+                row = sub[sub["entity_id"] == entity]
+                title_base = {"house": self.house_label(pid), "entity": self.entity_label(entity)}
+                if row.empty:
+                    cells.append(
+                        {
+                            "css": "is-insufficient",
+                            "value": t("common.na"),
+                            "small": "",
+                            "title": "",
+                            "href": "",
+                            "extra": "",
+                            "extra_long": "",
+                        }
+                    )
+                    continue
+                row = row.iloc[0]
+                if view == "campaign":
+                    if row["status"] == "no_reference" or not _present(row["che"]):
+                        cells.append(
+                            {
+                                "css": "is-insufficient",
+                                "value": t("states.no_reference"),
+                                "small": "",
+                                "title": "",
+                                "extra": "",
+                                "extra_long": "",
+                                "href": routes.campaign(election_id, pid, entity),
+                            }
+                        )
+                        continue
+                    valued += 1
+                    clear = self.ci_clear(row["ci90_low"], row["ci90_high"])
+                    value = float(row["che"])
+                    css = (
+                        f"h-{'o' if value > 0 else 'u'}{self.heat_step(value)}"
+                        if clear
+                        else "is-ns"
+                    )
+                    if row["status"] == "few_polls":
+                        css += " is-low"
+                    if clear:
+                        clear_cells.append((row, pid, entity))
+                    text = t.signed(value, 1)
+                    cells.append(
+                        {
+                            "css": css,
+                            "value": text if clear else f"\u2248 {text}",
+                            "small": t.interval(row["ci90_low"], row["ci90_high"]),
+                            "title": t("heatmap.cell_title", value=text, **title_base),
+                            "href": routes.campaign(election_id, pid, entity),
+                            "extra": "",
+                            "extra_long": "",
+                        }
+                    )
+                else:
+                    two_houses = two_houses or int(row["n_ref_houses"]) == 1
+                    stab = self.he_range(election_id, pid, entity)
+                    small = (
+                        t(
+                            "states.grid_range_short",
+                            low=self.pp(stab["min"]),
+                            high=self.pp(stab["max"]),
+                        )
+                        if stab is not None
+                        else ""
+                    )
+                    equal, equal_long = self.equal_weight_note(election_id, pid, entity, row["he"])
+                    text = self.pp(row["he"])
+                    cells.append(
+                        {
+                            "css": "is-noci",
+                            "value": text,
+                            "small": small,
+                            "extra": equal,
+                            "extra_long": equal_long,
+                            "title": t("heatmap.cell_title", value=text, **title_base),
+                            "href": f"{routes.pollster(pid)}#alegere-{election_id}",
+                        }
+                    )
+            rows.append(
+                {
+                    "house": self.house_label(pid),
+                    "route": routes.pollster(pid),
+                    "cells": cells,
+                    "two_houses": two_houses,
+                }
+            )
+        if view == "campaign":
+            if clear_cells:
+                ok = [c for c in clear_cells if c[0]["status"] == "ok"] or clear_cells
+                top, pid, entity = max(ok, key=lambda c: abs(float(c[0]["che"])))
+                finding = t(
+                    "heatmap.finding_campaign",
+                    election=label,
+                    clear=len(clear_cells),
+                    total=valued,
+                    house=self.house_label(pid),
+                    entity=self.entity_label(entity),
+                    value=t.signed(top["che"], 1),
+                    interval=t.interval(top["ci90_low"], top["ci90_high"]),
+                )
+            else:
+                finding = t("heatmap.finding_campaign_none", election=label)
+            caption = t("heatmap.caption_campaign")
+        else:
+            finding = t("heatmap.finding_final")
+            caption = t("heatmap.caption_final")
+        if view == "campaign":
+            n_houses = len(set(table["pollster_id"]))
+        else:
+            n_houses = len(data.baseline_rankings(election_id))
+        return self._page(
+            routes.heatmap(election_id, view),
+            "heatmap.html.j2",
+            "heatmap",
+            f"{t('heatmap.title')} · {label}",
+            links,
+            label=label,
+            view=view,
+            views=[
+                (
+                    t("heatmap.view_campaign"),
+                    routes.heatmap(election_id, "campaign"),
+                    view == "campaign",
+                ),
+                (t("heatmap.view_final"), routes.heatmap(election_id, "final"), view == "final"),
+            ],
+            elections=[
+                (self.election_label(e), routes.heatmap(e, view), e == election_id)
+                for e in data.election_ids
+            ],
+            entities=[
+                {"label": self.entity_label(e), "swatch": self.entity_colour(e)} for e in entities
+            ],
+            rows=rows,
+            finding=finding,
+            caption=caption,
+            thin_market=t("heatmap.thin_market", n=max(n_houses - 1, 0)),
+            election_route=routes.election(election_id),
+        )
+
+    # Campaigns -----------------------------------------------------------------------------
+
+    def campaign_pages(self) -> Iterator[Page]:
+        data = self.data
+        effects = data.campaign_effects
+        yield self.campaigns_index(None)
+        for election_id in data.election_ids:
+            yield self.campaigns_index(election_id)
+            sub = effects[effects["election_id"] == election_id]
+            for pid in sorted(set(sub["pollster_id"])):
+                yield self.campaigns_index(election_id, pid)
+                for entity in sub.loc[sub["pollster_id"] == pid, "entity_id"]:
+                    yield self.timeline(election_id, pid, entity)
+
+    def campaigns_index(self, election_id: str | None, pollster_id: str | None = None) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        effects = data.campaign_effects
+        groups = []
+        for eid in data.election_ids if election_id is None else [election_id]:
+            order = {e: i for i, e in enumerate(data.entity_order(eid))}
+            houses = []
+            sub = effects[effects["election_id"] == eid]
+            for pid in sorted(set(sub["pollster_id"])):
+                if pollster_id is not None and pid != pollster_id:
+                    continue
+                rows = sub[sub["pollster_id"] == pid]
+                rows = rows.assign(_o=rows["entity_id"].map(order)).sort_values("_o")
+                houses.append(
+                    {
+                        "house": self.house_label(pid),
+                        "route": routes.campaign(eid, pid),
+                        "entities": [
+                            {
+                                "label": self.entity_label(r["entity_id"]),
+                                "swatch": self.entity_colour(r["entity_id"]),
+                                "route": routes.campaign(eid, pid, r["entity_id"]),
+                                "value": (
+                                    t.signed(r["che"], 1)
+                                    if _present(r["che"])
+                                    else t("states.no_reference")
+                                ),
+                            }
+                            for _, r in rows.iterrows()
+                        ],
+                    }
+                )
+            groups.append(
+                {"label": self.election_label(eid), "route": routes.campaign(eid), "houses": houses}
+            )
+        route = (
+            routes.CAMPAIGNS if election_id is None else routes.campaign(election_id, pollster_id)
+        )
+        title = t("campaigns.title")
+        if election_id is not None:
+            title = f"{title} · {self.election_label(election_id)}"
+        if pollster_id is not None:
+            title = f"{title} · {self.house_label(pollster_id)}"
+        return self._page(route, "campaigns.html.j2", "campaigns", title, links, groups=groups)
+
+    def timeline(self, election_id: str, pollster_id: str, entity_id: str) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        house = self.house_label(pollster_id)
+        entity = self.entity_label(entity_id)
+        label = self.election_label(election_id)
+        effect = data.campaign_effects[
+            (data.campaign_effects["election_id"] == election_id)
+            & (data.campaign_effects["pollster_id"] == pollster_id)
+            & (data.campaign_effects["entity_id"] == entity_id)
+        ].iloc[0]
+        camp = data.campaign[
+            (data.campaign["election_id"] == election_id)
+            & (data.campaign["pollster_id"] == pollster_id)
+            & (data.campaign["entity_id"] == entity_id)
+        ].sort_values("days_before", ascending=False)
+        devs = data.deviations[
+            (data.deviations["election_id"] == election_id)
+            & (data.deviations["pollster_id"] == pollster_id)
+            & (data.deviations["entity_id"] == entity_id)
+        ]
+        dev_of = {r["poll_id"]: r for _, r in devs.iterrows()}
+        points, table = [], []
+        for _, row in camp.iterrows():
+            dev = dev_of.get(row["poll_id"])
+            evaluated = dev is not None and str(dev["evaluated"]) == "True"
+            reference = float(dev["market_loho"]) if evaluated else None
+            unverified = data.verified(row["poll_id"]) is False
+            points.append(
+                svg.TimelinePoint(
+                    days_before=float(row["days_before"]),
+                    value=float(row["y"]),
+                    reference=reference,
+                    unverified=unverified,
+                )
+            )
+            table.append(
+                {
+                    "end": t.date(row["fieldwork_end"]),
+                    "days": self.days(row["days_before"]),
+                    "value": t.pct_points(row["y"], 1),
+                    "src": links.poll(row["poll_id"]),
+                    "verification": links.verification_tag(row["poll_id"]),
+                    "reference": t.pct_points(reference, 1)
+                    if reference is not None
+                    else t("common.na"),
+                    "deviation": t.signed(dev["deviation"], 1) if evaluated else t("common.na"),
+                    "status": "" if evaluated else t("timeline.not_evaluated"),
+                    "after_vote": False,
+                }
+            )
+        rows = data.rows
+        after = rows[
+            (rows["election_id"] == election_id)
+            & (rows["pollster_id"] == pollster_id)
+            & (rows["entity_id"] == entity_id)
+            & rows["published_after_vote"]
+        ]
+        for _, row in after.iterrows():
+            share = float(row["s"]) * 100
+            points.append(
+                svg.TimelinePoint(days_before=float(row["days_before"]), value=share, excluded=True)
+            )
+            table.append(
+                {
+                    "end": t.date(row["fieldwork_end"]),
+                    "days": self.days(row["days_before"]),
+                    "value": t.pct(row["s"], 1),
+                    "src": links.poll(row["poll_id"]),
+                    "verification": links.verification_tag(row["poll_id"]),
+                    "reference": t("common.na"),
+                    "deviation": t("common.na"),
+                    "status": t("after_vote.notice"),
+                    "after_vote": True,
+                }
+            )
+        market = data.market[
+            (data.market["election_id"] == election_id) & (data.market["entity_id"] == entity_id)
+        ]
+        curves = [
+            [(float(d), float(v)) for d, v in zip(g["days_before"], g["market"], strict=True)]
+            for _, g in market.sort_values("days_before", ascending=False).groupby("regime")
+        ]
+        result = None
+        if entity_id != OTHERS:
+            own = rows[
+                (rows["election_id"] == election_id)
+                & (rows["pollster_id"] == pollster_id)
+                & (rows["entity_id"] == entity_id)
+                & rows["eligible"]
+            ].sort_values("days_before")
+            if not own.empty and _present(own.iloc[0]["r"]):
+                result = float(own.iloc[0]["r"]) * 100
+        n_points = sum(1 for p in points if not p.excluded)
+        window = self.window()
+        chart = svg.timeline(
+            points,
+            curves,
+            result=result,
+            campaign_days=data.config.campaign_days,
+            window_days=data.config.window_days,
+            title=f"{house} · {entity} · {label}",
+            desc="; ".join(f"{r['end']}: {r['value']}" for r in table),
+            window_label=t("timeline.window_label", window=window),
+            result_label=t("timeline.result_label", value=t.pct_points(result, 1))
+            if result is not None
+            else "",
+            axis_label=t("timeline.axis"),
+            connect=n_points >= MIN_POLLS_LINE,
+        )
+        status = effect["status"]
+        clear = self.ci_clear(effect["ci90_low"], effect["ci90_high"])
+        evaluated_n = int(effect["n_evaluated"])
+        if status == "no_reference" or not _present(effect["che"]):
+            finding = t("timeline.finding_none", house=house, entity=entity)
+        elif clear:
+            finding = t(
+                "timeline.finding_clear",
+                house=house,
+                entity=entity,
+                value=t.number(abs(float(effect["che"])), 1),
+                direction=t("timeline.direction_over")
+                if effect["che"] > 0
+                else t("timeline.direction_under"),
+            )
+        else:
+            finding = t(
+                "timeline.finding_ns", house=house, entity=entity, value=t.signed(effect["che"], 1)
+            )
+        if status == "few_polls":
+            finding = t("timeline.finding_low_prefix", n=self.polls_count(evaluated_n)) + finding
+        others = data.campaign[
+            (data.campaign["election_id"] == election_id)
+            & (data.campaign["entity_id"] == entity_id)
+            & (data.campaign["pollster_id"] != pollster_id)
+        ]
+        unverified_ref = sum(1 for p in set(others["poll_id"]) if data.verified(p) is False)
+        final_he = data.house_effects[
+            (data.house_effects["election_id"] == election_id)
+            & (data.house_effects["pollster_id"] == pollster_id)
+            & (data.house_effects["entity_id"] == entity_id)
+        ]
+        order = {e: i for i, e in enumerate(data.entity_order(election_id))}
+        sub = data.campaign_effects[
+            (data.campaign_effects["election_id"] == election_id)
+            & (data.campaign_effects["pollster_id"] == pollster_id)
+        ]
+        sub = sub.assign(_o=sub["entity_id"].map(order)).sort_values("_o")
+        same_entity = data.campaign_effects[
+            (data.campaign_effects["election_id"] == election_id)
+            & (data.campaign_effects["entity_id"] == entity_id)
+        ]
+        return self._page(
+            routes.campaign(election_id, pollster_id, entity_id),
+            "timeline.html.j2",
+            "campaigns",
+            f"{house} · {entity} · {label}",
+            links,
+            house=house,
+            house_route=routes.pollster(pollster_id),
+            entity=entity,
+            swatch=self.entity_colour(entity_id),
+            label=label,
+            election_route=routes.election(election_id),
+            finding=finding,
+            meta=t(
+                "timeline.meta",
+                low=t.signed(effect["ci90_low"], 1),
+                high=t.signed(effect["ci90_high"], 1),
+                polls=self.polls_count(int(effect["n_polls"])),
+                evaluated=evaluated_n,
+            )
+            if _present(effect["che"])
+            else "",
+            chart=chart,
+            dots_only=n_points < MIN_POLLS_LINE,
+            che=t.signed(effect["che"], 1) if _present(effect["che"]) else t("states.no_reference"),
+            ci=t.interval(effect["ci90_low"], effect["ci90_high"]),
+            final_he=self.pp(final_he.iloc[0]["he"])
+            if not final_he.empty
+            else t("states.no_final_poll"),
+            n_polls=self.polls_count(int(effect["n_polls"])),
+            few=status == "few_polls",
+            unverified_ref=(
+                t("verification.in_market", n=self.polls_count(unverified_ref))
+                if unverified_ref
+                else ""
+            ),
+            table=table,
+            window=window,
+            other_entities=[
+                (self.entity_label(e), routes.campaign(election_id, pollster_id, e), e == entity_id)
+                for e in sub["entity_id"]
+            ],
+            other_houses=[
+                (self.house_label(p), routes.campaign(election_id, p, entity_id), p == pollster_id)
+                for p in same_entity["pollster_id"]
+            ],
+        )
+
+    # Methodology and sources ---------------------------------------------------------------
+
+    def methodology(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        example = ""
+        for election_id in data.election_ids:
+            ranks = data.baseline_rankings(election_id)
+            if ranks.empty:
+                continue
+            first = ranks.iloc[0]
+            he = data.house_effects[
+                (data.house_effects["poll_id"] == first["poll_id"])
+                & (data.house_effects["entity_id"] != OTHERS)
+            ]
+            if he.empty:
+                continue
+            row = he.iloc[0]
+            example = (
+                Markup(
+                    escape(
+                        t(
+                            "methodology.s_error_example",
+                            election=self.election_label(election_id),
+                            house=self.house_label(first["pollster_id"]),
+                            entity=self.entity_label(row["entity_id"]),
+                            poll=t.pct(row["s"], 1),
+                            result=t.pct(row["r"], 1),
+                            error=self.pp(row["e"]),
+                        )
+                    )
+                )
+                + links.poll(row["poll_id"])
+                + links.result(election_id)
+            )
+            break
+        window = self.window()
+        sections = [
+            ("eroare", "s_error", {"window": window}),
+            ("fereastra", "s_window", {"window": window}),
+            ("comparatie", "s_compare", {"threshold": t.number(EQUAL_WEIGHT_SHOW_PP, 0)}),
+            ("campanie", "s_campaign", {"days": self.days(data.config.campaign_days)}),
+            ("sigur", "s_sure", {"elections": len(data.election_ids)}),
+            ("nota", "s_grade", {}),
+            ("verificare", "s_verification", {}),
+            ("dupa-vot", "s_after_vote", {}),
+            ("indisponibil", "s_unavailable", {}),
+            ("date", "s_data", {}),
+        ]
+        items = [
+            {
+                "anchor": anchor,
+                "title": t(f"methodology.{key}_title", **values),
+                "body": t(f"methodology.{key}_body", **values),
+                "example": example if key == "s_error" else "",
+            }
+            for anchor, key, values in sections
+        ]
+        return self._page(
+            routes.METHODOLOGY,
+            "methodology.html.j2",
+            "methodology",
+            t("methodology.title"),
+            links,
+            sections=items,
+        )
+
+    def sources(self) -> Page:
+        links = SourceLinks(self.index, self.t)
+        t = self.t
+        groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        entries = self.index.documents()
+        for entry in entries:
+            if entry.owner_kind == "pollster":
+                key = ("pollster", entry.owner_id)
+            else:
+                key = ("election", entry.owner_id)
+            doc = entry.document
+            groups.setdefault(key, []).append(
+                {
+                    "anchor": routes.document_anchor(doc.document_id),
+                    "document_id": doc.document_id,
+                    "title": doc.title,
+                    "date": t.date(doc.published_date) if doc.published_date else "",
+                    "format": doc.format,
+                    "source_url": doc.source_url,
+                    "archive_url": doc.archive_url,
+                    "sha256": doc.sha256,
+                    "role": t(f"popover.role_{doc.role}") if entry.owner_kind == "election" else "",
+                    "inventory": [
+                        (self.election_label(s.election_id) if s.election_id else "")
+                        + (": " if s.election_id else "")
+                        + (
+                            t(f"inventory_status.{s.status}")
+                            if t.has(f"inventory_status.{s.status}")
+                            else s.status
+                        )
+                        + (f" ({s.exclusion_reason})" if s.exclusion_reason else "")
+                        for s in entry.inventory
+                    ],
+                    "polls": [
+                        {
+                            "poll_id": p,
+                            "route": f"{routes.pollster(self.index.poll(p).pollster_id)}#poll-{p}",
+                        }
+                        for p in entry.polls
+                    ],
+                }
+            )
+        ordered = []
+        for (kind, owner), docs in groups.items():
+            title = (
+                t("sources.group_pollster", name=self.house_label(owner))
+                if kind == "pollster"
+                else t("sources.group_election", election=self.election_label(owner))
+            )
+            ordered.append({"title": title, "docs": docs, "kind": kind})
+        return self._page(
+            routes.SOURCES,
+            "sources.html.j2",
+            "sources",
+            t("sources.title"),
+            links,
+            lead=t("sources.lead", n=len(entries)),
+            groups=ordered,
+        )

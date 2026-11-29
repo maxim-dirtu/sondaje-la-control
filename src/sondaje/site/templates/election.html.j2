@@ -1,0 +1,90 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, party, poll_table, switcher %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.ELECTIONS }}">{{ t('nav.elections') }}</a> / {{ label }}</p>
+{{ switcher(elections, t('nav.elections')) }}
+<div class="page-head">
+  <p class="eyebrow">{{ t('election.eyebrow') }}</p>
+  <h1>{{ label }}</h1>
+  <p class="card__meta">{{ date }}</p>
+  <p class="question">{{ t('election.question') }}</p>
+  <p class="finding finding--page">{{ finding }}</p>
+  <p class="finding-meta">{{ thin_market }}</p>
+</div>
+
+<section class="card" aria-labelledby="h-target">
+    <h2 class="card__title" id="h-target">{{ t('election.target_title') }}</h2>
+    <p class="muted text-small">{{ t('election.target_caption') }}</p>
+    {% if chart %}{{ chart }}{% else %}<div class="callout callout--insufficient"><p>{{ t('election.finding_none') }}</p></div>{% endif %}
+    <div class="legend">
+      {% for h in house_rows %}<span class="legend__item">{{ h.shape }}{{ h.house }}</span>{% endfor %}
+      <span class="legend__item">{{ t('election.legend_hollow') }}</span>
+      <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="im-dot is-unverified" cx="8" cy="8" r="5"/></svg>{{ t('verification.reduced') }}</span>
+    </div>
+</section>
+
+<div class="layout-2col section">
+    <section class="card" aria-labelledby="h-houses">
+      <h2 class="card__title" id="h-houses">{{ t('election.houses_title') }}</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>{{ t('election.col_house') }}</th><th>{{ t('election.col_final') }}</th><th class="num">{{ t('leaderboard.col_mae_common') }}</th><th class="num">{{ t('leaderboard.col_ra') }}</th></tr></thead>
+        <tbody>
+        {% for h in house_rows %}
+          <tr>
+            <td>{{ h.shape }} <a href="{{ h.route }}">{{ h.house }}</a></td>
+            <td>{{ h.date }} {{ h.src }}<br><span class="subtle text-small">{{ h.days }} · {{ h.scope }}</span> {{ h.verification }}</td>
+            <td class="num">{{ h.mae_common }}</td>
+            <td class="num">{{ h.ra }}</td>
+          </tr>
+        {% endfor %}
+        {% for w in without %}
+          <tr class="row-insufficient"><td><a href="{{ w.route }}">{{ w.house }}</a></td><td colspan="3"><span class="tag">{{ t('states.no_final_poll') }}</span> <span class="subtle text-small">{{ w.reason }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+    <section class="card" aria-labelledby="h-results">
+      <h2 class="card__title" id="h-results">{{ t('election.results_title') }} {{ result_src }}</h2>
+      <p class="muted text-small">{{ t('election.results_caption') }}</p><div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>{{ t('pollster.table_entity') }}</th>{% for s in scopes %}<th class="num">{{ s }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for r in results %}
+          <tr><td>{{ party(r.entity, r.swatch) }}</td>{% for v in r['values'] %}<td class="num">{{ v }} {{ result_src }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+</div>
+<aside class="callout callout--insufficient section">
+  <p class="callout__title">{{ t('election.shared_miss_title') }} · {{ t('states.not_available_title') }}</p>
+  <p>{{ t('election.shared_miss_body') }}</p>
+</aside>
+
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('election.data_title') }}</summary>
+    <div class="disclosure__body table-wrap">
+      <table class="table">
+        <thead><tr><th>{{ t('pollster.table_entity') }}</th>{% for h in house_names %}<th class="num">{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for r in data_rows %}
+          <tr><td>{{ party(r.entity, r.swatch) }}</td>
+          {% for c in r.cells %}
+            {% if c %}<td class="num">{{ c.share }} {{ c.src }}<br><span class="{{ c.error_class }}">{{ c.error }}</span> <span class="subtle text-small">± {{ c.se }}</span></td>{% else %}<td class="num subtle">{{ t('common.na') }}</td>{% endif %}
+          {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="subtle text-small">{{ t('election.data_error') }} (p.p.) · ± {{ t('election.data_se') }} (M-4.1)</p>
+    </div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('election.polls_title') }}</summary>
+    <div class="disclosure__body">{{ poll_table(t, poll_rows, show_election=False) }}</div>
+  </details>
+</section>
+<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ heatmap }}">{{ t('election.links_heatmap') }}</a> · <a href="{{ campaigns }}">{{ t('election.links_campaigns') }}</a> · <a href="{{ routes.methodology('eroare') }}">{{ t('nav.methodology') }}</a></p>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

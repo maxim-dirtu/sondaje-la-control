@@ -1,0 +1,32 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('sources.eyebrow') }}</p>
+  <h1>{{ t('sources.title') }}</h1>
+  <p class="question">{{ t('sources.question') }}</p>
+  <p class="finding finding--page">{{ lead }}</p>
+</div>
+{% for g in groups %}
+<section class="card section">
+  <h2 class="card__title">{{ g.title }}</h2>
+  <div class="table-wrap">
+  <table class="table table--sources">
+    <thead><tr><th>{{ t('sources.col_document') }}</th><th>{{ t('sources.col_links') }}</th><th>{{ t('sources.col_hash') }}</th>{% if g.kind == 'pollster' %}<th>{{ t('sources.col_inventory') }}</th><th>{{ t('sources.col_polls') }}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for d in g.docs %}
+      <tr id="{{ d.anchor }}">
+        <td><span class="mono text-small">{{ d.document_id }}</span><br>{{ d.title }}<br><span class="subtle text-small">{{ d.date }}{% if d.date and d.format %} · {% endif %}{{ d.format }}{% if d.role %} · {{ d.role }}{% endif %}</span></td>
+        <td class="text-small"><a href="{{ d.source_url }}" target="_blank" rel="noopener noreferrer">{{ t('popover.original') }} ↗</a><br>{% if d.archive_url %}<a href="{{ d.archive_url }}" target="_blank" rel="noopener noreferrer">{{ t('popover.archive') }} ↗</a>{% else %}<span class="subtle">{{ t('popover.no_archive') }}</span>{% endif %}</td>
+        <td><code class="hash">{{ d.sha256 }}</code></td>
+        {% if g.kind == 'pollster' %}
+        <td class="text-small">{% for s in d.inventory %}{{ s }}{% if not loop.last %}<br>{% endif %}{% else %}{{ t('sources.no_inventory') }}{% endfor %}</td>
+        <td class="text-small">{% for p in d.polls %}<a class="mono" href="{{ p.route }}">{{ p.poll_id }}</a>{% if not loop.last %}<br>{% endif %}{% else %}<span class="subtle">{{ t('sources.no_polls') }}</span>{% endfor %}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

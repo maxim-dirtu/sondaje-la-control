@@ -1,0 +1,63 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, party, switcher %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.HEATMAPS }}">{{ t('nav.heatmap') }}</a> / {{ label }}</p>
+{{ switcher(elections, t('nav.elections')) }}
+<div class="page-head">
+  <p class="eyebrow">{{ t('heatmap.eyebrow') }}</p>
+  <h1>{{ t('heatmap.title') }}</h1>
+  <p class="question">{{ t('heatmap.question') }}</p>
+  <p class="finding finding--page">{{ finding }}</p>
+  <p class="finding-meta">{{ thin_market }}</p>
+</div>
+<nav class="segmented segmented--links" aria-label="{{ t('heatmap.eyebrow') }}">
+  {% for name, href, current in views %}<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>
+
+<section class="card section-sm">
+  <p class="muted text-small">{{ caption }}</p>
+  <div class="table-wrap">
+  <table class="heatmap">
+    <thead><tr><th></th>{% for e in entities %}<th scope="col">{{ party(e.label, e.swatch) }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <th scope="row"><a href="{{ r.route }}">{{ r.house }}</a>{% if r.two_houses %}<br><span class="tag" title="{{ t('states.two_houses') }}">{{ t('states.two_houses_short') }}</span>{% endif %}</th>
+        {% if r.cells is none %}
+          <td class="heat is-insufficient" colspan="{{ entities | length }}">{{ t('heatmap.no_final_row') if view == 'final' else t('states.no_reference') }} · {{ r.reason }}</td>
+        {% else %}
+          {% for c in r.cells %}
+          <td class="heat {{ c.css }}" title="{{ c.title }}">{% if c.href %}<a class="heat__link" href="{{ c.href }}">{% endif %}{{ c.value }}{% if c.small %}<small>{{ c.small }}</small>{% endif %}{% if c.extra %}<small class="heat__extra" title="{{ c.extra_long }}">{{ c.extra }}</small>{% endif %}{% if c.href %}</a>{% endif %}</td>
+          {% endfor %}
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="legend section-sm">
+    {% if view == 'campaign' %}
+    <span class="legend__item"><span class="ramp"><i style="background:var(--heat-under-4)"></i><i style="background:var(--heat-under-2)"></i><i style="background:var(--heat-zero)"></i><i style="background:var(--heat-over-2)"></i><i style="background:var(--heat-over-4)"></i></span>{{ t('heatmap.legend_under') }} / {{ t('heatmap.legend_over') }}</span>
+    <span class="legend__item"><span class="legend__swatch" style="border-color:var(--color-border);background:var(--color-surface)"></span>{{ t('heatmap.legend_ns') }}</span>
+    <span class="legend__item"><span class="legend__swatch" style="border:1.5px dashed var(--color-text-muted)"></span>{{ t('heatmap.legend_low') }}</span>
+    {% else %}
+    <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('pollster.legend_noci') }}</span>
+    {% endif %}
+    <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('heatmap.legend_insufficient') }}</span>
+  </div>
+</section>
+
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('heatmap.read_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('heatmap.read_body') }}</p></div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('heatmap.why_others_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('heatmap.why_others_body') }}</p></div>
+  </details>
+</section>
+<p class="callout section">{{ t('heatmap.cross_election') }}</p>
+<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ election_route }}">{{ t('pollster.link_election', election=label) }}</a></p>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

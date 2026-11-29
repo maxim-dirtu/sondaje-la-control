@@ -1,0 +1,36 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('methodology.eyebrow') }}</p>
+  <h1>{{ t('methodology.title') }}</h1>
+  <p class="question">{{ t('methodology.question') }}</p>
+  <p class="finding finding--page">{{ t('methodology.finding') }}</p>
+</div>
+<div class="layout-toc">
+  <nav class="toc" aria-label="{{ t('methodology.toc') }}">
+    <p class="eyebrow">{{ t('methodology.toc') }}</p>
+    <ol>{% for s in sections %}<li><a href="#{{ s.anchor }}">{{ s.title }}</a></li>{% endfor %}</ol>
+  </nav>
+  <div class="stack">
+    {% for s in sections %}
+    <section class="card prose-card" id="{{ s.anchor }}">
+      <h2>{{ s.title }}</h2>
+      <p>{{ s.body }}</p>
+      {% if s.example %}<p class="callout">{{ s.example }}</p>{% endif %}
+      {% if s.anchor == 'sigur' %}
+      <div class="legend">
+        <span class="legend__item"><span class="legend__swatch" style="background:var(--color-over)"></span>{{ t('pollster.legend_clear') }}</span>
+        <span class="legend__item"><span class="legend__swatch" style="background:var(--color-surface);border:1.5px solid var(--color-under)"></span>{{ t('pollster.legend_ns') }}</span>
+        <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('pollster.legend_noci') }}</span>
+        <span class="legend__item"><span class="legend__swatch" style="border:1.5px dashed var(--color-text-muted)"></span>{{ t('heatmap.legend_low') }}</span>
+        <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('heatmap.legend_insufficient') }}</span>
+      </div>
+      {% endif %}
+      {% if s.anchor == 'date' %}<p><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <span class="subtle">{{ t('methodology.full_spec') }}</span></p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}
