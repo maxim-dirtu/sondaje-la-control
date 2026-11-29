@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pentru jurnaliști · wireframe T-032</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="sharing.css">
+<style>
+  .wf-section { margin-top: var(--space-6); }
+  .wf-section > h2 { margin-bottom: var(--space-3); }
+  .wf-tag { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-text-subtle); float: right; margin-left: var(--space-3); }
+  .lines i { display: block; height: 0.6rem; background: var(--color-surface-sunken); border-radius: 3px; margin: var(--space-2) 0; }
+  .lines i:nth-child(2) { width: 85%; } .lines i:nth-child(3) { width: 70%; }
+</style>
+</head>
+<body>
+<div class="fiction-banner" role="note">Wireframe cu date fictive — doar pentru ilustrare. Textul final al condițiilor de utilizare vine în T-057.</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><svg class="brand__mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="13" cy="8" r="2" fill="currentColor"/></svg>Sondaje la control</a>
+    <nav class="nav" aria-label="Mock-ups T-032">
+      <a href="share-control.html">Share control</a>
+      <a href="og-previews.html">Open Graph previews</a>
+      <a href="use-in-article.html">Use in an article</a>
+      <a href="journalists.html" aria-current="page">Pentru jurnaliști</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <p class="breadcrumb"><a href="index.html">Acasă</a> / Pentru jurnaliști</p>
+  <p class="annot">Wireframe of <code>/journalists/</code> (<code>docs/ux/sharing.md</code> §12): structure and order, not final copy. Romanian text is a draft for T-051; the reuse terms are T-057, the legal review T-054. Linked from the footer of every page and from every "Folosește în articol" panel. Dashed boxes = content chosen at launch.</p>
+
+  <div class="page-head" style="margin-top:var(--space-5)">
+    <p class="eyebrow">Pentru jurnaliști</p>
+    <h1>Folosiți graficele și datele în articolele voastre</h1>
+    <p class="finding finding--page">Graficele și datele de pe acest site pot fi preluate gratuit, inclusiv de publicații comerciale, cu menționarea sursei și un link către pagina de origine.</p>
+    <p class="finding-meta">Licență CC BY 4.0 · Rapoartele institutelor și documentele AEP/BEC nu fac parte din licență: le citați la sursă.</p>
+  </div>
+
+  <!-- 1. Quick start -->
+  <section class="wf-section" aria-labelledby="s-start">
+    <h2 id="s-start">Cum preluați un grafic, în trei pași <span class="wf-tag">§12.2</span></h2>
+    <div class="grid-2">
+      <ol class="steps">
+        <li><span>Deschideți pagina care vă interesează: un institut, o alegere, harta abaterilor, o comparație sau o constatare.</span></li>
+        <li><span>Apăsați <b>Distribuie</b> → <b>Folosește în articol</b>.</span></li>
+        <li><span>Descărcați imaginea (PNG sau SVG) și copiați textul „Cum citați”. Imaginea conține deja intervalul, data datelor și sursa.</span></li>
+      </ol>
+      <div class="wf-box">
+        <div class="wf-img">captură: panoul „Folosește în articol”<br>(use-in-article.html)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. How to cite + stable links -->
+  <section class="wf-section" aria-labelledby="s-cite">
+    <h2 id="s-cite">Cum citați <span class="wf-tag">§12.3</span></h2>
+    <div class="grid-2">
+      <div>
+        <p class="attribution">Sursa: Sondaje la control, „{titlul paginii}”, date la {zz.ll.aaaa}, {linkul paginii}. Licență CC BY 4.0.</p>
+        <p class="muted text-small">Fiecare panou „Folosește în articol” vă dă textul completat pentru pagina respectivă.</p>
+      </div>
+      <div class="callout">
+        <p class="callout__title">Linkuri stabile</p>
+        <p>Fiecare institut, alegere și constatare are un link care nu se schimbă. Linkul arată mereu datele cele mai noi; de aceea, menționați <b>data datelor</b> din imagine sau din pagină.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. What the numbers mean -->
+  <section class="wf-section" aria-labelledby="s-mean">
+    <h2 id="s-mean">Ce înseamnă cifrele și ce nu înseamnă <span class="wf-tag">§12.4</span></h2>
+    <div class="grid-2">
+      <div class="card">
+        <p class="text-small" style="margin-top:0"><b>Fiecare cifră vine cu cinci precizări</b>, pe pagină, în imagini și în fișierele CSV. Vă rugăm să le păstrați:</p>
+        <ol class="text-small" style="padding-left:1.2rem;margin:0">
+          <li><b>Intervalul de incertitudine</b> (sau „nu se poate deosebi de zero”).</li>
+          <li><b>Cât de siguri suntem</b>: „provizoriu” și nivelul de certitudine. Notele sunt provizorii; sub 3 alegeri nu dăm notă.</li>
+          <li><b>Față de ce comparăm</b>: rezultatul oficial sau media celorlalte institute.</li>
+          <li><b>Data datelor.</b></li>
+          <li><b>Linkul</b> către pagina completă și metodologie.</li>
+        </ol>
+      </div>
+      <div class="callout callout--caveat">
+        <p class="callout__title">Ce nu spunem</p>
+        <p>O abatere sistematică înseamnă că sondajele publicate ale unui institut s-au depărtat constant, într-o direcție, de celelalte institute sau de rezultat. Este un tipar statistic. Nu arată cauza, nu arată o intenție și nu spune cât de exacte vor fi sondajele viitoare.</p>
+        <p>Sondajele „finale” sunt ultimele publicate înainte de vot, în ultimele 28 de zile. Cu 3 alegeri analizate, rezultatele sunt preliminare.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Examples -->
+  <section class="wf-section" aria-labelledby="s-ex">
+    <h2 id="s-ex">Exemple de grafice <span class="wf-tag">§12.5</span></h2>
+    <div class="grid-3">
+      <div class="wf-box"><div class="wf-img">exemplu 1: fișa unui institut<br>(ales la lansare)</div><p class="text-small" style="margin:var(--space-2) 0 0">Titlu · data datelor · <a href="#">deschide</a></p></div>
+      <div class="wf-box"><div class="wf-img">exemplu 2: o alegere<br>(ales la lansare)</div><p class="text-small" style="margin:var(--space-2) 0 0">Titlu · data datelor · <a href="#">deschide</a></p></div>
+      <div class="wf-box"><div class="wf-img">exemplu 3: harta abaterilor<br>(ales la lansare)</div><p class="text-small" style="margin:var(--space-2) 0 0">Titlu · data datelor · <a href="#">deschide</a></p></div>
+    </div>
+    <p class="annot">Examples are picked by the owner at launch, after the right of reply (T-053). They should not single out one pollster: e.g. one election page, the heatmap, and the methodology diagram.</p>
+  </section>
+
+  <!-- 5. Data + methodology -->
+  <section class="wf-section" aria-labelledby="s-data">
+    <h2 id="s-data">Date și metodă <span class="wf-tag">§12.6</span></h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Datele complete</h3>
+        <p class="text-small muted">Toate sondajele folosite, rezultatele oficiale și indicatorii calculați, în fișiere CSV, cu dicționarul coloanelor.</p>
+        <a class="btn" href="#">Mergi la Date</a>
+      </div>
+      <div class="card">
+        <h3>Cum măsurăm</h3>
+        <p class="text-small muted">Explicația pe înțelesul tuturor, cu exemple, și specificația tehnică completă.</p>
+        <a class="btn" href="#">Mergi la metodologie</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Corrections + right of reply -->
+  <section class="wf-section" aria-labelledby="s-corr">
+    <h2 id="s-corr">Corecturi și dreptul la replică <span class="wf-tag">§12.7</span></h2>
+    <div class="wf-box lines">
+      <p class="text-small" style="margin:0">Cum semnalați o eroare în date; cum corectăm și unde publicăm lista modificărilor; institutele analizate au primit rezultatele înainte de publicare și au avut drept la replică (T-053).</p>
+      <i></i><i></i><i></i>
+    </div>
+  </section>
+
+  <!-- 7. Contact + embed later -->
+  <section class="wf-section" aria-labelledby="s-contact">
+    <h2 id="s-contact">Contact <span class="wf-tag">§12.8–9</span></h2>
+    <div class="grid-2">
+      <div class="wf-box lines"><p class="text-small" style="margin:0">Adresă de contact pentru presă (aleasă la lansare).</p><i></i><i></i></div>
+      <div class="card card--dashed">
+        <button class="btn is-disabled" type="button" disabled>Embed interactiv (în curând)</button>
+        <p class="muted text-small" style="margin:var(--space-2) 0 0">Graficele interactive vin după lansare. Până atunci, folosiți imaginea și linkul.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">T-032 wireframe · draft copy for T-051 · terms text T-057 · spec: docs/ux/sharing.md §12</div>
+</footer>
+</body>
+</html>
