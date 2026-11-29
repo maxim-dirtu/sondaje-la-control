@@ -1,7 +1,7 @@
 ---
 id: T-030
 title: Prototype dashboard (real data, applying the owner decisions)
-status: review
+status: done
 phase: 3
 depends_on: [T-025, T-031]
 owner: agent:opus T-030
