@@ -27,6 +27,17 @@ election IDs or the **fictitious** IDs of the DATA_MODEL and the T-031
 mock-ups (`exemplar`, `alfa`, `beta-research`, `pa`, `ion-exemplu`). No
 example figure in this document or in its mock-ups is a real result.
 
+**Mock-ups** (open [mockups/index.html](mockups/index.html); fictitious data,
+extra styles in [mockups/sharing.css](mockups/sharing.css), on top of
+`tokens.css` and `components.css`):
+
+| Mock-up | Shows | Spec |
+|---|---|---|
+| [share-control.html](mockups/share-control.html) | Placement, menu, phone sheet, "link copiat", fallback, copy failed, optional caption | §11 |
+| [og-previews.html](mockups/og-previews.html) | 1200×630 previews: pollster card (+ "no grade yet"), election, single finding (+ "≈"), generic; each at actual size and in a 360 px phone feed | §7, §8 |
+| [use-in-article.html](mockups/use-in-article.html) | The panel: export images (landscape, portrait), PNG/SVG/CSV, attribution, disabled embed | §10 |
+| [journalists.html](mockups/journalists.html) | Wireframe of "Pentru jurnaliști" | §12 |
+
 ---
 
 # Part A: URL scheme
@@ -257,20 +268,21 @@ Mock-up: [mockups/og-previews.html](mockups/og-previews.html).
 
 ### 8.2 Legibility at phone width
 
-A preview is shown about 360–400 CSS px wide in a phone feed, i.e. at about
-one third of its size. Minimum sizes on the 1200×630 canvas:
+A preview is shown about 360–400 CSS px wide in a phone feed, i.e. at 0.30
+to 0.33 of its size. Minimum sizes on the 1200×630 canvas (the mock-ups use
+the values in brackets):
 
-| Text | Minimum on canvas | Seen at 390 px |
+| Text | Minimum on canvas | Seen at 360 px (× 0.3) |
 |---|---|---|
-| Big number | 120 px | ≈ 39 px |
-| Headline (serif) | 48 px | ≈ 16 px |
-| State label, interval (C1, C2) | 36 px | ≈ 12 px |
-| Caveat band (C3, C4, C5) | 30 px | ≈ 10 px |
+| Big number | 120 px [132] | ≈ 36 px |
+| Headline (serif) | 48 px [52] | ≈ 14 px |
+| State label, interval (C1, C2) | 36 px [36, 38] | ≈ 11 px |
+| Caveat band (C3, C4, C5) | 34 px [34] | ≈ 10 px |
 
 At most two lines of headline and four lines of caveats; no table, no axis
 ticks, no legend. Contrast as in visual-language §2 (≥ 4.5:1 for text). The
 interval is drawn, not only written. The mock-up shows each preview at full
-size and at 390 px.
+size and in a 360 px phone feed.
 
 ### 8.3 Content per shareable item
 
@@ -381,7 +393,7 @@ so every row carries its own caveats:
 
 | Column | Example | Element |
 |---|---|---|
-| `pollster_id`, `entity_id`, `election_id` (or `all`), `measure` | `alfa`, `pa`, `parl-2024-cd`, `final` | identity |
+| `pollster_id`, `entity_id`, `scope` (an `election_id` or `all`), `measure` | `alfa`, `pa`, `parl-2024-cd`, `final` | identity |
 | `value_pp` | `3.1` | the number |
 | `ci90_low_pp`, `ci90_high_pp` | `1.2`, `4.8` | C1 |
 | `distinguishable_from_zero` | `true` | C1 |
@@ -456,9 +468,9 @@ Sections, in order:
 ## 13. Draft copy (Romanian, for T-051)
 
 **All strings here are drafts for T-051**, written to the tone rules of
-visual-language §8 and ADR-0003. Placeholders are in `{braces}`. They must
-never contain "manipulare", "măsluit", "trucat", "fals", "favorizează
-(intenționat)", "partidul favorizat" or "minte".
+visual-language §8 and ADR-0003. Placeholders are in `{braces}`. They never
+use the words that those two documents exclude, and never imply cause or
+intent: they describe the measured deviation, its interval and its baseline.
 
 ### 13.1 UI labels
 
@@ -520,8 +532,8 @@ never contain "manipulare", "măsluit", "trucat", "fals", "favorizează
 | Single finding | {Institut} a arătat {Partid} cu {±x} p.p. {peste / sub} media celorlalte institute ({alegerea}; interval {low} … {high} p.p., rezultat provizoriu). |
 | Single finding, "≈" | La {alegerea}, diferența dintre {Institut} și celelalte institute pentru {Partid} nu se poate deosebi de zero. |
 
-Captions never contain a verdict word ("cel mai bun", "cel mai prost",
-"greșit intenționat"), never a ranking position, and never name a party
+Captions never contain a verdict word ("cel mai bun", "cel mai prost") or
+any word about intent, never a ranking position, and never name a party
 in the first line of a pollster-card caption (ADR-0010).
 
 ## 14. What T-050 needs from the web stack
@@ -556,7 +568,8 @@ in the first line of a pollster-card caption (ADR-0010).
 11. **Checks in CI:** the URL builder tests (§6); every generated page has a
     canonical tag equal to its own URL and an existing `og.png` of the
     right size; no page links to a non-canonical comparison URL; an
-    automated scan of generated text for the banned words of §13.
+    automated scan of generated text for the words excluded by ADR-0003 and
+    visual-language §8.
 12. **Later (T-056):** `/embed/{path}` pages: the same chart, the caveat
     band, the attribution and a link back; responsive iframe snippet.
 
@@ -583,3 +596,4 @@ in the first line of a pollster-card caption (ADR-0010).
 | Date | Change |
 |---|---|
 | 2026-11-29 | First version of the URL scheme (T-032). |
+| 2026-11-29 | Part B only, URL scheme unchanged: the CSV identity column is `scope` (was `election_id` or `all`); §8.2 minimum sizes aligned with the mock-ups (caveat band 34 px); mock-up links added. |
