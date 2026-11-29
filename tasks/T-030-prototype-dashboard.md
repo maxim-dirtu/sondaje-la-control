@@ -1,14 +1,14 @@
 ---
 id: T-030
 title: Prototype dashboard (real data, applying the owner decisions)
-status: todo
+status: in-progress
 phase: 3
 depends_on: [T-025, T-031]
-owner: null
-branch: null
+owner: agent:opus T-030
+branch: task/T-030-prototype-dashboard
 methodology: [M-1.3, M-1.7, M-2.5, M-3.2, M-5.2]
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 ## Goal
