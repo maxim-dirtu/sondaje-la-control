@@ -51,6 +51,15 @@ uv run sondaje --help         # command-line tool
 
 See [AGENTS.md §8](AGENTS.md#8-commands) for the full command list.
 
+### Prototype dashboard (internal)
+
+```powershell
+uv run sondaje site --serve   # run the pipeline, build build/site/, serve it
+```
+
+Then open http://127.0.0.1:8000/. The pages show the real MVP results from
+`build/` and compute no metric; see [docs/ux/prototype.md](docs/ux/prototype.md).
+
 ## Status
 
 Phase 0 (Foundations). See [docs/PLAN.md](docs/PLAN.md).

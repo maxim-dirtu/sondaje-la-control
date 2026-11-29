@@ -66,7 +66,7 @@ hex values.
 | `--color-market` | `#8a939f` | Market / other houses / industry mean | 3.1:1 (graphic) |
 | `--color-market-soft` | `#e3e6ea` | Market interval band; ±1 pp target ring | — |
 | `--color-house` | `#1a1f29` | The house in focus | 16.5:1 |
-| `--color-window` | `#f1ede4` | The final 21-day accuracy window (M-1.3) | — |
+| `--color-window` | `#f1ede4` | The final 28-day accuracy window (M-1.3, ADR-0012) | — |
 | `--color-hatch` | `#c5cbd3` | Hatching for insufficient data | — |
 | `--heat-under-1…5`, `--heat-zero`, `--heat-over-1…5` | see file | Heatmap ramp. Steps 1–3 carry ink text (≥ 6.7:1), steps 4–5 white text (≥ 4.5:1). | — |
 
@@ -160,7 +160,7 @@ hovering one highlights it across rows.
 | **Diverging bar** (pollster card) | One row per party; bar = point estimate of the relative house effect (M-2.5); whisker = 90% interval | Solid bar if the interval excludes zero; hollow (outline only) if not. Value at the right end of the row. Fixed symmetric axis (±5 pp) so cards are comparable. |
 | **Heatmap** (house × party) | Cell fill from the 11-step ramp, by absolute value (<1, 1–2, 2–3, 3–4, ≥4 pp) | Colour only if the interval excludes zero; otherwise a white cell with `≈` and muted text. Interval printed small under the value. Dashed outline = low certainty. Hatched = insufficient data, no number. |
 | **Target plot** (one election) | Rows per party; centre line = official result; vertical bands ±1/±3/±5 pp; one mark per house's final poll with its sampling interval (M-4.1); grey tick = industry mean error | Shapes per house; hollow mark if within the margin of error. The grey tick makes the shared miss visible before any single house is judged. |
-| **Timeline** (one house, one party, one election) | House polls (ink dots + line), market without that house (grey line + band, M-3.1), result (ink tick at the right edge) | Gap tinted blue/orange; final 21-day window as a warm neutral band; direct labels instead of a legend where possible. |
+| **Timeline** (one house, one party, one election) | House polls (ink dots + line), market without that house (grey line + band, M-3.1), result (ink tick at the right edge) | Gap tinted blue/orange; final 28-day window as a warm neutral band; direct labels instead of a legend where possible. |
 | **Mini charts** (detail panels, methodology diagrams) | Same encodings, `max-width: 24rem` | One idea per diagram. |
 
 General rules: direct labels over legends; light gridlines only at round
@@ -182,7 +182,11 @@ Each state has a distinct visual **and** a wording pattern. States combine
 | **Medium / high certainty** | 3 ≤ N < 6 / N ≥ 6 | Solid outline; 2 or 3 dots | No hedge beyond the interval |
 | **Preliminary** | MVP: at most 3 elections (ADR-0007) | Yellow `callout--preliminary` on every results screen | "Rezultate preliminare: …" |
 | **Insufficient data** | No final poll in the window (M-1.3), or below a minimum count | Hatching, no number, no bar; `callout--insufficient` | "Nu avem încă destule date…"; "fără sondaj final" (never "inexact") |
-| **Not rated** | Proposed: final polls in fewer than 2 elections | Hatched badge with "–", own group in the leaderboard | "Fără notă încă" |
+| **Not rated** | Final polls in fewer than 3 elections (M-5.2, ADR-0010) | Hatched badge with "–", own group in the leaderboard | "Fără notă încă" |
+| **No confidence interval yet** | The pipeline gives a value but no interval (final-poll house effect M-2.5, T-030) | Light bar (soft fill, coloured outline); the range across the sensitivity grid as a dotted line; uncoloured heat cell | "fără interval de încredere încă" |
+| **Lower verification level** | `verified = false`: values known from media only (ADR-0012 Q-B) | Yellow dashed tag next to the poll; dashed ring on chart marks; a note under any figure that uses the poll | "verificare redusă" |
+| **Published after the vote** | `published_date` on or after election day (M-1.7) | Shown in poll lists with an ink tag and a sunken row; a cross on the timeline; never a final poll | "publicat după vot: nu este folosit în calcule" |
+| **Not available yet** | The pipeline does not compute it yet (grade T-043, model T-040, herding T-041, convergence T-042, transparency M-5.3) | Dashed muted tag in place of the value; never a made-up number | "indisponibil încă" |
 | **Few polls in campaign** | < 3 polls in 120 days (proposed); < 5 for herding (M-3.4) | Dots only, no line, no gap tint, no campaign metric | "Cu doar 2 sondaje arătăm punctele…" |
 | **Thin market** | < 2 other houses publishing in a period (I-013) | Wider grey band; proposed hatching of that period | "Media celorlalte institute e nesigură aici" |
 
@@ -193,7 +197,8 @@ The certainty meter (three dots) is always followed by the word
 
 | Component | Class | Purpose and rules |
 |---|---|---|
-| Fictitious-data banner | `.fiction-banner` | Mandatory on every mock-up and on any page showing example data. |
+| Fictitious-data banner | `.fiction-banner` | Mandatory on every mock-up and on any page showing example data. Not shown on pages built from real data (T-030 fix 7); the prototype shows a neutral `.prototype-bar` instead. |
+| **Source link** (T-030) | `.src-btn` + `[popover].popover` | A small ↗ button next to each poll value and each official result; it opens a native popover with the original publication, the archived copy, the verification level and the document hash, generated from `polls.document_id` → `archive_manifest.csv` (I-019). |
 | Site header / nav | `.site-header`, `.nav` | Sticky white bar; active item = ink + underline. |
 | Page head | `.eyebrow`, `h1`, `.question`, `.finding` | The screen's question (prefixed "Întrebarea:") and the serif answer. |
 | Card | `.card`, `.card__head`, `.card__section`, `.card__foot`, `.card--dashed` | White, radius-lg, border + shadow-1. Dashed variant for low-certainty/insufficient states. |

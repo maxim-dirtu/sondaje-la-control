@@ -14,6 +14,21 @@ All names and numbers are **fictitious** ("Institutul Alfa", "Beta Research",
 "Gamma Data", "Delta Opinion", "Partidul A–E", "Alegerea 1–3"). The Romanian
 copy is a first draft for tone; the final wording belongs to T-051.
 
+> **Updated by T-030 (2026-11-29).** Owner decisions taken after this concept
+> are applied below and in the real-data prototype
+> ([prototype.md](prototype.md)); the mock-ups themselves are not redone and
+> are superseded on these points: the final window is **28 days**
+> (ADR-0012, M-1.3); the pollster card **leads with a balanced summary**
+> (ADR-0010); **no grade below 3 elections** with a final poll, and MVP grades
+> are **provisional** (ADR-0010, M-5.2); polls **published after the vote** are
+> shown with a notice and excluded from every metric (M-1.7); polls from
+> media-only sources carry a **lower verification level**; **campaign houses**
+> say which elections count for which view (ADR-0012); every poll value and
+> official result has a **source link** (I-019); house effects use the
+> recency-weighted market and show the equal-weight value when it differs by
+> more than 2 pp; there is **no ranking across elections** until T-043; and
+> pages have **stable routes** keyed by registry IDs (ADR-0013).
+
 ## 0. The reader and the journey
 
 **Reader:** someone who sees a poll in the news and wonders whether to believe
@@ -89,6 +104,16 @@ sondaj final, la o singură alegere"). It is never ranked last.
 **Mobile:** each row becomes a compact card (name, badge, largest deviation);
 the other columns move behind "detalii".
 
+**T-030 update (fixes 3 and 11):** until T-043 there is **no ranking across
+elections**: the leaderboard is one table per election (final poll, MAE on the
+poll's own set and on the common set, relative accuracy, rank within that
+election, and whether the order is stable in the sensitivity grid). The grade
+column shows "Fără notă încă" below 3 elections with a final poll and
+"provizorie: indisponibilă încă" otherwise, because the M-5 score is not
+computed yet. A house without a final poll in an election stays in that
+election's table as "fără sondaj final", with the timing of its last usable
+poll.
+
 ---
 
 ## 2. Pollster card ("Fișa institutului")
@@ -132,6 +157,21 @@ tile, "Fără notă încă"), no bars. A callout says what is missing and adds t
 having no final poll is not an error by the pollster. A per-election strip
 shows "fără sondaj final" / "1 sondaj final".
 
+**T-030 update (fixes 2, 3, 5 and 6):** the headline is a **balanced
+summary** (ADR-0010): how many elections have a final poll, the elections
+where the final poll was closer to or further from the result than the other
+houses (relative accuracy, with its value), then, without naming a party,
+how many campaign deviations have a 90% interval on one side of zero and
+whether any deviation holds across elections (M-4 tests, preliminary). The
+per-party charts follow, election by election: the final poll (M-2.5, light
+bars because no confidence interval exists yet, with the range across the
+sensitivity grid as a dotted line) next to the whole campaign (M-3.2, with its
+90% interval). The "no grade yet" threshold is **3 elections** (not 2). A
+**campaign house** (e.g. Verifield) has a "Ce alegeri contează" list: which
+elections count for the final-poll metrics and which only for the campaign
+view. Polls with `verified = false` carry a "verificare redusă" tag wherever
+they appear, and a figure built on such a poll says so.
+
 ---
 
 ## 3. House × party heatmap ("Harta abaterilor")
@@ -169,6 +209,17 @@ almost always "≈".
 words, no numbers. A "Puține institute, puține alegeri" callout explains that
 the reference ("media institutelor") is built from only 4 pollsters (I-013).
 
+**T-030 update:** the pipeline has no house effect averaged across elections
+yet (that is the M-4.4 model, T-040), so the heatmap is **one per election**
+and the cross-election mean is "not available yet". The default view is the
+whole campaign (M-3.2), because it carries a 90% interval; a cell is coloured
+only when that interval excludes zero, and few-poll cells have a dashed
+outline. In the final-poll view (M-2.5) no cell is coloured: there is no
+confidence interval yet, so each cell shows the value and its range across the
+sensitivity grid, plus the equal-weight value when it differs by more than
+2 pp. There is no side panel (the prototype has no JavaScript): a campaign
+cell links to its timeline, a final-poll cell to the pollster card.
+
 ---
 
 ## 4. Per-election target plot ("O alegere în detaliu")
@@ -201,12 +252,21 @@ folosite" (fieldwork end, sample, archived source).
 "Ce nu spunem" box says that conclusions about a pollster come only from
 several elections (link to the heatmap).
 
-**Insufficient data:** a pollster without a poll in the last 21 days is not
+**Insufficient data:** a pollster without a poll in the last 28 days is not
 plotted; it appears in the side table as "fără sondaj final" and in the data
 table with the date of its last poll ("cu 34 de zile înainte, în afara
 ferestrei"). If fewer than 2 pollsters have a final poll, the industry-mean
 tick and the "greșeală comună" callout are hidden and replaced by a callout
 saying that a comparison is not possible.
+
+**T-030 update (fixes 1, 4, 5 and 9):** the window is 28 days. Each house's
+final poll is placed on its own target (domestic or total result, M-1.4), so
+a row shows the result per target. Marks of polls with `verified = false`
+have a dashed ring. Every poll value and every official result has a ↗ source
+link. The list of all polls of the election shows those **published after the
+vote** with a notice; they are never plotted as final polls. The industry-mean
+tick and the "greșeală comună" callout are shown as "not available yet": the
+pipeline does not output the mean error of all houses yet (T-030 Follow-ups).
 
 ---
 
@@ -227,9 +287,9 @@ different from the others during the campaign, not just in the last week?)
 **First view:** selectors (pollster, party, election); one chart over 120
 days: the pollster's polls (ink dots + line), the average of the *other*
 pollsters (grey line + band), the result (ink tick at election day), the gap
-tinted blue (above) or orange (below), the final 21-day window as a warm band.
+tinted blue (above) or orange (below), the final 28-day window as a warm band.
 A pattern tag ("apropiere de celelalte institute la final") and a stat strip
-(whole campaign, first 3 months, last 21 days, number of polls).
+(whole campaign, first 3 months, last 28 days, number of polls).
 
 **On click:** "Ce înseamnă apropiere la final?" (open by default when the flag
 is raised: the rule in words and the alternative explanations); "Cum se
@@ -243,6 +303,13 @@ stabile") is never shown below 5 polls (M-3.4).
 **Insufficient data (thin market):** when fewer than 2 other pollsters
 published in a period, the grey band widens; proposed: hatch that period and
 say "Media celorlalte institute e nesigură aici".
+
+**T-030 update:** the pipeline gives the other houses' market only at the
+dates of the house's polls (M-3.2 `market_loho`), so the prototype draws it as
+grey circles linked to each poll by a blue/orange gap line, and draws the
+market of all houses (M-3.1) as a grey line. Polls published after the vote
+appear as a cross, outside every calculation. The convergence flag (M-3.3) and
+herding (M-3.4) show "indisponibil încă".
 
 ---
 
@@ -287,8 +354,18 @@ hatched) and a table of certainty levels with how each looks on the site.
 | Insufficient data | "Fără notă încă" group | hatched badge, callout | hatched row | not plotted, "fără sondaj final" | dots only |
 | Preliminary (MVP) | callout at top | callout | callout | — | — |
 | Thin market | — | — | callout | mean hidden if < 2 houses | wider band, hatched period |
+| No confidence interval yet (T-030) | — | light bar, dotted sensitivity range | uncoloured cell with the range ("Sondajele finale" view) | — | — |
+| Lower verification level (T-030) | "verificare redusă" tag | tag + note under the figure | — | dashed ring on the mark | dashed ring + note on the market |
+| Published after the vote (T-030) | — | tag in the poll list | — | listed with a notice, not plotted | cross, outside the calculations |
+| Not available yet (T-030) | grade "indisponibilă încă" | grade, transparency, patterns | cross-election mean | industry mean, shared miss | convergence, herding |
 
 ## 8. Open UX questions for the owner
+
+Questions 1 to 3 were decided on 2026-11-22 in
+[ADR-0010](../decisions/0010-grades-and-card-framing.md): grades are shown as
+provisional; no grade below 3 elections; the card leads with a balanced
+summary. Question 4 is still open (the T-030 prototype defaults to the whole
+campaign, the view that carries an interval).
 
 1. **Grades while N ≤ 3.** With `N0 = 3` (M-5.2), no pollster can score above
    75 in the MVP, so A is unreachable and most grades cluster at C/D. Show

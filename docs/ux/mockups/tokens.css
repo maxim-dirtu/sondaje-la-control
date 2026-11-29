@@ -56,7 +56,7 @@
   --color-market: #8a939f;          /* market / other houses (3.1:1 on surface) */
   --color-market-soft: #e3e6ea;
   --color-house: #1a1f29;           /* the house in focus: ink, never a brand colour */
-  --color-window: #f1ede4;          /* final 21-day accuracy window (M-1.3) */
+  --color-window: #f1ede4;          /* final 28-day accuracy window (M-1.3, ADR-0012) */
   --color-hatch: #c5cbd3;           /* "insufficient data" hatching */
 
   /* ---------- Party identity (placeholder palette for FICTITIOUS parties) ---------- */

@@ -156,7 +156,11 @@ Example: the explainer on the margin of error in election polls.
 ## Synthesis: principles adopted
 
 1. **Answer first.** Each screen opens with a one-sentence, plain-Romanian
-   headline that states the finding, with a magnitude and an uncertainty.
+   headline that states the finding, with a magnitude and an uncertainty. On
+   the pollster card that headline is a **balanced summary** (overall accuracy
+   against the other houses, and whether a clear deviation exists), not the
+   strongest single deviation: no party is named in the first line by default
+   ([ADR-0010](../decisions/0010-grades-and-card-framing.md), applied in T-030).
 2. **One screen, one question.** The question is written on the screen (see
    [storyboard](storyboard.md)).
 3. **One visual, then details on demand.** Progressive disclosure through
