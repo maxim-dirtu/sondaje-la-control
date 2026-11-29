@@ -590,6 +590,17 @@ in the first line of a pollster-card caption (ADR-0010).
    constraints.
 5. **Captions:** keep the optional prefilled captions, or share the link
    only? ADR-0013 point 3 allows them; T-054 reviews them.
+6. **Cross-election summary on the pollster-card preview.** ADR-0010 asks
+   the card to lead with overall accuracy against the other houses, while
+   the T-025 owner decision allows no ranking across elections until T-043.
+   The mock-up shows a mean error over the house's elections next to the
+   other houses' mean, with the per-election range, and no rank. If T-030
+   settles on per-election figures only, the preview headline follows it
+   (e.g. "Eroare între 2,1 și 2,9 p.p. în 3 alegeri").
+7. **Which error on the election preview:** the poll's own comparison set
+   (M-2.2) or the election's common set (M-2.8). The common set is the fair
+   comparison between houses; T-030 decides for the page and the preview
+   follows.
 
 ## 16. Changelog
 
