@@ -634,16 +634,30 @@ class SiteBuilder:
         tested = tests[tests["status"] == "tested"]
         clear = tested[(tested["t_q"] < ALPHA) | (tested["sign_q"] < ALPHA)]
         alpha = t.number(ALPHA, 2)
+        effects = data.campaign_effects[
+            (data.campaign_effects["pollster_id"] == pollster_id)
+            & (data.campaign_effects["entity_id"] != OTHERS)
+            & (data.campaign_effects["status"] != "no_reference")
+            & data.campaign_effects["che"].notna()
+        ]
+        campaign_clear = sum(
+            self.ci_clear(low, high)
+            for low, high in zip(effects["ci90_low"], effects["ci90_high"], strict=True)
+        )
+        if campaign_clear:
+            campaign = t("pollster.lead_campaign_clear", clear=campaign_clear, total=len(effects))
+        else:
+            campaign = t("pollster.lead_campaign_none", total=len(effects))
         if not clear.empty:
-            meta = t("pollster.lead_clear", n=len(clear), alpha=alpha)
+            across = t("pollster.lead_clear", n=len(clear), alpha=alpha)
         elif not tested.empty:
-            meta = t(
+            across = t(
                 "pollster.lead_no_clear",
                 tested=t("pollster.lead_tested", n=len(tested), alpha=alpha),
             )
         else:
-            meta = t("pollster.lead_no_clear", tested=t("pollster.lead_untested"))
-        return " ".join(sentences), f"{meta} {t('pollster.lead_details')}"
+            across = t("pollster.lead_no_clear", tested=t("pollster.lead_untested"))
+        return " ".join(sentences), f"{campaign} {across} {t('pollster.lead_details')}"
 
     def _final_section(
         self, election_id: str, pollster_id: str, links: SourceLinks
