@@ -115,3 +115,5 @@
 .tag--unrated { background: repeating-linear-gradient(135deg, var(--color-surface) 0 5px, var(--color-surface-sunken) 5px 10px); }
 .chart--target, .chart--timeline { max-width: 52rem; margin: 0 auto; }
 .which .tag, td .tag, dd .tag { white-space: normal; }
+.chart-narrow { max-width: 40rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--space-4); }

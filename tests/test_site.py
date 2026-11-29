@@ -29,24 +29,34 @@ BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ")
 # --- routes ---------------------------------------------------------------------------------
 
 
-def test_routes_are_keyed_by_registry_ids() -> None:
-    assert routes.pollster("curs") == "/institute/curs/"
-    assert routes.election("pres-2025-r2") == "/alegeri/pres-2025-r2/"
-    assert routes.heatmap("parl-2024-cd") == "/harta/parl-2024-cd/"
-    assert routes.heatmap("parl-2024-cd", "final") == "/harta/parl-2024-cd/finale/"
-    assert routes.campaign("pres-2025-r1", "sociopol", "victor-ponta") == (
-        "/campanii/pres-2025-r1/sociopol/victor-ponta/"
+def test_routes_follow_the_t032_scheme() -> None:
+    """docs/ux/sharing.md §6 (T-032): registry IDs and the closed vocabularies only."""
+    assert routes.pollster("curs") == "/pollsters/curs/"
+    assert routes.election("pres-2025-r2") == "/elections/pres-2025-r2/"
+    assert routes.heatmap() == "/house-effects/final/"
+    assert routes.heatmap("campaign") == "/house-effects/campaign/"
+    assert routes.heatmap("final", "parl-2024-cd") == "/house-effects/final/parl-2024-cd/"
+    assert routes.finding("sociopol", "victor-ponta", "pres-2025-r1", "campaign") == (
+        "/findings/sociopol/victor-ponta/pres-2025-r1/campaign/"
     )
-    assert routes.source_document("curs-doc-001") == "/surse/#doc-curs-doc-001"
-    assert str(routes.output_path("/institute/curs/")) == "institute/curs/index.html"
+    assert routes.finding("curs", "_others", "parl-2024-cd", "final") == (
+        "/findings/curs/_others/parl-2024-cd/final/"
+    )
+    assert routes.methodology("M-2.5") == "/methodology/#m-2-5"
+    assert routes.source_document("curs-doc-001") == "/sources/#doc-curs-doc-001"
+    assert str(routes.output_path("/pollsters/curs/")) == "pollsters/curs/index.html"
     assert str(routes.output_path("/")) == "index.html"
 
 
-def test_routes_reject_unknown_views_and_relative_paths() -> None:
-    with pytest.raises(ValueError, match="view"):
-        routes.heatmap("parl-2024-cd", "everything")
+def test_routes_reject_unknown_measures_and_non_slugs() -> None:
+    with pytest.raises(ValueError, match="measure"):
+        routes.heatmap("everything")
+    with pytest.raises(ValueError, match="pollster_id"):
+        routes.pollster("CURS")
+    with pytest.raises(ValueError, match="scope"):
+        routes.finding("curs", "psd", "All", "final")
     with pytest.raises(ValueError, match="start and end"):
-        routes.output_path("institute/curs")
+        routes.output_path("pollsters/curs")
 
 
 # --- formatting -----------------------------------------------------------------------------
@@ -273,26 +283,42 @@ def _page(site_dir: Path, route: str) -> str:
 
 def test_every_route_is_written(built: tuple[Path, Path], site_data) -> None:
     _, site_dir = built
-    for route in (routes.HOME, routes.LEADERBOARD, routes.METHODOLOGY, routes.SOURCES):
+    for route in (routes.HOME, routes.POLLSTERS, routes.METHODOLOGY, routes.SOURCES):
         assert _page(site_dir, route)
+    assert "/house-effects/final/" in _page(site_dir, routes.HOUSE_EFFECTS)
     for pid in site_data.pollster_ids:
         assert _page(site_dir, routes.pollster(pid))
     for eid in site_data.election_ids:
         assert _page(site_dir, routes.election(eid))
-        assert _page(site_dir, routes.heatmap(eid))
-        assert _page(site_dir, routes.heatmap(eid, "final"))
-    effects = site_data.campaign_effects
-    for _, row in effects.iterrows():
-        assert _page(
-            site_dir, routes.campaign(row["election_id"], row["pollster_id"], row["entity_id"])
-        )
+        for measure in routes.MEASURES:
+            assert _page(site_dir, routes.heatmap(measure))
+            assert _page(site_dir, routes.heatmap(measure, eid))
+    for table, measure in (
+        (site_data.campaign_effects, "campaign"),
+        (site_data.house_effects, "final"),
+    ):
+        for _, row in table.iterrows():
+            route = routes.finding(
+                row["pollster_id"], row["entity_id"], row["election_id"], measure
+            )
+            assert _page(site_dir, route)
     for name in ("tokens.css", "components.css", "site.css"):
         assert (site_dir / "assets" / name).exists()
 
 
+def test_every_internal_link_resolves(built: tuple[Path, Path]) -> None:
+    _, site_dir = built
+    for path in site_dir.rglob("index.html"):
+        for href in re.findall(r'href="(/[^"#]*)', path.read_text(encoding="utf-8")):
+            if href.startswith("/assets/"):
+                assert (site_dir / href.lstrip("/")).exists(), (path, href)
+            else:
+                assert (site_dir / href.lstrip("/") / "index.html").exists(), (path, href)
+
+
 def test_leaderboard_shows_the_pipeline_values_per_election(built, site_data) -> None:
     _, site_dir = built
-    html = _page(site_dir, routes.LEADERBOARD)
+    html = _page(site_dir, routes.POLLSTERS)
     ro = Locale.load()
     for _, row in site_data.rankings.iterrows():
         if row["election_id"] == "all":

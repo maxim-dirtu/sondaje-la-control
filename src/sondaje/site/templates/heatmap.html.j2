@@ -1,7 +1,7 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import caveats, party, switcher %}
 {% block content %}
-<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.HEATMAPS }}">{{ t('nav.heatmap') }}</a> / {{ label }}</p>
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.heatmap() }}">{{ t('nav.heatmap') }}</a> / {{ label }}</p>
 {{ switcher(elections, t('nav.elections')) }}
 <div class="page-head">
   <p class="eyebrow">{{ t('heatmap.eyebrow') }}</p>

@@ -1,7 +1,7 @@
 {% extends "base.html.j2" %}
 {% from "_macros.html.j2" import caveats, party, switcher %}
 {% block content %}
-<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.CAMPAIGNS }}">{{ t('nav.campaigns') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
 <div class="page-head">
   <p class="eyebrow">{{ t('timeline.eyebrow') }} · {{ label }}</p>
   <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
@@ -29,7 +29,7 @@
   <div class="card__section">
     <dl class="stats">
       <div class="stat"><dt>{{ t('timeline.stat_che') }}</dt><dd>{{ che }} <small>{{ ci }}</small>{% if few %} <span class="tag">{{ t('states.few_polls') }}</span>{% endif %}</dd></div>
-      <div class="stat"><dt>{{ t('timeline.stat_final') }}</dt><dd>{{ final_he }}</dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_final') }}</dt><dd>{% if final_route %}<a href="{{ final_route }}">{{ final_he }}</a>{% else %}{{ final_he }}{% endif %}</dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_polls') }}</dt><dd>{{ n_polls }}</dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_convergence') }}</dt><dd><span class="tag tag--na">{{ t('timeline.not_available_m33') }}</span></dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_herding') }}</dt><dd><span class="tag tag--na">{{ t('timeline.not_available_m34') }}</span></dd></div>

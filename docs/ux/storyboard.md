@@ -211,14 +211,16 @@ the reference ("media institutelor") is built from only 4 pollsters (I-013).
 
 **T-030 update:** the pipeline has no house effect averaged across elections
 yet (that is the M-4.4 model, T-040), so the heatmap is **one per election**
-and the cross-election mean is "not available yet". The default view is the
-whole campaign (M-3.2), because it carries a 90% interval; a cell is coloured
-only when that interval excludes zero, and few-poll cells have a dashed
-outline. In the final-poll view (M-2.5) no cell is coloured: there is no
-confidence interval yet, so each cell shows the value and its range across the
-sensitivity grid, plus the equal-weight value when it differs by more than
-2 pp. There is no side panel (the prototype has no JavaScript): a campaign
-cell links to its timeline, a final-poll cell to the pollster card.
+and the cross-election view is "not available yet". Following the T-032 URL
+scheme, the default view is the final polls (M-2.5); the whole campaign
+(M-3.2) is the other view. In the campaign view a cell is coloured only when
+its 90% interval excludes zero, and few-poll cells have a dashed outline. In
+the final-poll view no cell is coloured: there is no confidence interval yet,
+so each cell shows the value and its range across the sensitivity grid, plus
+the equal-weight value when it differs by more than 2 pp. There is no side
+panel (the prototype has no JavaScript): each cell links to its single-finding
+page (`/findings/…/campaign/` is the timeline, `/findings/…/final/` the
+final-poll finding).
 
 ---
 
@@ -364,8 +366,9 @@ hatched) and a table of certainty levels with how each looks on the site.
 Questions 1 to 3 were decided on 2026-11-22 in
 [ADR-0010](../decisions/0010-grades-and-card-framing.md): grades are shown as
 provisional; no grade below 3 elections; the card leads with a balanced
-summary. Question 4 is still open (the T-030 prototype defaults to the whole
-campaign, the view that carries an interval).
+summary. Question 4 is still open: the T-030 prototype follows the T-032 URL
+scheme, whose default is the final polls, although only the campaign view has
+an interval so far.
 
 1. **Grades while N ≤ 3.** With `N0 = 3` (M-5.2), no pollster can score above
    75 in the MVP, so A is unreachable and most grades cluster at C/D. Show

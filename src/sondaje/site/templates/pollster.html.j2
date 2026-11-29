@@ -47,7 +47,7 @@
 
 <h2 class="section-title section">{{ t('pollster.per_election') }}</h2>
 {% for s in sections %}
-<section class="card section" id="alegere-{{ s.election_id }}" aria-labelledby="h-{{ s.election_id }}">
+<section class="card section" id="{{ s.election_id }}" aria-labelledby="h-{{ s.election_id }}">
   <h3 id="h-{{ s.election_id }}"><a href="{{ s.route }}">{{ s.label }}</a></h3>
   <div class="grid-2 section-sm">
     <div>
@@ -99,7 +99,7 @@
         <tr>
           <td>{% if r.campaign %}<a href="{{ r.campaign.timeline }}">{{ party(r.entity, r.swatch) }}</a>{% else %}{{ party(r.entity, r.swatch) }}{% endif %}</td>
           {% if r.final %}
-          <td class="num {{ r.final.he_class }}">{{ r.final.he }}{% if r.final.equal %}<br><span class="subtle text-small" title="{{ r.final.equal_long }}">{{ r.final.equal }}</span>{% endif %}{% if r.final.unstable %}<br><span class="tag">{{ r.final.unstable }}</span>{% endif %}</td>
+          <td class="num {{ r.final.he_class }}"><a href="{{ r.final.finding }}">{{ r.final.he }}</a>{% if r.final.equal %}<br><span class="subtle text-small" title="{{ r.final.equal_long }}">{{ r.final.equal }}</span>{% endif %}{% if r.final.unstable %}<br><span class="tag">{{ r.final.unstable }}</span>{% endif %}</td>
           <td class="num subtle">{{ r.final.range }}</td>
           <td class="num subtle">{{ r.final.se }}</td>
           {% else %}

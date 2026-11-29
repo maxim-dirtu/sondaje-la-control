@@ -41,25 +41,28 @@ with `file://`.
 
 ## Screens and routes
 
+Routes follow the T-032 URL scheme ([sharing.md](sharing.md) Part A, §4 and
+§6), built in one module (`routes.py`). Comparison (`/compare/`), data
+downloads (`/data/`), the journalist page and embeds are outside T-030 and
+are not generated.
+
 | Screen | Route | Figures (build table) |
 |---|---|---|
 | Home | `/` | counts of elections and houses |
-| Leaderboard, per election | `/clasament/` | `report/rankings.csv` (baseline), `report/rank_stability.csv`, `errors/final_polls.csv` |
-| Pollsters | `/institute/` | `report/rankings.csv` (`n_elections`) |
-| Pollster card | `/institute/<pollster_id>/` | `relative/relative_accuracy.csv`, `relative/house_effects.csv`, `report/house_effects.csv` (equal weights), `report/he_stability.csv`, `m3/effects.csv`, `report/che_stability.csv`, `significance/z_scores.csv`, `significance/tests.csv`, `report/coverage.csv`, `prep/polls.csv` |
-| Elections | `/alegeri/` | — |
-| One election (target plot) | `/alegeri/<election_id>/` | `relative/house_effects.csv` (`s`, `r`, `e`), `significance/z_scores.csv` (`se`, `z`), `report/rankings.csv` |
-| Heatmap, whole campaign | `/harta/<election_id>/` | `m3/effects.csv` (`che`, 90% interval, status) |
-| Heatmap, final polls | `/harta/<election_id>/finale/` | `relative/house_effects.csv`, `report/he_stability.csv`, equal-weight `he` |
-| Campaigns | `/campanii/`, `/campanii/<election_id>/`, `/campanii/<election_id>/<pollster_id>/` | `m3/effects.csv` |
-| Campaign timeline | `/campanii/<election_id>/<pollster_id>/<entity_id>/` | `m3/campaign.csv`, `m3/deviations.csv`, `m3/market.csv`, `m3/effects.csv`, `prep/rows.csv` (post-vote polls, result) |
-| How we measure | `/cum-masuram/` (anchors `#eroare`, `#fereastra`, `#comparatie`, `#campanie`, `#sigur`, `#nota`, `#verificare`, `#dupa-vot`, `#indisponibil`, `#date`) | one worked example taken from `relative/house_effects.csv` |
-| Sources | `/surse/` (anchor `#doc-<document_id>`) | provenance files only |
+| Pollster index = leaderboard, per election | `/pollsters/` (election anchors `#<election_id>`) | `report/rankings.csv` (baseline, `n_elections`), `report/rank_stability.csv`, `errors/final_polls.csv` |
+| Pollster card | `/pollsters/<pollster_id>/` (election anchors `#<election_id>`, polls `#poll-<poll_id>`) | `relative/relative_accuracy.csv`, `relative/house_effects.csv`, `report/house_effects.csv` (equal weights), `report/he_stability.csv`, `m3/effects.csv`, `report/che_stability.csv`, `significance/z_scores.csv`, `significance/tests.csv`, `report/coverage.csv`, `prep/polls.csv` |
+| Elections | `/elections/` | — |
+| One election (target plot) | `/elections/<election_id>/` | `relative/house_effects.csv` (`s`, `r`, `e`), `significance/z_scores.csv` (`se`, `z`), `report/rankings.csv` |
+| Heatmap | `/house-effects/` → redirects to `/house-effects/final/` | — |
+| Heatmap, all elections | `/house-effects/final/`, `/house-effects/campaign/` | not in `build/` yet: "not available yet" and links per election |
+| Heatmap, one election | `/house-effects/final/<election_id>/`, `/house-effects/campaign/<election_id>/` | `relative/house_effects.csv`, `report/he_stability.csv`, equal-weight `he`; `m3/effects.csv` (`che`, 90% interval, status) |
+| Single finding, final polls | `/findings/<pollster_id>/<entity_id>/<election_id>/final/` | `relative/house_effects.csv`, `report/he_stability.csv`, `significance/z_scores.csv` |
+| Single finding, campaign (the timeline) | `/findings/<pollster_id>/<entity_id>/<election_id>/campaign/` | `m3/campaign.csv`, `m3/deviations.csv`, `m3/market.csv`, `m3/effects.csv`, `prep/rows.csv` (post-vote polls, result) |
+| How we measure | `/methodology/` (anchors by M-ID: `#m-2-1`, `#m-1-3`, `#m-2-5`, `#m-3-2`, `#m-4`, `#m-5-2`, `#m-1-7`, plus `#verification`, `#not-available`, `#data`) | one worked example from `relative/house_effects.csv` |
+| Sources | `/sources/` (anchor `#doc-<document_id>`) | provenance files only |
 
-The URL scheme of T-032 (`docs/ux/sharing.md`) was not published when this
-prototype was built; the routes follow ADR-0013 point 1 and live in one module
-so they can be aligned (T-030 Follow-ups).
-
+`entity_id` includes the common "others" bucket `_others` of M-2.8, which has
+no registry row.
 ## Display rules
 
 These compare a pipeline value with a threshold. None of them produces a new
@@ -81,17 +84,17 @@ figure.
 | # | Fix | Where in the prototype |
 |---|---|---|
 | 1 | 28-day final window | every label comes from `MethodologyConfig.window_days`; timeline band; docs updated |
-| 2 | Balanced lead on the card | `/institute/<id>/`: coverage, closer/further per election, count of clear campaign deviations, cross-election tests; parties follow |
+| 2 | Balanced lead on the card | `/pollsters/<id>/`: coverage, closer/further per election, count of clear campaign deviations, cross-election tests; parties follow |
 | 3 | Provisional grades, none below 3 elections | grade badge: "Fără notă încă" (N < 3) or "provizorie: indisponibilă încă" (score not computed until T-043) |
 | 4 | Polls published after the vote | poll lists (tag + sunken row), timeline (cross), never a final poll |
 | 5 | Lower verification level | "verificare redusă" tag, dashed ring on marks, note under figures and on the market |
 | 6 | Campaign houses | "Ce alegeri contează" list and note on the card |
 | 7 | No "Date fictive" banner on real data | `fixtures` flag; the real build shows a neutral prototype bar |
 | 8 | Desktop two-column layout | checked at 961 and 1280 px (two columns) and 375 px (one column, no horizontal overflow) |
-| 9 | Every number links to its source; sources page | ↗ popovers on poll values and official results; `/surse/` |
+| 9 | Every number links to its source; sources page | ↗ popovers on poll values and official results; `/sources/` |
 | 10 | Recency-weighted market, equal-weight value when > 2 pp apart | card table and final-poll heatmap |
 | 11 | No ranking across elections | leaderboard per election only |
-| 12 | Stable routes keyed by registry IDs, no share buttons | `routes.py`; no share UI |
+| 12 | Stable routes keyed by registry IDs, no share buttons | T-032 scheme in `routes.py`; no share UI |
 
 ## Not available yet
 

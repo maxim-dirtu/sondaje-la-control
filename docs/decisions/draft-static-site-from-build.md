@@ -25,9 +25,10 @@ Constraints from the task and the ADRs:
 - Charts are **inline SVG** drawn in Python from the build values; the source
   popovers use the native HTML `popover` attribute. The prototype needs **no
   JavaScript** and no third-party front-end assets.
-- One directory per route (`/institute/<pollster_id>/index.html`), with all
-  routes built in one module, so the URL scheme can follow T-032 without
-  touching the pages.
+- One directory per route (`/pollsters/<pollster_id>/index.html`), following
+  the T-032 URL scheme (`docs/ux/sharing.md`), with all routes built in one
+  module. Redirects (`/house-effects/` → `/house-effects/final/`) are static
+  pages with a meta refresh and a canonical link; a host-level 301 is for T-050.
 - New runtime dependency: `jinja2` (with `markupsafe`).
 
 ## Consequences
@@ -38,7 +39,7 @@ Constraints from the task and the ADRs:
   another page, not an in-page control. Interactions that need state (hover
   highlighting across rows, a heatmap side panel) are left out of the
   prototype; T-052 can add small progressive-enhancement scripts.
-- The number of pages grows with houses × entities × elections (106 pages for
+- The number of pages grows with houses × entities × elections (138 pages for
   the MVP data, built in a few seconds).
 - T-050 can adopt this generator for the public site, or replace it; either
   way the data layer (`sondaje.site.data`, `sources`) and the view models are

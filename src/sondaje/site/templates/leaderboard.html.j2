@@ -8,8 +8,22 @@
   <p class="finding finding--page">{{ finding }}</p>
 </div>
 
+<div class="grid-4">
+  {% for c in cards %}
+  <a class="card card--link{% if c.grade.state == 'unrated' %} card--dashed{% endif %}" href="{{ c.route }}">
+    <div class="card__head">
+      <div>
+        <p class="card__title">{{ c.name }}</p>
+        <p class="card__meta">{{ c.coverage }}</p>
+        <p class="section-sm">{{ grade_inline(c.grade) }}</p>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
 {% for b in blocks %}
-<section class="card section" id="alegere-{{ b.election_id }}" aria-labelledby="h-{{ b.election_id }}">
+<section class="card section" id="{{ b.election_id }}" aria-labelledby="h-{{ b.election_id }}">
   <div class="card__head">
     <div>
       <h2 id="h-{{ b.election_id }}"><a href="{{ b.route }}">{{ b.label }}</a></h2>
@@ -66,7 +80,7 @@
   <details class="disclosure">
     <summary>{{ t('leaderboard.why_no_overall_title') }}</summary>
     <div class="disclosure__body"><p>{{ t('leaderboard.why_no_overall') }}</p>
-    <p><a href="{{ routes.methodology('nota') }}">{{ t('nav.methodology') }}</a></p></div>
+    <p><a href="{{ routes.methodology('M-5.2') }}">{{ t('nav.methodology') }}</a></p></div>
   </details>
 </section>
 <div class="section">{{ caveats(t, preliminary) }}</div>

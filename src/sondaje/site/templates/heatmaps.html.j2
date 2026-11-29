@@ -5,13 +5,19 @@
   <h1>{{ t('heatmap.title') }}</h1>
   <p class="question">{{ t('heatmap.question') }}</p>
 </div>
+<nav class="segmented segmented--links" aria-label="{{ t('heatmap.eyebrow') }}">
+  {% for name, href, current in views %}<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>
+<aside class="callout callout--insufficient section-sm">
+  <p class="callout__title">{{ t('heatmap.pooled_title') }} · {{ t('states.not_available_title') }}</p>
+  <p>{{ t('heatmap.cross_election') }}</p>
+</aside>
+<h2 class="section-title section">{{ t('heatmap.per_election') }}</h2>
 <div class="grid-3">
   {% for e in items %}
-  <div class="card">
-    <p class="card__title"><a href="{{ e.route }}">{{ e.label }}</a></p>
-    <p class="text-small"><a href="{{ e.route }}">{{ t('heatmap.view_campaign') }}</a> · <a href="{{ e.final }}">{{ t('heatmap.view_final') }}</a></p>
-  </div>
+  <a class="card card--link" href="{{ e.route }}">
+    <p class="card__title">{{ e.label }}</p>
+  </a>
   {% endfor %}
 </div>
-<p class="callout section">{{ t('heatmap.cross_election') }}</p>
 {% endblock %}

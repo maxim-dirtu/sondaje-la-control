@@ -18,7 +18,7 @@
       <h2>{{ s.title }}</h2>
       <p>{{ s.body }}</p>
       {% if s.example %}<p class="callout">{{ s.example }}</p>{% endif %}
-      {% if s.anchor == 'sigur' %}
+      {% if s.key == 's_sure' %}
       <div class="legend">
         <span class="legend__item"><span class="legend__swatch" style="background:var(--color-over)"></span>{{ t('pollster.legend_clear') }}</span>
         <span class="legend__item"><span class="legend__swatch" style="background:var(--color-surface);border:1.5px solid var(--color-under)"></span>{{ t('pollster.legend_ns') }}</span>
@@ -27,7 +27,7 @@
         <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('heatmap.legend_insufficient') }}</span>
       </div>
       {% endif %}
-      {% if s.anchor == 'date' %}<p><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <span class="subtle">{{ t('methodology.full_spec') }}</span></p>{% endif %}
+      {% if s.key == 's_data' %}<p><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <span class="subtle">{{ t('methodology.full_spec') }}</span></p>{% endif %}
     </section>
     {% endfor %}
   </div>
