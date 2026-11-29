@@ -1,7 +1,7 @@
 ---
 id: T-032
 title: Shareable URLs and share/embed/export UX concept
-status: review
+status: done
 phase: 3
 depends_on: [T-031]
 owner: "agent:opus T-032"
