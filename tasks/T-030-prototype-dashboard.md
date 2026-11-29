@@ -1,7 +1,7 @@
 ---
 id: T-030
 title: Prototype dashboard (real data, applying the owner decisions)
-status: in-progress
+status: review
 phase: 3
 depends_on: [T-025, T-031]
 owner: agent:opus T-030
@@ -63,22 +63,167 @@ and judge whether the explanations work for a non-expert.
 | 12 | **Stable routes** keyed by registry IDs (`pollster_id`, `election_id`, `entity_id`), following the T-032 URL scheme when it is ready. No share buttons yet | ADR-0013 | Not in the mock-ups |
 
 ## Acceptance criteria
-- [ ] All screens read real MVP data produced by the pipeline. None contains
+- [x] All screens read real MVP data produced by the pipeline. None contains
       hard-coded figures.
-- [ ] Each of the 12 fixes above is done, or declined with a reason in the Log.
-- [ ] No screen uses accusatory wording ([ADR-0003](../docs/decisions/0003-neutral-language.md)).
+- [x] Each of the 12 fixes above is done, or declined with a reason in the Log.
+- [x] No screen uses accusatory wording ([ADR-0003](../docs/decisions/0003-neutral-language.md)).
       Every deviation shows its magnitude and its uncertainty.
-- [ ] The low-certainty, "no grade yet" and "not available yet" states are
+      (Final-poll house effects show the sampling error of the poll and the
+      range across the sensitivity grid; their confidence interval is "not
+      available yet", see Follow-ups.)
+- [x] The low-certainty, "no grade yet" and "not available yet" states are
       shown, not hidden.
 - [ ] The owner has explored the prototype, and the feedback is in the Log.
-- [ ] Docs in `docs/ux/` are updated to match; ruff and pytest pass.
+      (Pending: the owner's review happens on the PR.)
+- [x] Docs in `docs/ux/` are updated to match; ruff and pytest pass.
 
 ## Follow-ups
+Proposals for the coordinator (no IDs assigned here):
+- **Pipeline: interval for the final-poll house effect.** `he` (M-2.5) has no
+  standard error or interval in `build/`. The prototype shows the poll's
+  sampling error (`z_scores.se`, M-4.1) and the range across the sensitivity
+  grid (`he_stability` min/max), draws the bars light ("no interval yet") and
+  does not colour the final-poll heatmap. A `he_se` / `he_ci90_*` column
+  (e.g. from the M-4.1 variances of the house and of the weighted reference,
+  as M-3.2 does for `che`) would let the UI apply the solid/hollow rule.
+- **Pipeline: mean error of all houses per (election, entity)** (the "shared
+  miss" tick of the target plot, storyboard §4). Shown as "not available yet".
+- **Pipeline: grade and certainty level (T-043).** Until then the UI shows
+  "provizorie: indisponibilă încă" or "fără notă încă" and derives the
+  certainty word from `rankings.n_elections` with the M-5.2 thresholds; the
+  pipeline should output both.
+- **Pipeline: equal-weight comparison as a column.** The UI compares the
+  `baseline` and `weighting-equal` rows of `report/house_effects.csv` against
+  the 2 pp threshold (fix 10). A `he_equal` column in `relative/house_effects.csv`
+  would remove that join.
+- **Pipeline: the other houses' market as a curve.** `m3/deviations.csv` gives
+  the leave-one-house-out market only at the house's poll dates; the timeline
+  draws those points and the all-house market (`m3/market.csv`) as context. A
+  per-house LOHO curve (with a band) would match storyboard §5.
+- **Pipeline: transparency score (M-5.3)**, herding (M-3.4, T-041) and the
+  convergence flag (M-3.3, T-042): shown as "not available yet".
+- **Pooled views of the T-032 scheme**: `/house-effects/{measure}/` (scope
+  `all`) and `/findings/…/all/…` need pooled values (M-4.4, T-040); the
+  prototype shows "not available yet" on the pooled heatmap pages and does not
+  generate `all` findings. `/compare/`, `/data/`, `/journalists/` and embeds
+  are out of T-030.
+- **T-032 alignment check at merge.** `docs/ux/sharing.md` exists only on the
+  T-032 branch; `docs/ux/prototype.md` links to it. If sharing.md §16
+  (changelog) changes Part A before merge, update `src/sondaje/site/routes.py`.
+- **AGENTS.md §8 / PLAN.md** (shared files): add `uv run sondaje site --serve`
+  to the command table.
+- **Mock-up index note** (`docs/ux/mockups/index.html`, owned by T-032): could
+  link to `docs/ux/prototype.md` as the real-data successor.
+- **Touch targets**: the ↗ source button is 32 px on phones, below the 44 px
+  of visual-language §10; T-052 should decide (a larger tap area without
+  breaking the line of text).
+- **Copy (T-051)**: every string is in `src/sondaje/site/locale/ro.toml`
+  (draft), including the verification-level wording of fix 9 and the source
+  roles of the popover.
 
 ## Log
 - 2026-11-27 (coordinator): fix 9 (source links and the sources page) added
   at the owner's request (I-019). The owner chose a popover that shows both
   links and the verification level. The internal lookup is built here, not as
   a separate CLI task.
+- 2026-11-29 (agent:opus T-030): **technology: a static site generated from
+  `build/`**, not Streamlit. `uv run sondaje site` runs the six metric
+  commands into `build/`, then renders Jinja2 templates to `build/site/`;
+  `--serve` serves it at http://127.0.0.1:8000/. Reasons: crawlable per-page
+  HTML is what ADR-0013 asks of T-050 (Open Graph, previews from `build/`);
+  the T-031 CSS is reused unchanged; stable per-item URLs; no Python server
+  per visitor; nothing to throw away at T-052. Charts are inline SVG drawn in
+  Python; popovers use the native HTML `popover` attribute; no JavaScript.
+  New dependency `jinja2`. Draft ADR:
+  `docs/decisions/draft-static-site-from-build.md` (affects T-050).
+- 2026-11-29: **data rule.** The site reads only the CSV tables of
+  `build/{prep,errors,m3,relative,significance,report}` plus registries and
+  provenance files. It computes no metric; the code selects, sorts, counts
+  and formats. The display rules that compare a pipeline value with a
+  threshold are listed in `docs/ux/prototype.md` (CI excludes zero; equal
+  weight > 2 pp; |z| ≤ 1.96 and the whisker `e ± 1.96·se` of M-4.1; q < 0.05;
+  M-5.2 grade and certainty thresholds; heat steps). Unit conversion of a
+  share (fraction → %) is formatting only.
+- 2026-11-29: **precision.** M-2 values and `he` are shown with 2 decimals and
+  `che` with 1, as in `docs/reports/first-analysis.md`, so they can be checked
+  against the report (visual-language §4 says 1 decimal; T-051 decides).
+- 2026-11-29: **fix 1** done: every "28 days" comes from
+  `MethodologyConfig.window_days`; storyboard, visual-language, tokens.css
+  comment updated (the mock-up HTML files are not redone, as the Context says).
+- 2026-11-29: **fix 2** done: the card opens with coverage, the elections
+  where the final poll was closer to / further from the result than the other
+  houses (RA), then the count of campaign deviations whose 90% interval
+  excludes zero and the state of the cross-election tests, without naming a
+  party. Per-party charts follow, election by election.
+- 2026-11-29: **fix 3** done: no grade is computed yet (T-043), so houses with
+  ≥ 3 elections show "Notă provizorie: indisponibilă încă" and Verifield
+  (1 election) "Fără notă încă", with the certainty word.
+- 2026-11-29: **fixes 4 and 5** done: the post-vote AtlasIntel poll
+  (`atlasintel-pres-2025-r1-20250503`) is listed with a notice and drawn as a
+  cross on the timeline; `verified = false` polls carry "verificare redusă"
+  next to the value, a dashed ring in charts, and a note under figures and
+  markets that use them.
+- 2026-11-29: **fix 6** done: "Ce alegeri contează" on every card; for
+  Verifield it says final polls + campaign for `pres-2025-r2`, campaign only
+  for the other two.
+- 2026-11-29: **fix 7** done: real-data pages have no "Date fictive" banner
+  (a neutral "prototip intern" bar instead); a build with `fixtures=True`
+  shows the banner (tested).
+- 2026-11-29: **fix 8** checked with the browser: `.grid-2` and the new
+  `.layout-2col` / `.layout-toc` give two columns at 961 px and 1280 px and
+  one column at 375 px, with no horizontal overflow on any screen at 375 px.
+  Charts in half columns use a narrower SVG (520 units) to stay legible.
+- 2026-11-29: **fix 9** done: a ↗ button next to every poll value and official
+  result opens a popover generated from `polls.document_id`, the inventory
+  rows of the same `poll_id`, and the document IDs cited in `notes`, all
+  resolved through `archive_manifest.csv` (e.g. Sociopol 20–22 Nov 2024 lists
+  the broadcast graphic and the article). Sources page `/sources/`: 95
+  documents with both links, SHA-256, inventory status and polls fed.
+- 2026-11-29: **fix 10** done: `he` uses the recency-weighted market; the
+  equal-weight value (variation `weighting-equal`) is shown when it differs
+  by more than 2 pp (e.g. Sociopol, PSD, `parl-2024-cd`: +8.22 vs +3.30).
+- 2026-11-29: **fix 11** done: the leaderboard is one table per election; the
+  cross-election means of `rankings.csv` are not shown (tested).
+- 2026-11-29: **fix 12** done: the T-032 URL scheme appeared on branch
+  `task/T-032-shareable-urls` (commit e0ec6e9) while this task ran; the
+  prototype first used ID-keyed Romanian paths and then adopted the T-032
+  scheme in full (`/pollsters/`, `/elections/`, `/house-effects/{measure}/…`,
+  `/findings/{p}/{entity}/{election}/{measure}/`, `/methodology/#m-x-y`,
+  `/sources/`). Heatmap default is therefore the final polls, as in T-032.
+  No share buttons.
+- 2026-11-29: the heatmap and the single findings are per election: the
+  pipeline has no pooled house effect yet (M-4.4, T-040), so the pooled
+  `/house-effects/{measure}/` pages say "not available yet".
+- 2026-11-29: owner exploration and feedback: pending (to be added after the
+  owner reviews the PR).
 
 ## Outcome
+**Done.** `uv run sondaje site --serve` builds the pipeline output and a
+138-page static prototype in `build/site/` and serves it at
+http://127.0.0.1:8000/. Screens: pollster index with per-election leaderboard,
+pollster card, election (target plot), house × party heatmap (final polls and
+campaign, per election), single findings (final poll; campaign timeline),
+how we measure, and sources. All 12 fixes are applied (none declined).
+
+What changed:
+- `src/sondaje/site/`: `data.py` (pipeline runner and loader), `sources.py`
+  (source-link lookup), `pages.py` (view models and display rules),
+  `svg.py` (charts), `fmt.py` (Romanian formatting), `routes.py` (T-032
+  scheme), `build.py` (`sondaje site` command), `locale/ro.toml` (all UI
+  copy, draft), `templates/`, `static/site.css`. Registered in `cli.py`.
+- `tests/test_site.py`: routes, formatting, source lookup (unit), and an
+  end-to-end build on the real data (every route written, every internal link
+  resolves, every ↗ has its popover, leaderboard values equal `rankings.csv`,
+  no cross-election ranking, post-vote notice, grade states, campaign-house
+  list, equal-weight threshold, neutral wording, no fiction banner).
+- Docs: `docs/ux/prototype.md` (new), `storyboard.md`, `visual-language.md`,
+  `design-references.md`, `mockups/tokens.css` (comment), README section,
+  draft ADR `docs/decisions/draft-static-site-from-build.md`.
+- Dependency: `jinja2` (`uv.lock` updated).
+
+Key commits: 49ec9e0 (start), 1293ffb (prototype), 67d6207 (tests, card
+lead), 41a729c (docs), c03e4cc (T-032 routes, final findings).
+
+Known limitations: see Follow-ups (no interval for final-poll `he`, no
+shared-miss mean, no grades, pooled views, LOHO market curve, touch target);
+the owner's exploration is still to come.
