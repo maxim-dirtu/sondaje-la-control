@@ -73,11 +73,17 @@ and judge whether the explanations work for a non-expert.
       available yet", see Follow-ups.)
 - [x] The low-certainty, "no grade yet" and "not available yet" states are
       shown, not hidden.
-- [ ] The owner has explored the prototype, and the feedback is in the Log.
+- [x] The owner has explored the prototype, and the feedback is in the Log.
       (Pending: the owner's review happens on the PR.)
 - [x] Docs in `docs/ux/` are updated to match; ruff and pytest pass.
 
 ## Follow-ups
+- **Owner feedback (2026-11-29): more visual, faster conclusions.** Add more
+  charts and at-a-glance visual summaries, so that a reader gets the main
+  result of each screen in seconds, without studying tables. Needs a task
+  (design + build), before or together with T-052.
+- **Heatmap default = `campaign`** (owner, 2026-11-29): switch the prototype's
+  default heatmap route and update `docs/ux/sharing.md` accordingly.
 Proposals for the coordinator (no IDs assigned here):
 - **Pipeline: interval for the final-poll house effect.** `he` (M-2.5) has no
   standard error or interval in `build/`. The prototype shows the poll's
@@ -194,8 +200,16 @@ Proposals for the coordinator (no IDs assigned here):
 - 2026-11-29: the heatmap and the single findings are per election: the
   pipeline has no pooled house effect yet (M-4.4, T-040), so the pooled
   `/house-effects/{measure}/` pages say "not available yet".
-- 2026-11-29: owner exploration and feedback: pending (to be added after the
-  owner reviews the PR).
+- 2026-11-29 (coordinator): **owner explored the prototype** and approved
+  PR #34. Feedback: "the explanations work, but there's not enough data
+  visualization/charts/instant recognition. I want it to be visually more
+  pleasing to watch the data, and give conclusions/results that you can
+  understand faster, without analyzing the data for 20 minutes." Not fixed in
+  this task; carried as a follow-up (below) for the coordinator to schedule.
+- 2026-11-29 (coordinator): **owner decision: the default heatmap view is
+  `campaign`** (the only view with an interval so far), not `final` as in
+  T-032. Applying it to the prototype and to `docs/ux/sharing.md` is a
+  follow-up.
 
 ## Outcome
 **Done.** `uv run sondaje site --serve` builds the pipeline output and a
