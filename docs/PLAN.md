@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-11-28 · **Current phase:** 3 (Internal prototype & UX). Phases 0–2 (M0–M2) are complete.
+**Last updated:** 2026-11-29 · **Current phase:** 3 (Internal prototype & UX). Phases 0–2 (M0–M2) are complete.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -118,6 +118,7 @@ Owner decisions on the T-025 findings, which carry over to T-030:
 |---|---|---|
 | T-030 | Prototype dashboard on real data (leaderboard, house × party heatmap, pollster card, timeline), **applying the post-mock-up decisions**: 28-day window, balanced card lead, provisional grades, notices for post-vote and unverified polls, and a source link (original + archived copy) on every number (I-019) | T-025, T-031 |
 | T-031 | UX concept & design references (storyboards, wireframes, visual language) in [docs/ux/](ux/); mock-ups at [docs/ux/mockups/index.html](ux/mockups/index.html) | none: **can start now** |
+| T-032 | Shareable URLs and the share/export/embed UX concept (ADR-0013); runs in parallel with T-030 | T-031 |
 
 **Milestone M3:** the owner can explore every metric visually, through the UX
 concept.
@@ -136,11 +137,17 @@ explanation.
 ### Phase 5: Public website
 | ID | Task | Depends on |
 |---|---|---|
-| T-050 | ADR: public web stack & hosting | M3 |
+| T-050 | ADR: public web stack & hosting. It must serve crawlable per-page social metadata and preview images generated from `build/` (ADR-0013), and settle Q6 | M3, T-032 |
 | T-051 | Romanian UX copy guidelines & methodology page | T-043 |
 | T-052 | Build the public site | T-050, T-051 |
 | T-053 | Right-of-reply process for pollsters | T-043 |
-| T-054 | Legal/wording review before launch | T-051, T-053 |
+| T-054 | Legal/wording review before launch, including share images, captions and reuse terms | T-051, T-053, T-057 |
+| T-055 | Share-ready pages: canonical URLs, Open Graph metadata and preview images, share actions (I-020, I-021) | T-052 |
+| T-056 | Journalist toolkit: PNG/SVG and CSV exports with attribution; interactive embeds later (I-022) | T-052 |
+| T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections/versioning policy (I-023) | T-051 |
+| T-058 | Measuring shares and reuse, by the method chosen in Q6 (I-024) | T-050, T-055 |
+
+Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](decisions/0013-distribution-and-reuse.md)).
 
 **Milestone M5:** public launch.
 
@@ -162,7 +169,8 @@ pollsters, more elections, and less manual work.
 | # | Question | Blocks |
 |---|---|---|
 | Q1 | Public project/brand name and domain | T-052 |
-| Q2 | License for code (e.g. MIT) and data (e.g. CC BY 4.0) | T-052 |
+| Q2 | ~~License for code and data~~ Answered 2026-11-29: MIT for code, CC BY 4.0 for data and graphics (ADR-0014) | none |
 | Q3 | Confirm proposed ADRs 0003–0006 | none (they are working defaults) |
 | Q4 | Publish pollster grades by name from day one, or only after the right-of-reply period? | T-053 |
 | Q5 | ~~Approve the MVP pollster selection~~ Answered 2026-11-22: ADR-0012 | none |
+| Q6 | How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none? To decide with T-050 | T-058 |
