@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folosește în articol · machetă T-032</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="sharing.css">
+<style>
+  .panel { max-width: 48rem; box-shadow: var(--shadow-3); }
+  .panel__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); }
+  .close { font: inherit; font-size: var(--fs-lg); line-height: 1; width: 44px; height: 44px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); cursor: pointer; flex: none; }
+  .exports { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: flex-start; }
+  .exports figure { margin: 0; max-width: 100%; }
+  .exports figcaption { font-size: var(--fs-xs); color: var(--color-text-subtle); margin-top: var(--space-2); }
+  .ex-landscape { flex: 1 1 26rem; min-width: 0; }
+</style>
+</head>
+<body>
+<div class="fiction-banner" role="note">Date fictive — doar pentru ilustrare. Institutele, partidele, alegerile și valorile nu sunt reale.</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><svg class="brand__mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="13" cy="8" r="2" fill="currentColor"/></svg>Sondaje la control</a>
+    <nav class="nav" aria-label="Mock-ups T-032">
+      <a href="share-control.html">Share control</a>
+      <a href="og-previews.html">Open Graph previews</a>
+      <a href="use-in-article.html" aria-current="page">Use in an article</a>
+      <a href="journalists.html">Pentru jurnaliști</a>
+    </nav>
+  </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10M6 9l4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 20 20"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main class="container">
+  <div class="page-head" style="margin-top:var(--space-6)">
+    <p class="eyebrow">T-032 · "Use in an article" panel</p>
+    <h1>Folosește în articol</h1>
+    <p class="prose muted" style="margin-top:var(--space-3)">Opened from "Distribuie" → "Folosește în articol" on any shareable item; here, the single finding <code>/findings/alfa/pa/all/final/</code>. Every file is pre-generated from <code>build/</code> (ADR-0013 point 4), so downloads are plain links. Every image and every CSV row carries the caveats C1–C5 of <code>docs/ux/sharing.md</code> §7. Licence: CC BY 4.0 (ADR-0014).</p>
+  </div>
+
+  <section class="card panel reuse" role="dialog" aria-labelledby="reuse-title">
+    <div class="panel__head">
+      <div>
+        <h2 id="reuse-title">Folosește în articol</h2>
+        <p class="muted text-small" style="margin:var(--space-1) 0 0">Institutul Alfa și Partidul A, toate alegerile: sondajele finale</p>
+      </div>
+      <button class="close" type="button" aria-label="Închide">×</button>
+    </div>
+
+    <!-- 1. Preview -->
+    <div class="reuse__section">
+      <h3>Imaginea, exact cum o descărcați</h3>
+      <div class="exports">
+        <figure class="ex-landscape">
+          <div class="export" role="img" aria-label="Imagine de export: Institutul Alfa a arătat Partidul A cu 3,1 puncte procentuale peste media celorlalte institute, în 3 alegeri; interval probabil de la +1,2 la +4,8; pe alegeri: +2,6, +3,9, aproximativ +2,7; rezultat provizoriu, certitudine medie; față de media celorlalte 3 institute, raportat la rezultatul oficial; date la 29.11.2026; sursa Sondaje la control, CC BY 4.0.">
+            <div class="export__body">
+              <p class="export__eyebrow">Sondaje la control · Constatare</p>
+              <p class="export__title">Institutul Alfa a arătat <strong>Partidul A</strong> cu <strong>+3,1 p.p.</strong> peste media celorlalte institute, în 3 alegeri</p>
+              <span class="export__state">Rezultat provizoriu · certitudine medie (3 alegeri)</span>
+              <svg class="export__chart" viewBox="0 0 600 220" aria-hidden="true">
+                <!-- x(v) = 375 + 40·v, axis fixed at ±5 p.p. -->
+                <text x="365" y="16" text-anchor="end" font-size="15" font-weight="600" fill="var(--color-under-strong)">← subestimează</text>
+                <text x="385" y="16" font-size="15" font-weight="600" fill="var(--color-over-strong)">supraestimează →</text>
+                <line x1="175" y1="28" x2="175" y2="196" stroke="var(--color-gridline)"/>
+                <line x1="575" y1="28" x2="575" y2="196" stroke="var(--color-gridline)"/>
+                <g font-size="15" fill="var(--color-text)">
+                  <text x="0" y="50">Alegerea 1</text>
+                  <text x="0" y="90">Alegerea 2</text>
+                  <text x="0" y="130">Alegerea 3</text>
+                  <text x="0" y="178" font-weight="700">Media</text>
+                </g>
+                <!-- A1: +2,6 [+0,4 … +4,8] -->
+                <rect x="375" y="37" width="104" height="18" rx="2" fill="var(--color-over)"/>
+                <line x1="391" y1="46" x2="567" y2="46" stroke="var(--color-text)" stroke-width="1.5"/>
+                <line x1="391" y1="40" x2="391" y2="52" stroke="var(--color-text)" stroke-width="1.5"/><line x1="567" y1="40" x2="567" y2="52" stroke="var(--color-text)" stroke-width="1.5"/>
+                <!-- A2: +3,9 [+1,6 … +6,2], clipped at +5 -->
+                <rect x="375" y="77" width="156" height="18" rx="2" fill="var(--color-over)"/>
+                <line x1="439" y1="86" x2="572" y2="86" stroke="var(--color-text)" stroke-width="1.5"/>
+                <line x1="439" y1="80" x2="439" y2="92" stroke="var(--color-text)" stroke-width="1.5"/>
+                <path d="M572 81 l7 5 -7 5 z" fill="var(--color-text)"/>
+                <!-- A3: ≈ +2,7 [−0,2 … +5,6], interval includes zero: hollow -->
+                <rect x="375" y="117" width="108" height="18" rx="2" fill="var(--color-surface)" stroke="var(--color-over)" stroke-width="1.5"/>
+                <line x1="367" y1="126" x2="572" y2="126" stroke="var(--color-text)" stroke-width="1.5"/>
+                <line x1="367" y1="120" x2="367" y2="132" stroke="var(--color-text)" stroke-width="1.5"/>
+                <path d="M572 121 l7 5 -7 5 z" fill="var(--color-text)"/>
+                <!-- Mean: +3,1 [+1,2 … +4,8] -->
+                <rect x="375" y="162" width="124" height="24" rx="2" fill="var(--color-over)"/>
+                <line x1="423" y1="174" x2="567" y2="174" stroke="var(--color-text)" stroke-width="2.5"/>
+                <line x1="423" y1="166" x2="423" y2="182" stroke="var(--color-text)" stroke-width="2.5"/><line x1="567" y1="166" x2="567" y2="182" stroke="var(--color-text)" stroke-width="2.5"/>
+                <!-- values -->
+                <g font-size="15" text-anchor="end">
+                  <text x="170" y="50" fill="var(--color-over-strong)" font-weight="600">+2,6</text>
+                  <text x="170" y="90" fill="var(--color-over-strong)" font-weight="600">+3,9</text>
+                  <text x="170" y="130" fill="var(--color-text-subtle)">≈ +2,7</text>
+                  <text x="170" y="178" fill="var(--color-over-strong)" font-weight="700">+3,1</text>
+                </g>
+                <line x1="375" y1="26" x2="375" y2="196" stroke="var(--color-result)" stroke-width="1.5"/>
+                <text x="375" y="214" text-anchor="middle" font-size="13" fill="var(--color-text-muted)">0 = media celorlalte institute</text>
+              </svg>
+            </div>
+            <div class="export__band">
+              <p><b>Interval probabil (90%) pentru medie: +1,2 … +4,8 p.p.</b> Bară goală = nu se poate deosebi de zero.</p>
+              <p>Față de media celorlalte 3 institute, raportat la rezultatul oficial · sondaje finale, ultimele 28 de zile · Metodologie M-2.5</p>
+              <p>Date la 29.11.2026 · sondaje.example/findings/alfa/pa/all/final/</p>
+              <p>Sursa: Sondaje la control · CC BY 4.0 · O abatere statistică nu arată o intenție.</p>
+            </div>
+          </div>
+          <figcaption>Orizontală, 1200×800 (afișată aici la lățimea panoului)</figcaption>
+        </figure>
+
+        <figure>
+          <div class="export export--portrait" role="img" aria-label="Imagine de export verticală pentru telefon: aceleași valori și aceleași precizări.">
+            <div class="export__body">
+              <p class="export__eyebrow">Sondaje la control · Constatare</p>
+              <p class="export__title">Institutul Alfa a arătat <strong>Partidul A</strong> cu <strong>+3,1 p.p.</strong> peste media celorlalte institute</p>
+              <span class="export__state">Provizoriu · certitudine medie</span>
+              <svg class="export__chart" viewBox="0 0 360 250" aria-hidden="true">
+                <!-- x(v) = 180 + 32·v -->
+                <text x="172" y="18" text-anchor="end" font-size="15" font-weight="600" fill="var(--color-under-strong)">← sub</text>
+                <text x="188" y="18" font-size="15" font-weight="600" fill="var(--color-over-strong)">peste →</text>
+                <g font-size="17">
+                  <text x="0" y="64" fill="var(--color-text)">Alegerea 1 <tspan fill="var(--color-over-strong)" font-weight="600">+2,6</tspan></text>
+                  <text x="0" y="118" fill="var(--color-text)">Alegerea 2 <tspan fill="var(--color-over-strong)" font-weight="600">+3,9</tspan></text>
+                  <text x="0" y="172" fill="var(--color-text)">Alegerea 3 <tspan fill="var(--color-text-subtle)">≈ +2,7</tspan></text>
+                  <text x="0" y="231" fill="var(--color-text)" font-weight="700">Media <tspan fill="var(--color-over-strong)">+3,1</tspan></text>
+                </g>
+                <rect x="180" y="52" width="83" height="16" rx="2" fill="var(--color-over)"/>
+                <line x1="193" y1="60" x2="334" y2="60" stroke="var(--color-text)" stroke-width="1.5"/><line x1="193" y1="55" x2="193" y2="65" stroke="var(--color-text)" stroke-width="1.5"/><line x1="334" y1="55" x2="334" y2="65" stroke="var(--color-text)" stroke-width="1.5"/>
+                <rect x="180" y="106" width="125" height="16" rx="2" fill="var(--color-over)"/>
+                <line x1="231" y1="114" x2="338" y2="114" stroke="var(--color-text)" stroke-width="1.5"/><line x1="231" y1="109" x2="231" y2="119" stroke="var(--color-text)" stroke-width="1.5"/><path d="M338 109 l6 5 -6 5 z" fill="var(--color-text)"/>
+                <rect x="180" y="160" width="86" height="16" rx="2" fill="var(--color-surface)" stroke="var(--color-over)" stroke-width="1.5"/>
+                <line x1="174" y1="168" x2="338" y2="168" stroke="var(--color-text)" stroke-width="1.5"/><line x1="174" y1="163" x2="174" y2="173" stroke="var(--color-text)" stroke-width="1.5"/><path d="M338 163 l6 5 -6 5 z" fill="var(--color-text)"/>
+                <rect x="180" y="216" width="99" height="20" rx="2" fill="var(--color-over)"/>
+                <line x1="218" y1="226" x2="334" y2="226" stroke="var(--color-text)" stroke-width="2.5"/><line x1="218" y1="219" x2="218" y2="233" stroke="var(--color-text)" stroke-width="2.5"/><line x1="334" y1="219" x2="334" y2="233" stroke="var(--color-text)" stroke-width="2.5"/>
+                <line x1="180" y1="26" x2="180" y2="244" stroke="var(--color-result)" stroke-width="1.5"/>
+              </svg>
+            </div>
+            <div class="export__band">
+              <p><b>Interval probabil: +1,2 … +4,8 p.p.</b></p>
+              <p>Față de media celorlalte 3 institute, raportat la rezultat · sondaje finale · M-2.5</p>
+              <p>Date la 29.11.2026</p>
+              <p>sondaje.example/findings/alfa/pa/all/final/</p>
+              <p>Sursa: Sondaje la control · CC BY 4.0</p>
+            </div>
+          </div>
+          <figcaption>Verticală, 1080×1350, pentru telefon (afișată la 360 px)</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- 2. Downloads -->
+    <div class="reuse__section">
+      <h3>Descarcă</h3>
+      <div class="reuse__buttons">
+        <a class="btn" href="#" download><svg aria-hidden="true"><use href="#i-down"/></svg>Imagine PNG <small>orizontală</small></a>
+        <a class="btn" href="#" download><svg aria-hidden="true"><use href="#i-down"/></svg>Imagine PNG <small>verticală, pentru telefon</small></a>
+        <a class="btn" href="#" download><svg aria-hidden="true"><use href="#i-down"/></svg>Imagine SVG</a>
+        <a class="btn" href="#" download><svg aria-hidden="true"><use href="#i-down"/></svg>Datele (CSV)</a>
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">Files: <code>chart.png</code>, <code>chart-portrait.png</code>, <code>chart.svg</code>, <code>data.csv</code> in the page's directory (<code>sharing.md</code> §4.3). The intervals, the "provisional" label and the attribution are part of the image; there is no option to remove them.</p>
+      <details class="disclosure">
+        <summary>Ce conține fișierul CSV</summary>
+        <div class="disclosure__body">
+          <pre class="code">pollster_id,entity_id,scope,measure,value_pp,ci90_low_pp,ci90_high_pp,distinguishable_from_zero,certainty,status,baseline,n_elections,n_polls,data_date,data_version,url,methodology_url,license,attribution
+alfa,pa,all,final,3.1,1.2,4.8,true,medium,provisional,"other houses' final polls, relative to the official result",3,3,2026-11-29,2026-11-29.a1b2c3d,https://sondaje.example/findings/alfa/pa/all/final/,https://sondaje.example/methodology/#m-2-5,CC BY 4.0,"Sursa: Sondaje la control, …"
+alfa,pa,parl-2099-cd,final,2.6,0.4,4.8,true,low,provisional,"other houses' final polls, relative to the official result",1,1,2026-11-29,2026-11-29.a1b2c3d,https://sondaje.example/findings/alfa/pa/parl-2099-cd/final/,https://sondaje.example/methodology/#m-2-5,CC BY 4.0,"Sursa: Sondaje la control, …"
+alfa,pa,pres-2099-r1,final,3.9,1.6,6.2,true,low,provisional,…
+alfa,pa,pres-2099-r2,final,2.7,-0.2,5.6,false,low,provisional,…</pre>
+          <p style="margin-top:var(--space-2)">One row per value, so each row carries its own interval, certainty, status, baseline, data date and link. Decimal point (machine-readable); column names in English; dictionary on <code>/data/</code>. Fictitious values and hash.</p>
+        </div>
+      </details>
+    </div>
+
+    <!-- 3. Attribution -->
+    <div class="reuse__section">
+      <h3>Cum citați</h3>
+      <p class="attribution" id="attr">Sursa: Sondaje la control, „Institutul Alfa și Partidul A, toate alegerile: sondajele finale”, date la 29.11.2026, https://sondaje.example/findings/alfa/pa/all/final/. Licență CC BY 4.0.</p>
+      <div style="display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap">
+        <button class="btn" type="button" aria-describedby="attr"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copiază textul</button>
+        <span class="share-status" role="status" aria-live="polite"><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Text copiat</span>
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">Shown: the "copied" state. If the clipboard is refused, the text is selected and the message reads "Nu s-a putut copia automat. Selectați textul și copiați-l." (as in the share control).</p>
+    </div>
+
+    <!-- 4. Embed: disabled -->
+    <div class="reuse__section">
+      <h3>Grafic interactiv</h3>
+      <button class="btn is-disabled" type="button" disabled aria-describedby="embed-why"><svg aria-hidden="true"><use href="#i-code"/></svg>Embed interactiv (în curând)</button>
+      <p class="muted text-small" id="embed-why" style="margin-top:var(--space-2)">Graficele interactive vin după lansare. Până atunci, folosiți imaginea și linkul: ele păstrează intervalul și data datelor.</p>
+    </div>
+
+    <!-- 5. Terms -->
+    <div class="reuse__section">
+      <p class="text-small" style="margin:0">Grafice și date sub licența CC BY 4.0: le puteți folosi gratuit, inclusiv în publicații comerciale, cu menționarea sursei și link. Rapoartele institutelor nu fac parte din licență. <a href="#">Condiții de utilizare</a> · <a href="journalists.html">Pentru jurnaliști</a></p>
+    </div>
+  </section>
+
+  <p class="annot" style="max-width:48rem">Draft copy for T-051; reuse terms text is T-057 and the legal review T-054. On phones the panel is a full-screen sheet; the landscape and portrait previews stack, and the buttons wrap to one per line. The export band repeats C1–C5 so that the image stays correct when it is cropped out of its article: the source line and the URL are inside the image, not in the article caption.</p>
+
+  <div class="callout callout--caveat" style="margin-top:var(--space-6);max-width:48rem">
+    <p class="callout__title">Ce nu spunem</p>
+    <p>Graficul arată o abatere statistică a sondajelor publicate față de celelalte institute. Nu arată cauza și nici o intenție, și nu spune cât de exacte vor fi sondajele viitoare.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">T-032 concept · draft copy for T-051 · fictitious data · spec: docs/ux/sharing.md §10</div>
+</footer>
+</body>
+</html>

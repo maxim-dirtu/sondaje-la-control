@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butonul Distribuie · machetă T-032</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="sharing.css">
+<style>
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: var(--space-5); align-items: start; }
+  .states .card { min-height: 100%; }
+  .sheet-wrap { display: flex; justify-content: center; background: var(--color-surface-sunken); border-radius: var(--radius-md); padding: var(--space-4) 0 0; overflow: hidden; }
+  .bottom-sheet { width: 100%; max-width: 22rem; background: var(--color-surface); border-radius: 16px 16px 0 0; box-shadow: var(--shadow-3); padding: var(--space-2) 0 var(--space-3); }
+  .bottom-sheet__grip { width: 2.5rem; height: 4px; border-radius: 2px; background: var(--color-border-strong); margin: 0 auto var(--space-2); }
+  .bottom-sheet .share-menu { box-shadow: none; border: 0; margin: 0; min-width: 0; }
+  .bottom-sheet__title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); padding: var(--space-2) var(--space-4); }
+  .chat { max-width: 22rem; background: var(--color-surface-sunken); border-radius: var(--radius-md); padding: var(--space-3); font-size: var(--fs-sm); }
+  .chat__bubble { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: var(--space-3); }
+  .chat__editable { outline: 2px dashed var(--color-border-strong); outline-offset: 2px; border-radius: 4px; }
+  .intent { font-family: var(--font-mono); font-size: 0.6875rem; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="fiction-banner" role="note">Date fictive — doar pentru ilustrare. Institutele, partidele, alegerile și valorile nu sunt reale.</div>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><svg class="brand__mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="13" cy="8" r="2" fill="currentColor"/></svg>Sondaje la control</a>
+    <nav class="nav" aria-label="Mock-ups T-032">
+      <a href="share-control.html" aria-current="page">Share control</a>
+      <a href="og-previews.html">Open Graph previews</a>
+      <a href="use-in-article.html">Use in an article</a>
+      <a href="journalists.html">Pentru jurnaliști</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Icon sprites (generic glyphs, no third-party logos) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 13V3M6 7l4-4 4 4M4 11v5h12v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 20 20"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l3-3a3 3 0 0 0-4.2-4.2l-1 1M11.5 8.5a3 3 0 0 0-4.2 0l-3 3a3 3 0 0 0 4.2 4.2l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 20 20"><path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 20 20"><path d="M5 2.5h7l3 3v12H5zM12 2.5v3h3M7.5 10h5M7.5 13h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-device" viewBox="0 0 20 20"><rect x="5.5" y="2" width="9" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 15.5h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main class="container">
+  <div class="page-head" style="margin-top:var(--space-6)">
+    <p class="eyebrow">T-032 · Share control and its states</p>
+    <h1>„Distribuie”</h1>
+    <p class="prose muted" style="margin-top:var(--space-3)">One share button per shareable item (pollster card, election page, heatmap, comparison, single finding). It always shares the item's canonical URL (<code>docs/ux/sharing.md</code> §4–§5) with no tracking parameters. Actions per ADR-0013 point 6: device share menu, Facebook, WhatsApp, X, copy link, plus "Folosește în articol". Plain links and ~40 lines of script; no third-party SDKs, no requests to social networks until the user clicks.</p>
+  </div>
+
+  <!-- ===== Placement ===== -->
+  <h2>Placement</h2>
+  <p class="muted text-small">In the head of the item, next to the title. Not on every chart or row.</p>
+  <article class="card" style="margin-top:var(--space-4)">
+    <div class="card__head">
+      <div>
+        <p class="eyebrow">Fișa institutului</p>
+        <h3 class="card__title" style="font-size:var(--fs-lg)">Institutul Alfa</h3>
+        <p class="finding">Sondajele finale ale Institutului Alfa au avut o eroare medie de <strong>2,4 p.p.</strong>, față de 2,7 p.p. la celelalte institute. O abatere clară, la 1 din 5 partide.</p>
+        <p class="finding-meta">Nota C (provizorie) · certitudine medie · 3 alegeri · Date la 29.11.2026</p>
+      </div>
+      <div class="share">
+        <button class="btn" type="button" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true"><use href="#i-share"/></svg>Distribuie</button>
+      </div>
+    </div>
+    <p class="annot">The share URL here is <code>https://sondaje.example/pollsters/alfa/</code>. On the heatmap, the button sits in the side panel of the selected cell and shares that cell's finding URL (e.g. <code>/findings/alfa/pa/all/final/</code>), not the whole heatmap; the heatmap's own button is in the page head.</p>
+  </article>
+
+  <!-- ===== States ===== -->
+  <h2 style="margin-top:var(--space-7)">States</h2>
+  <div class="states" style="margin-top:var(--space-4)">
+
+    <div class="card">
+      <span class="state-label">1 · Default</span>
+      <div><button class="btn" type="button" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true"><use href="#i-share"/></svg>Distribuie</button></div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">44 px high. Label always written; the icon alone is never the label.</p>
+    </div>
+
+    <div class="card">
+      <span class="state-label">2 · Menu open (desktop)</span>
+      <div class="share">
+        <button class="btn" type="button" aria-haspopup="true" aria-expanded="true"><svg aria-hidden="true"><use href="#i-share"/></svg>Distribuie</button>
+        <ul class="share-menu" role="menu" aria-label="Distribuie">
+          <li role="none"><a role="menuitem" href="#" class="is-focus"><svg aria-hidden="true"><use href="#i-out"/></svg>Facebook</a></li>
+          <li role="none"><a role="menuitem" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>WhatsApp</a></li>
+          <li role="none"><a role="menuitem" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>X</a></li>
+          <li role="none"><button role="menuitem" type="button"><svg aria-hidden="true"><use href="#i-link"/></svg>Copiază linkul</button></li>
+          <li role="none" class="sep"></li>
+          <li role="none"><button role="menuitem" type="button"><svg aria-hidden="true"><use href="#i-doc"/></svg><span>Folosește în articol<span class="hint">imagine, date CSV, cum citați</span></span></button></li>
+        </ul>
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">"Trimite…" (device menu) appears first only where the browser supports it. <kbd>Esc</kbd> closes, focus returns to the button.</p>
+    </div>
+
+    <div class="card">
+      <span class="state-label">3 · Phone: bottom sheet</span>
+      <div class="sheet-wrap">
+        <div class="bottom-sheet" role="dialog" aria-label="Distribuie">
+          <div class="bottom-sheet__grip"></div>
+          <div class="bottom-sheet__title">Distribuie: Institutul Alfa</div>
+          <ul class="share-menu" role="menu">
+            <li role="none"><button role="menuitem" type="button"><svg aria-hidden="true"><use href="#i-device"/></svg><span>Trimite…<span class="hint">meniul telefonului</span></span></button></li>
+            <li role="none"><a role="menuitem" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>Facebook</a></li>
+            <li role="none"><a role="menuitem" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>WhatsApp</a></li>
+            <li role="none"><a role="menuitem" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>X</a></li>
+            <li role="none"><button role="menuitem" type="button"><svg aria-hidden="true"><use href="#i-link"/></svg>Copiază linkul</button></li>
+            <li role="none" class="sep"></li>
+            <li role="none"><button role="menuitem" type="button"><svg aria-hidden="true"><use href="#i-doc"/></svg>Folosește în articol</button></li>
+          </ul>
+        </div>
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">"Trimite…" calls <code>navigator.share</code>. Cancelling the device menu does nothing: no error, no message.</p>
+    </div>
+
+    <div class="card">
+      <span class="state-label">4 · Link copied</span>
+      <div style="display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap">
+        <button class="btn" type="button" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true"><use href="#i-share"/></svg>Distribuie</button>
+        <span class="share-status" role="status" aria-live="polite"><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Link copiat</span>
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">Inline next to the button for 3 s, announced politely to screen readers. The menu closes; focus returns to the button.</p>
+    </div>
+
+    <div class="card">
+      <span class="state-label">5 · Fallback: no share menu, no clipboard</span>
+      <p class="text-small" style="margin-bottom:var(--space-2)"><b>Linkul către această pagină</b></p>
+      <div class="url-field">
+        <input class="is-selected" type="text" readonly value="https://sondaje.example/pollsters/alfa/" aria-label="Linkul paginii">
+      </div>
+      <p class="muted text-small" style="margin:var(--space-2) 0 var(--space-3)">Copiați linkul de mai sus (Ctrl+C sau apăsare lungă).</p>
+      <div class="reuse__buttons">
+        <a class="btn" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>Facebook</a>
+        <a class="btn" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>WhatsApp</a>
+        <a class="btn" href="#"><svg aria-hidden="true"><use href="#i-out"/></svg>X</a>
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">Also the no-JavaScript state: the URL is pre-selected, the three network links still work (they are plain links).</p>
+    </div>
+
+    <div class="card">
+      <span class="state-label">6 · Copy failed</span>
+      <span class="share-status share-status--warn" role="status" aria-live="polite">Nu s-a putut copia automat. Selectați linkul și copiați-l.</span>
+      <div class="url-field" style="margin-top:var(--space-3)">
+        <input class="is-selected" type="text" readonly value="https://sondaje.example/pollsters/alfa/" aria-label="Linkul paginii">
+      </div>
+      <p class="muted text-small" style="margin-top:var(--space-3)">The clipboard was refused (permissions, old browser): switch to the fallback field, already selected.</p>
+    </div>
+  </div>
+
+  <!-- ===== Caption ===== -->
+  <h2 style="margin-top:var(--space-7)">Optional caption (WhatsApp, X)</h2>
+  <div class="grid-2" style="margin-top:var(--space-4)">
+    <div>
+      <div class="chat" aria-label="Exemplu: mesaj WhatsApp precompletat">
+        <div class="chat__bubble">
+          <span class="chat__editable">Institutul Alfa a arătat Partidul A cu +3,1 p.p. peste media celorlalte institute (toate alegerile; interval +1,2 … +4,8 p.p., rezultat provizoriu).</span>
+          https://sondaje.example/findings/alfa/pa/all/final/
+          <div class="wf-img" style="margin-top:var(--space-2)">previzualizarea 1200×630<br>(vezi og-previews.html, 3)</div>
+        </div>
+      </div>
+    </div>
+    <div class="prose text-small">
+      <p>The caption is a <b>draft for T-051</b>, editable in the app before sending (ADR-0013 point 3; dashed outline = the part the user can change). Rules (<code>sharing.md</code> §13.3):</p>
+      <ul>
+        <li>it always carries the interval, or the "≈ … nu se poate deosebi de zero" wording, and "provizoriu" while the MVP lasts;</li>
+        <li>it describes the measured deviation only: no verdict word, no ranking position, no claim about intent;</li>
+        <li>a pollster-card caption never names a party in its first line (ADR-0010);</li>
+        <li>Facebook gets no prefilled text (its share link does not take one); the preview image carries the caveats.</li>
+      </ul>
+      <p class="text-small">Intent URLs (all plain links):</p>
+      <p class="intent">https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsondaje.example%2Ffindings%2Falfa%2Fpa%2Fall%2Ffinal%2F</p>
+      <p class="intent">https://wa.me/?text={caption}%20https%3A%2F%2Fsondaje.example%2Ffindings%2Falfa%2Fpa%2Fall%2Ffinal%2F</p>
+      <p class="intent">https://x.com/intent/post?text={caption}&amp;url=https%3A%2F%2Fsondaje.example%2Ffindings%2Falfa%2Fpa%2Fall%2Ffinal%2F</p>
+    </div>
+  </div>
+
+  <div class="callout callout--caveat" style="margin-top:var(--space-6)">
+    <p class="callout__title">Ce nu spunem (rămâne pe pagină și în imagini)</p>
+    <p>O abatere sistematică este un tipar statistic în sondajele publicate. Nu arată cauza și nici o intenție. Butonul „Distribuie” trimite mereu linkul către pagina completă, cu intervalul, data datelor și metodologia.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">T-032 concept · draft copy for T-051 · fictitious data · spec: docs/ux/sharing.md §11</div>
+</footer>
+</body>
+</html>
