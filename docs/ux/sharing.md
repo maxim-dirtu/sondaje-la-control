@@ -1,0 +1,585 @@
+# Sharing, export and reuse: URL scheme and UX concept
+
+**Task:** T-032 · **Status:** concept, for owner review · **Related:**
+[ADR-0003](../decisions/0003-neutral-language.md),
+[ADR-0007](../decisions/0007-mvp-scope.md),
+[ADR-0010](../decisions/0010-grades-and-card-framing.md),
+[ADR-0012](../decisions/0012-mvp-pollsters.md),
+[ADR-0013](../decisions/0013-distribution-and-reuse.md),
+[ADR-0014](../decisions/0014-licenses.md),
+[DATA_MODEL §4](../DATA_MODEL.md), [storyboard.md](storyboard.md),
+[visual-language.md](visual-language.md); input:
+[distribution-playbook-input.md](distribution-playbook-input.md)
+
+This document has two parts:
+
+- **Part A, the URL scheme** (§1–§6). It is the contract that the prototype
+  (T-030) and the public site (T-050, T-052) build their routes on. It is
+  **stable**: any change after the first publication of this file is listed
+  in §16 (Changelog) with the reason.
+- **Part B, the share / export / reuse UX** (§7–§15): previews, share
+  control, the "use in an article" panel, the journalist page, draft copy,
+  and what the web stack must provide.
+
+Nothing here goes public before launch (ADR-0013 point 7). The build of
+these features is T-055…T-057. All examples use either the real MVP
+election IDs or the **fictitious** IDs of the DATA_MODEL and the T-031
+mock-ups (`exemplar`, `alfa`, `beta-research`, `pa`, `ion-exemplu`). No
+example figure in this document or in its mock-ups is a real result.
+
+---
+
+# Part A: URL scheme
+
+## 1. Principles
+
+1. **One page, one canonical URL.** Every shareable item has exactly one
+   canonical URL. Other spellings either redirect to it or do not exist.
+2. **Only stable IDs and documented keywords.** A URL is built from:
+   fixed route keywords (§2), registry IDs (`pollster_id`, `election_id`,
+   `entity_id`; DATA_MODEL §4, append-only and never reused), and the small
+   closed vocabularies of §3 (`measure`, `scope`). Never from names, labels,
+   array positions, database keys, or UI state.
+3. **State lives in the path, not in the query string.** The site is
+   generated as static files from `build/` (ADR-0013 Consequences). Social
+   crawlers do not run JavaScript, and a static host serves the same HTML for
+   every query string. So everything that changes *what* is shown, and
+   therefore the preview, is a path segment. Query strings never change the
+   content (§4.4).
+4. **The URL shows the latest data.** A shared link always opens the current
+   version of the item. The data date is printed on the page, on every
+   preview, and in every export (§9). Frozen snapshots are not part of this
+   scheme (open question 3, §15).
+
+## 2. General rules
+
+| Rule | Value |
+|---|---|
+| Origin | `https://{origin}`; the domain is not decided yet (PLAN Q1). Examples use `https://sondaje.example`. |
+| Case | Lowercase only. Every ID is already a lowercase slug (`^[a-z0-9]+(-[a-z0-9]+)*$`). |
+| Trailing slash | Every page URL ends with `/`. The static file is `<path>/index.html`. A URL without the slash redirects (301) to the one with it. |
+| Route keywords | English, fixed: `pollsters`, `elections`, `house-effects`, `compare`, `findings`, `methodology`, `data`, `journalists`, `sources`, `embed`, and the vocabularies of §3. They are identifiers (AGENTS §2), so they stay the same when the Romanian copy changes (T-051). See open question 1 (§15). |
+| IDs | Used exactly as in the registries. No aliases, no names, no transliteration at URL time (IDs are already transliterated). |
+| Fragments (`#…`) | Allowed for scrolling inside a page only (e.g. `#pres-2025-r1`, `#m-2-5`). A fragment never changes what the preview shows, and crawlers ignore it. |
+| Unknown ID or invalid path | 404 page with links to the indexes. Never a "closest match" redirect. |
+| An item that is no longer published | The URL keeps answering with a short notice and a link to the methodology changelog. The URL and the IDs are never reused. |
+
+## 3. Closed vocabularies
+
+### 3.1 `measure`: which house effect
+
+| Keyword | Meaning | Methodology |
+|---|---|---|
+| `final` | Final polls only: the house's last poll published before election day and inside the 28-day accuracy window, compared with the other houses' final polls relative to the result | M-1.3, M-1.7, M-2.5 |
+| `campaign` | All eligible polls of the 120-day campaign, compared with the market average without that house | M-3.1, M-3.2 |
+
+### 3.2 `scope`: which election(s)
+
+| Value | Meaning |
+|---|---|
+| an `election_id` | One election, e.g. `pres-2025-r1`. Each round is its own election (M-1.5). |
+| `all` | Pooled across every election the house covers (the heatmap value). It cannot collide with an `election_id`, which always starts with a type prefix (`parl`, `pres`, `ep`, `local`). |
+
+## 4. Routes
+
+### 4.1 Route table
+
+✓ = has a share control and a page-specific preview (Part B). Other pages
+get the generic preview (§8.6) and no share control.
+
+| Page | Pattern | Example | Share |
+|---|---|---|---|
+| Home | `/` | `/` | – |
+| Pollster index (per-election overview; no cross-election ranking until T-043) | `/pollsters/` | `/pollsters/` | – |
+| **Pollster card** | `/pollsters/{pollster_id}/` | `/pollsters/exemplar/` | ✓ |
+| Election index | `/elections/` | `/elections/` | – |
+| **Election page** (target plot, per-election accuracy) | `/elections/{election_id}/` | `/elections/pres-2025-r1/` | ✓ |
+| Heatmap, default view | `/house-effects/` | redirects to `/house-effects/final/` | – |
+| **House × party heatmap** | `/house-effects/{measure}/` | `/house-effects/campaign/` | ✓ |
+| **House × party heatmap, one election** | `/house-effects/{measure}/{election_id}/` | `/house-effects/final/parl-2024-cd/` | ✓ |
+| Comparison picker | `/compare/` | `/compare/` | – |
+| **Pollster comparison** | `/compare/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/` | `/compare/alfa/beta-research/` | ✓ |
+| **Single finding** | `/findings/{pollster_id}/{entity_id}/{scope}/{measure}/` | `/findings/alfa/pa/pres-2025-r1/final/` | ✓ |
+| How we measure | `/methodology/` (sections as `#m-2-5`, i.e. the M-ID in lowercase with `.` → `-`) | `/methodology/#m-3-2` | – |
+| Data downloads | `/data/` | `/data/` | – |
+| For journalists ("Pentru jurnaliști") | `/journalists/` | `/journalists/` | – |
+| Sources (archived documents; T-030 fix 9) | `/sources/` | `/sources/` | – |
+| Embeds (**reserved**, later) | `/embed/{path of a shareable page}` | `/embed/findings/alfa/pa/pres-2025-r1/final/` | – |
+
+Notes for T-030:
+
+- The **campaign timeline** (one house, one party, one election) is the page
+  `/findings/{pollster_id}/{entity_id}/{election_id}/campaign/`. Its pollster,
+  party and election selectors navigate between such URLs.
+- A **heatmap cell** links to `/findings/{pollster_id}/{entity_id}/all/{measure}/`
+  (pooled) or, on the one-election heatmap, to
+  `/findings/{pollster_id}/{entity_id}/{election_id}/{measure}/`.
+- The heatmap's segmented control ("Sondajele finale" / "Toată campania")
+  switches between `/house-effects/final/…` and `/house-effects/campaign/…`.
+- The one-election heatmap is **reserved**: it is generated only if the UI
+  offers an election filter. Its URL is fixed now so that it never conflicts.
+- `entity_id` is the ID that the metrics in `build/` are reported on, i.e.
+  the ballot contestant after the M-1.5 mapping (`entity_map.csv`).
+
+### 4.2 Which pages exist
+
+A page exists if and only if `build/` contains the item it shows:
+
+| Page | Generated when |
+|---|---|
+| Pollster card | The pollster has at least one eligible poll in an MVP election. |
+| Election page | The election has official results in `data/`. |
+| Heatmap | Always, for both measures. The one-election variant: for each election, if the UI offers it. |
+| Comparison | For every canonical selection (§5) of 2–4 pollsters that each have a pollster card. |
+| Single finding | `build/` has a row for (pollster, entity, scope, measure). A row may carry an insufficient-data state (e.g. "fără sondaj final"); the page then shows that state with no number, and its preview says so. Pooled (`all`) rows exist only where the metrics produce them. |
+
+Everything else is a 404.
+
+### 4.3 Per-page assets
+
+Each shareable page directory also holds its generated assets, with fixed
+file names (IDs are slugs and never contain a `.`, so they cannot collide):
+
+| File | Content | Where it is used |
+|---|---|---|
+| `og.png` | Preview image, 1200×630 (§8) | `og:image`, `twitter:image` |
+| `chart.png` | Export image for articles, landscape 1200×800 at 2× density (§10) | "Use in an article" panel |
+| `chart-portrait.png` | Export image, portrait 1080×1350 at 2× (phone-first articles, social posts) | Same |
+| `chart.svg` | The same export as SVG, where the chart renders cleanly as SVG | Same |
+| `data.csv` | The numbers behind the page, with the caveat columns of §10.3 | Same, and `/data/` |
+
+Example: `/findings/alfa/pa/pres-2025-r1/final/og.png`.
+
+### 4.4 Query parameters
+
+There are **no query parameters that change content**. The only documented
+parameter is:
+
+| Parameter | Where | Meaning |
+|---|---|---|
+| `v={data_version}` | On asset URLs (`og.png?v=…`) | Cache key only. Static hosts ignore it; social platforms treat a new value as a new image, so previews refresh after a data update. The file is the same with or without it. |
+
+Share buttons add no tracking parameters. If T-050 decides to measure
+shares (PLAN Q6), any parameter it adds must be documented here, must not
+change content, and must not appear in `<link rel="canonical">`.
+
+## 5. Comparison: how the selection is encoded
+
+`/compare/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/`
+
+| Rule | Value |
+|---|---|
+| Encoding | One `pollster_id` per path segment. No separators inside a segment (`+`, `,`, `vs`): `+` is decoded as a space by some static hosts and CDNs, commas break some linkifiers, and "vs" reads as a contest. |
+| Count | **2 to 4** pollsters. 1 is the pollster card; more than 4 does not fit a phone screen or a preview image. |
+| Canonical order | IDs sorted in **ascending ASCII order** (the byte order of the slug). Example: `/compare/alfa/beta-research/delta-opinion/`. The order on screen follows the URL, so the same selection always looks the same. |
+| Duplicates | Not allowed. |
+| Eligibility | Every ID must have a pollster card (§4.2). |
+| Settings | None in the URL. The comparison page shows every election the selected houses cover and both measures, stacked. A fragment may scroll to one election (`#pres-2025-r1`). |
+| Non-canonical input | (Typed or edited URLs: wrong order, duplicates, upper case.) Only canonical URLs are generated, so these reach the 404 page. The 404 page runs a small script: if the path starts with `/compare/`, it lower-cases, de-duplicates and sorts the IDs, and if the result is a valid 2–4 selection it redirects there. Otherwise it shows the 404 message. Crawlers only ever see canonical URLs, because those are the only ones the site links to. |
+| Picker | The comparison picker (`/compare/` and the "Compară cu…" action on a pollster card) always produces the canonical URL. |
+
+**Volume.** With *n* eligible pollsters there are C(n,2)+C(n,3)+C(n,4)
+comparison pages: 11 for the MVP (n = 4), 1,925 for all 15 registered houses.
+All are generated as static pages with their own preview. If a later phase
+makes this too large (say more than 5,000), T-050 may generate previews only
+for pairs and give 3–4-house comparisons the generic preview (§8.6); the URL
+pattern does not change.
+
+## 6. Reference: building a URL
+
+```text
+pollster_card(p)              = /pollsters/{p}/
+election_page(e)              = /elections/{e}/
+heatmap(measure)              = /house-effects/{measure}/
+heatmap(measure, e)           = /house-effects/{measure}/{e}/
+compare(p1, …, pk)            = /compare/{join("/", sort_ascii(unique(p1…pk)))}/   with 2 ≤ k ≤ 4
+finding(p, entity, scope, m)  = /findings/{p}/{entity}/{scope}/{m}/                scope ∈ election_id ∪ {all}
+methodology(m_id)             = /methodology/#{lower(m_id).replace(".", "-")}       e.g. M-2.5 → #m-2-5
+asset(page, file, version)    = {page}{file}?v={version}                             file ∈ og.png, chart.png, chart-portrait.png, chart.svg, data.csv
+absolute(path)                = https://{origin}{path}
+```
+
+`measure` ∈ {`final`, `campaign`}. `{p}`, `{e}`, `{entity}` are registry IDs.
+T-030 and T-055 should implement this in one place (one function per row)
+and test it: canonical order, the 2–4 limit, rejection of unknown IDs and of
+anything that is not a slug.
+
+---
+
+# Part B: share, export and reuse UX
+
+## 7. What travels with every preview and export (ADR-0013 point 2)
+
+Every preview image, export image, CSV and (later) embed carries five
+**caveat elements** next to the number. A format that cannot carry them is
+not offered.
+
+| # | Element | Example (draft RO copy, T-051) |
+|---|---|---|
+| C1 | **Uncertainty** next to the number: the 90% interval, or "≈" and "nu se poate deosebi de zero" when the interval includes zero (M-4) | "interval probabil +1,2 … +4,8 p.p." |
+| C2 | **Certainty / provisional label**: the certainty level in words, "provizoriu" in the MVP (ADR-0007), and for grades "Nota C (provizorie)" or "Fără notă deocamdată" (ADR-0010) | "Rezultat provizoriu · certitudine scăzută (2 alegeri)" |
+| C3 | **Baseline** in one line: what the number is measured against | "Față de media celorlalte 3 institute, raportat la rezultatul oficial" |
+| C4 | **Data date** | "Date la 29.11.2026" |
+| C5 | **Link back** to the full view, and to the methodology section | "sondaje.example/findings/alfa/pa/…" (printed), plus a "Metodologie: M-2.5" mark |
+
+Rules:
+
+- C1–C5 sit in a fixed **caveat band** at the bottom of every image. They
+  are never optional and never smaller than the minimum sizes of §8.2.
+- C2 also follows ADR-0010: a pollster card preview opens with the balanced
+  summary, never with one party's name; no grade is shown below 3 elections
+  with a final poll; MVP grades say "provizorie".
+- Absence is neutral: "fără sondaj final în ultimele 28 de zile" means
+  nothing to measure, never "inexact" (ADR-0012, M-1.3).
+- Polls with `verified = false` or published after the vote (M-1.7) keep
+  their notices on the full page; a preview or export that shows such a poll
+  individually carries the same notice.
+
+## 8. Open Graph previews (1200×630)
+
+Mock-up: [mockups/og-previews.html](mockups/og-previews.html).
+
+### 8.1 Layout
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│ BRAND · item type                         [state label: C2]   │  top bar
+│                                                               │
+│ Serif headline: the finding in one sentence (≤ 2 lines)       │
+│                                                               │
+│  BIG NUMBER   ├──────●──────┤  interval drawn (C1)            │  one visual
+│                                                               │
+├───────────────────────────────────────────────────────────────┤
+│ Baseline (C3)                                    Date la … (C4)│  caveat band
+│ sondaje.example/…  (C5)                Metodologie: M-2.5 (C5) │
+└───────────────────────────────────────────────────────────────┘
+```
+
+### 8.2 Legibility at phone width
+
+A preview is shown about 360–400 CSS px wide in a phone feed, i.e. at about
+one third of its size. Minimum sizes on the 1200×630 canvas:
+
+| Text | Minimum on canvas | Seen at 390 px |
+|---|---|---|
+| Big number | 120 px | ≈ 39 px |
+| Headline (serif) | 48 px | ≈ 16 px |
+| State label, interval (C1, C2) | 36 px | ≈ 12 px |
+| Caveat band (C3, C4, C5) | 30 px | ≈ 10 px |
+
+At most two lines of headline and four lines of caveats; no table, no axis
+ticks, no legend. Contrast as in visual-language §2 (≥ 4.5:1 for text). The
+interval is drawn, not only written. The mock-up shows each preview at full
+size and at 390 px.
+
+### 8.3 Content per shareable item
+
+| Item | Headline (pattern) | Visual | C1 / C2 |
+|---|---|---|---|
+| Pollster card | Balanced summary: average error of the final polls vs. the other houses; number of clear deviations out of the parties measured. No party named (ADR-0010). | Grade badge (or "–" hatched) + per-election error strip | Error range across elections; "Nota C (provizorie) · certitudine medie (3 alegeri)" or "Fără notă deocamdată (2 alegeri)" |
+| Election page | How close the final polls were, and whether they missed together | One dot per house (shape, not colour) on an error axis, with the house average tick | Margins of error; "o singură alegere: nu spune cum vor fi alte alegeri"; "Rezultate preliminare" |
+| Heatmap | "Abaterile sistematice ale institutelor față de celelalte, pe partide" + count of clear cells | Small grid: coloured cells only where the interval excludes zero, "≈" elsewhere; at most 4 × 6 cells, else top-left crop with "+ N" | Interval legend in words; "provizoriu" |
+| Comparison | The 2–4 houses' average errors side by side, no ranking words | One row per house: average error with range | Range per house; certainty per house |
+| Single finding | "[Institut] a arătat [partidul] cu [X] p.p. [peste / sub] media celorlalte institute" | Diverging bar with whisker on a fixed ±5 p.p. axis | Interval; "Rezultat provizoriu · certitudine …"; for "≈": "nu se poate deosebi de zero" |
+
+### 8.4 States
+
+| State | Preview |
+|---|---|
+| Clear deviation | Solid bar, signed number, interval |
+| Interval includes zero | Hollow bar, "≈" before the number, "nu se poate deosebi de zero" |
+| Low certainty | Dashed outline on the visual, "certitudine scăzută", hedged headline ("pare să…") |
+| Insufficient data | Hatched area, **no number**, the reason in words ("fără sondaj final în ultimele 28 de zile") |
+| No grade (< 3 elections) | Hatched "–" badge, "Fără notă deocamdată" |
+
+### 8.5 Metadata per page
+
+Every shareable page has, in the static HTML `<head>` (no JavaScript):
+
+```html
+<title>{title} · {brand}</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="https://{origin}{path}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{brand}">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:url" content="https://{origin}{path}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:image" content="https://{origin}{path}og.png?v={data_version}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{alt: the headline, the number with its interval, C2, C3, C4}">
+<meta property="article:modified_time" content="{data_date}">
+<meta name="twitter:card" content="summary_large_image">
+```
+
+`{description}` always contains C1 and C2 in words, because some apps show
+the text without the image. Draft templates are in §13.
+
+### 8.6 Generic preview
+
+Pages without a page-specific preview (home, indexes, methodology, data,
+journalists, 404) use one generic image: the brand, the one-line purpose
+("Cât de aproape de rezultat au fost sondajele?"), "Rezultate preliminare ·
+3 alegeri analizate", the data date and the domain. It carries no finding.
+
+## 9. Data date and version
+
+- **Data date** (`data_date`): the date of the data snapshot the build used
+  (the date of the last commit that changed `data/`). Shown as "Date la
+  29.11.2026" on pages, previews and exports.
+- **Data version** (`data_version`): `{data_date}.{short commit hash}`, e.g.
+  `2026-11-29.32b1d0e`. Used as the asset cache key (§4.4), in CSV rows,
+  and in the attribution string, so a reader can tell which build a figure
+  comes from.
+
+## 10. "Use in an article" panel
+
+Mock-up: [mockups/use-in-article.html](mockups/use-in-article.html).
+
+Opened from the share control ("Folosește în articol"). One panel per
+shareable item, in this order:
+
+1. **Preview** of the export image, exactly as downloaded, with its caveat
+   band (§7).
+2. **Download image**: PNG landscape (1200×800 @2×), PNG portrait
+   (1080×1350 @2×), SVG. Each file is pre-generated in `build/` (§4.3), so
+   the download is a plain link, with no client-side rendering.
+3. **Download data (CSV)**: the rows behind the image (§10.3).
+4. **Attribution**: a ready-to-paste string with a copy button (§10.2).
+5. **Interactive embed: disabled**, labelled "Embed interactiv (în curând)"
+   with one line on why (ADR-0013 point 6). It becomes active with T-056.
+6. Link to the reuse terms (T-057) and to "Pentru jurnaliști".
+
+States: files are static, so there is no loading state for downloads. The
+copy buttons have "copiat" and "nu s-a putut copia: selectați textul"
+states, like the share control (§11).
+
+### 10.1 Export image
+
+Same caveat band as the preview, plus the **attribution line** and the
+license ("CC BY 4.0", ADR-0014). The chart is the page's main visual with
+its axis words ("← subestimează" / "supraestimează →"). Minimum text on a
+1200-px-wide export: 28 px (≈ 9–10 px when an article shows it at phone
+width). The portrait variant enlarges everything for phones.
+
+### 10.2 Attribution string (draft for T-051 / T-057)
+
+```text
+Sursa: {brand}, „{title}”, date la {data_date}, {absolute URL}. Licență CC BY 4.0.
+```
+
+Example (fictitious): `Sursa: Sondaje la control, „Institutul Alfa și
+Partidul A, sondajele finale”, date la 29.11.2026,
+https://sondaje.example/findings/alfa/pa/parl-2024-cd/final/. Licență CC BY 4.0.`
+
+### 10.3 CSV export
+
+Plain CSV (UTF-8, comma, header row, no comment lines), one row per value,
+so every row carries its own caveats:
+
+| Column | Example | Element |
+|---|---|---|
+| `pollster_id`, `entity_id`, `election_id` (or `all`), `measure` | `alfa`, `pa`, `parl-2024-cd`, `final` | identity |
+| `value_pp` | `3.1` | the number |
+| `ci90_low_pp`, `ci90_high_pp` | `1.2`, `4.8` | C1 |
+| `distinguishable_from_zero` | `true` | C1 |
+| `certainty` | `low` / `medium` / `high` | C2 |
+| `status` | `provisional` | C2 |
+| `baseline` | `other houses' final polls, relative to the official domestic result` | C3 |
+| `n_elections`, `n_polls` | `2`, `2` | C2 |
+| `data_date`, `data_version` | `2026-11-29`, `2026-11-29.32b1d0e` | C4 |
+| `url`, `methodology_url` | absolute URLs | C5 |
+| `license`, `attribution` | `CC BY 4.0`, the §10.2 string | ADR-0014 |
+
+Numbers in the CSV use a decimal point (machine-readable); the Romanian
+decimal comma is only for display. Column names are English (identifiers).
+The `/data/` page links the full tables and a column dictionary.
+
+## 11. Share control
+
+Mock-up: [mockups/share-control.html](mockups/share-control.html).
+
+- **Placement:** one "Distribuie" button in the header of each shareable
+  item (card head, page head, the heatmap's side panel for a cell, which
+  shares the cell's finding URL). Never on every minor element.
+- **Actions** (ADR-0013 point 6), as plain links, no third-party SDKs:
+
+| Action | How |
+|---|---|
+| Device share menu | `navigator.share({title, text, url})` when available (most phones). Shown first. |
+| Facebook | `https://www.facebook.com/sharer/sharer.php?u={url}` |
+| WhatsApp | `https://wa.me/?text={caption + " " + url}` |
+| X | `https://x.com/intent/post?text={caption}&url={url}` |
+| Copy link | Clipboard API; the URL is the canonical URL (§4.4) |
+| Use in an article | Opens the panel of §10 |
+
+- **States:** default; menu open; "Link copiat" confirmation (inline, 3 s,
+  announced with `aria-live="polite"`); **fallback** when neither the share
+  API nor the clipboard is available: the URL in a read-only, pre-selected
+  text field with "Copiați linkul de mai sus"; native share cancelled →
+  nothing happens (no error).
+- **Optional caption.** Facebook takes no prefilled text. For WhatsApp and
+  X, the caption is a neutral draft (§13.3), visible and editable in the
+  app before posting (ADR-0013 point 3). The caption always contains the
+  interval or the "≈" wording, so the number never travels without C1.
+- Keyboard: the menu is a `button` + list of links/buttons, `Esc` closes,
+  focus returns to the button. Touch targets ≥ 44 px.
+
+## 12. "Pentru jurnaliști" page
+
+Wireframe: [mockups/journalists.html](mockups/journalists.html).
+Route: `/journalists/`, linked from the footer and from every "Use in an
+article" panel.
+
+Sections, in order:
+
+1. **What you can use, in one sentence**: graphics and data are free to
+   reuse with attribution, including commercially (CC BY 4.0, ADR-0014). The
+   final terms text is T-057; pollsters' reports are not relicensed.
+2. **Quick start in three steps**: open the item → "Distribuie" → "Folosește
+   în articol" → download image + copy attribution.
+3. **How to cite** (the attribution string, §10.2) and **stable links** (one
+   paragraph on §1 of this document: the URL always shows the latest data;
+   cite the data date).
+4. **What the numbers mean and do not mean**: the caveats of §7 in plain
+   words, and the "Ce nu spunem" box (ADR-0003): a systematic deviation is a
+   statistical pattern, not evidence of intent.
+5. **Example graphics** (2–3 curated items, chosen at launch).
+6. **Data downloads** (`/data/`) and the methodology.
+7. **Corrections and right of reply**: how data errors are reported and
+   corrected, and that pollsters had a right of reply (T-053).
+8. **Contact.**
+9. Disabled: "Embed interactiv (în curând)".
+
+## 13. Draft copy (Romanian, for T-051)
+
+**All strings here are drafts for T-051**, written to the tone rules of
+visual-language §8 and ADR-0003. Placeholders are in `{braces}`. They must
+never contain "manipulare", "măsluit", "trucat", "fals", "favorizează
+(intenționat)", "partidul favorizat" or "minte".
+
+### 13.1 UI labels
+
+| Key | Draft (RO) | Meaning (EN) |
+|---|---|---|
+| `share.button` | Distribuie | Share |
+| `share.native` | Trimite… | Device share menu |
+| `share.facebook` | Facebook | |
+| `share.whatsapp` | WhatsApp | |
+| `share.x` | X | |
+| `share.copy` | Copiază linkul | Copy link |
+| `share.copied` | Link copiat | Link copied |
+| `share.fallback` | Copiați linkul de mai sus | Copy the link above (fallback) |
+| `share.copy_failed` | Nu s-a putut copia automat. Selectați linkul și copiați-l. | Could not copy |
+| `share.use_in_article` | Folosește în articol | Use in an article |
+| `reuse.title` | Folosește în articol | |
+| `reuse.png` | Imagine PNG (orizontală) | |
+| `reuse.png_portrait` | Imagine PNG (verticală, pentru telefon) | |
+| `reuse.svg` | Imagine SVG | |
+| `reuse.csv` | Datele (CSV) | |
+| `reuse.attribution` | Cum citați | How to cite |
+| `reuse.copy_attribution` | Copiază textul | |
+| `reuse.embed_later` | Embed interactiv (în curând) | |
+| `reuse.embed_later_why` | Graficele interactive vin după lansare. Până atunci, folosiți imaginea și linkul: ele păstrează intervalul și data datelor. | |
+| `reuse.license` | Grafice și date sub licența CC BY 4.0: le puteți folosi gratuit, cu menționarea sursei și link. | |
+| `caveat.provisional` | Rezultat provizoriu | |
+| `caveat.certainty` | certitudine {scăzută / medie / ridicată} ({n} alegeri) | |
+| `caveat.grade` | Nota {X} (provizorie) | |
+| `caveat.no_grade` | Fără notă deocamdată ({n} alegeri) | |
+| `caveat.ns` | nu se poate deosebi de zero | |
+| `caveat.interval` | interval probabil {low} … {high} p.p. | |
+| `caveat.baseline_final` | Față de media celorlalte {k} institute, raportat la rezultatul oficial | |
+| `caveat.baseline_campaign` | Față de media celorlalte institute în aceeași perioadă a campaniei | |
+| `caveat.baseline_result` | Față de rezultatul oficial (AEP/BEC, {în țară / total}) | |
+| `caveat.data_date` | Date la {dd.mm.yyyy} | |
+| `caveat.method` | Metodologie: {M-ID} | |
+| `caveat.not_intent` | O abatere statistică nu arată o intenție. | |
+| `caveat.no_final_poll` | Fără sondaj final în ultimele 28 de zile | |
+
+### 13.2 Preview titles and descriptions (`og:title`, `og:description`)
+
+| Item | `og:title` (draft) | `og:description` (draft) |
+|---|---|---|
+| Pollster card | {Institut}: cât de aproape de rezultat au fost sondajele | Eroare medie {x} p.p. la sondajele finale, față de {y} p.p. la celelalte institute; {k} abateri clare din {m} partide. {Nota X (provizorie) / Fără notă deocamdată}, certitudine {…}. Date la {d}. |
+| Election page | {Alegerea}: cât de aproape au fost sondajele finale | {k} institute cu sondaj final în ultimele 28 de zile; eroare medie între {a} și {b} p.p. Rezultate preliminare. Date la {d}. |
+| Heatmap | Abaterile sistematice ale institutelor, pe partide | {k} abateri clare din {m} combinații institut–partid; celelalte nu se pot deosebi de zero. Rezultate preliminare. Date la {d}. |
+| Comparison | {Institut 1}, {Institut 2}{, …}: comparație | Eroarea medie a sondajelor finale, pe alegeri, cu intervalele de incertitudine. Rezultate preliminare. Date la {d}. |
+| Single finding | {Institut} și {Partid}, {alegerea / toate alegerile}: {sondajele finale / toată campania} | {Institut} a arătat {Partid} cu {±x} p.p. {peste / sub} media celorlalte institute (interval probabil {low} … {high} p.p.). Rezultat provizoriu, certitudine {…}. Date la {d}. |
+| Single finding, "≈" | (same) | Diferența față de media celorlalte institute este mică ({≈ x} p.p.) și nu se poate deosebi de zero. Date la {d}. |
+
+### 13.3 Optional prefilled captions (WhatsApp, X)
+
+| Item | Draft caption |
+|---|---|
+| Pollster card | Cât de aproape de rezultat au fost sondajele {Institut}? Analiza pe {n} alegeri, cu marjele de incertitudine: |
+| Election page | Cât de aproape de rezultat au fost sondajele finale la {Alegerea}? |
+| Heatmap | Care institute s-au abătut sistematic de la celelalte, și la ce partide? Cu intervalele de incertitudine: |
+| Comparison | Comparație între {Institut 1} și {Institut 2}: eroarea sondajelor finale, pe alegeri. |
+| Single finding | {Institut} a arătat {Partid} cu {±x} p.p. {peste / sub} media celorlalte institute ({alegerea}; interval {low} … {high} p.p., rezultat provizoriu). |
+| Single finding, "≈" | La {alegerea}, diferența dintre {Institut} și celelalte institute pentru {Partid} nu se poate deosebi de zero. |
+
+Captions never contain a verdict word ("cel mai bun", "cel mai prost",
+"greșit intenționat"), never a ranking position, and never name a party
+in the first line of a pollster-card caption (ADR-0010).
+
+## 14. What T-050 needs from the web stack
+
+1. **Static pages for every route of §4**, generated from `build/`, one
+   `index.html` per path, so that every canonical URL returns full HTML with
+   status 200 without JavaScript.
+2. **Per-page `<head>` metadata** (§8.5) written into that static HTML,
+   readable by crawlers that do not run JavaScript (Facebook, WhatsApp, X,
+   LinkedIn, Slack, Telegram).
+3. **Image generation from `build/` at build time**: `og.png` (1200×630),
+   `chart.png`, `chart-portrait.png`, `chart.svg` for every shareable page
+   (§4.3), from the same numbers as the page (ADR-0013 point 4). The
+   renderer (e.g. SVG templates rasterised at build time, or a headless
+   browser) is T-050's choice. It must embed or self-host fonts with full
+   Romanian coverage (ș ț with comma below), produce deterministic output,
+   and keep `og.png` small (target ≤ 300 KB; WhatsApp drops larger
+   previews).
+4. **CSV generation** per shareable page (§10.3) and for `/data/`.
+5. **Redirects:** no-trailing-slash → slash (301); `/house-effects/` →
+   `/house-effects/final/`.
+6. **A 404 page** with the comparison canonicalisation script (§5).
+7. **Cache headers:** HTML short-lived; assets long-lived, keyed by
+   `?v={data_version}` (§4.4).
+8. **`sitemap.xml`** with every canonical URL, and `robots.txt`.
+9. **Pre-launch mode** (ADR-0013 point 7): `noindex` on every page,
+   no share controls, no `og:image`, until T-053 and T-054 are done. The
+   prototype (T-030) is always in this mode.
+10. **Share actions** as plain links plus about 40 lines of script for the
+    device share menu and the clipboard (§11). No third-party SDK, no
+    third-party request when a page loads.
+11. **Checks in CI:** the URL builder tests (§6); every generated page has a
+    canonical tag equal to its own URL and an existing `og.png` of the
+    right size; no page links to a non-canonical comparison URL; an
+    automated scan of generated text for the banned words of §13.
+12. **Later (T-056):** `/embed/{path}` pages: the same chart, the caveat
+    band, the attribution and a link back; responsive iframe snippet.
+
+## 15. Open questions
+
+1. **Route keywords in English or Romanian?** English (`/pollsters/`) is
+   proposed because the keywords are identifiers and stay the same when the
+   copy changes. Romanian (`/institute/`, `/alegeri/`, `/constatari/`) reads
+   better for a Romanian audience. It must be decided before launch; the
+   structure of §4 stays the same either way.
+2. **Default heatmap measure** (storyboard open question 4): `/house-effects/`
+   redirects to `final` for now.
+3. **Snapshots for citation.** Journalists may want a link that keeps
+   showing the numbers they cited after a data update. Options: none (cite
+   the data date, keep a public changelog), or versioned paths
+   (`/v/{data_version}/…`). Not part of this scheme.
+4. **Share measurement** (PLAN Q6): decided with T-050; §4.4 sets the
+   constraints.
+5. **Captions:** keep the optional prefilled captions, or share the link
+   only? ADR-0013 point 3 allows them; T-054 reviews them.
+
+## 16. Changelog
+
+| Date | Change |
+|---|---|
+| 2026-11-29 | First version of the URL scheme (T-032). |

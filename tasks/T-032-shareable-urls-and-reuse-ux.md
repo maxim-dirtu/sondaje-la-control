@@ -1,11 +1,11 @@
 ---
 id: T-032
 title: Shareable URLs and share/embed/export UX concept
-status: todo
+status: in-progress
 phase: 3
 depends_on: [T-031]
-owner: null
-branch: null
+owner: "agent:opus T-032"
+branch: task/T-032-shareable-urls
 methodology: [M-2.5, M-3.2, M-5.2]
 created: 2026-11-29
 updated: 2026-11-29
@@ -59,5 +59,13 @@ finding, exporting it, and reusing it in an article, in line with
 ## Follow-ups
 
 ## Log
+- 2026-11-29: URL scheme published in `docs/ux/sharing.md` (first commit, so
+  that T-030 can adopt it). Choices: state in the path, not the query string
+  (static site, crawlers without JavaScript); English route keywords
+  (identifiers, independent of the T-051 copy; open question 1 for the
+  owner); comparison = 2–4 `pollster_id` path segments in ascending ASCII
+  order; single finding = `/findings/{pollster_id}/{entity_id}/{scope}/{measure}/`
+  with `scope` = `election_id` or `all` and `measure` = `final` (M-2.5) or
+  `campaign` (M-3.2); the campaign timeline is the `campaign` finding page.
 
 ## Outcome
