@@ -1,0 +1,54 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, party, switcher %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
+<div class="page-head">
+  <p class="eyebrow">{{ t('finding.eyebrow') }} · {{ label }}</p>
+  <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
+  <p class="question">{{ t('heatmap.question') }}</p>
+  <p class="finding finding--page">{{ finding }}</p>
+  <p class="finding-meta">{{ meta }} {{ src }} {{ verification }}</p>
+</div>
+<div class="selectors">
+  <div><p class="eyebrow">{{ t('timeline.other_entities') }}</p>{{ switcher(other_entities, t('timeline.other_entities')) }}</div>
+  <div><p class="eyebrow">{{ t('timeline.other_houses') }}</p>{{ switcher(other_houses, t('timeline.other_houses')) }}</div>
+</div>
+
+<section class="card section-sm">
+  <p class="muted text-small">{{ t('pollster.final_chart_caption', name=house) }}</p>
+  {{ chart }}
+  <div class="legend">
+    <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('pollster.legend_noci') }}</span>
+    <span class="legend__item">{{ t('pollster.legend_range') }}</span>
+  </div>
+  {% if two_houses %}<p class="callout callout--insufficient section-sm">{{ t('states.two_houses') }}</p>{% endif %}
+  {% if verification %}<p class="callout callout--reduced section-sm">{{ t('verification.reduced_long') }}</p>{% endif %}
+  <div class="card__section">
+    <dl class="stats">
+      <div class="stat"><dt>{{ t('finding.stat_he') }}</dt><dd>{{ he }}{% if unstable %} <span class="tag">{{ unstable }}</span>{% endif %}</dd></div>
+      <div class="stat"><dt>{{ t('pollster.table_he_range') }}</dt><dd>{{ range }}</dd></div>
+      <div class="stat"><dt>{{ t('finding.stat_ci') }}</dt><dd><span class="tag tag--na">{{ t('common.not_available') }}</span></dd></div>
+      {% if equal %}<div class="stat"><dt>{{ t('finding.stat_equal') }}</dt><dd title="{{ equal_long }}">{{ equal }}</dd></div>{% endif %}
+    </dl>
+  </div>
+</section>
+
+<section class="section">
+  <details class="disclosure" open>
+    <summary>{{ t('finding.how_title') }}</summary>
+    <div class="disclosure__body table-wrap">
+      <table class="table">
+        <tbody>
+          <tr><th>{{ t('finding.row_share') }}</th><td class="num">{{ share }} {{ src }} {{ verification }}</td></tr>
+          <tr><th>{{ t('finding.row_result') }}</th><td class="num">{{ result }} {{ result_src }}</td></tr>
+          <tr><th>{{ t('finding.row_error') }}</th><td class="num">{{ error }} <span class="subtle text-small">± {{ se }} (M-4.1)</span></td></tr>
+          <tr><th>{{ t('finding.row_market', n=n_ref) }}</th><td class="num">{{ market_e }}</td></tr>
+          <tr><th>{{ t('finding.row_he') }}</th><td class="num"><strong>{{ he }}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ house_route }}">{{ house }}</a> · <a href="{{ election_route }}">{{ t('pollster.link_election', election=label) }}</a>{% if campaign_route %} · <a href="{{ campaign_route }}">{{ t('pollster.link_timeline') }}</a>{% endif %} · <a href="{{ routes.methodology('M-2.5') }}">{{ t('nav.methodology') }}</a></p>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

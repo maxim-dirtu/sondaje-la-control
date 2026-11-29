@@ -1,0 +1,87 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, grade_inline %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('leaderboard.eyebrow') }}</p>
+  <h1>{{ t('leaderboard.title') }}</h1>
+  <p class="question">{{ t('leaderboard.question') }}</p>
+  <p class="finding finding--page">{{ finding }}</p>
+</div>
+
+<div class="grid-4">
+  {% for c in cards %}
+  <a class="card card--link{% if c.grade.state == 'unrated' %} card--dashed{% endif %}" href="{{ c.route }}">
+    <div class="card__head">
+      <div>
+        <p class="card__title">{{ c.name }}</p>
+        <p class="card__meta">{{ c.coverage }}</p>
+        <p class="section-sm">{{ grade_inline(c.grade) }}</p>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% for b in blocks %}
+<section class="card section" id="{{ b.election_id }}" aria-labelledby="h-{{ b.election_id }}">
+  <div class="card__head">
+    <div>
+      <h2 id="h-{{ b.election_id }}"><a href="{{ b.route }}">{{ b.label }}</a></h2>
+      <p class="card__meta">{{ b.date }} · {{ b.houses }}</p>
+    </div>
+  </div>
+  <p class="finding">{{ b.finding }}</p>
+  <p class="finding-meta">{{ b.stability }}</p>
+  {% if b.two_houses %}<p class="callout callout--insufficient">{{ t('states.two_houses') }}</p>{% endif %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th class="num">{{ t('leaderboard.col_place') }}</th>
+      <th>{{ t('leaderboard.col_house') }}</th>
+      <th>{{ t('leaderboard.col_final') }}</th>
+      <th class="num">{{ t('leaderboard.col_mae') }}</th>
+      <th class="num">{{ t('leaderboard.col_mae_common') }}</th>
+      <th class="num">{{ t('leaderboard.col_ra') }}</th>
+      <th class="num">{{ t('leaderboard.col_b') }}</th>
+      <th>{{ t('leaderboard.col_grade') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in b.rows %}
+      <tr>
+        <td class="num">{{ r.place }}</td>
+        <td><a href="{{ r.route }}">{{ r.house }}</a></td>
+        <td>{{ r.date }} {{ r.src }}<br><span class="subtle text-small">{{ r.days }} · {{ r.scope }}</span> {{ r.verification }}</td>
+        <td class="num">{{ r.mae }} <span class="subtle text-small">{{ t('leaderboard.mae_help', k=r.k) }}</span></td>
+        <td class="num"><strong>{{ r.mae_common }}</strong> <span class="subtle text-small">{{ t('leaderboard.mae_help', k=r.k_common) }}</span></td>
+        <td class="num">{{ r.ra }}</td>
+        <td class="num">{{ r.b }}</td>
+        <td>{{ grade_inline(r.grade) }}</td>
+      </tr>
+    {% endfor %}
+    {% for r in b.without %}
+      <tr class="row-insufficient">
+        <td class="num">{{ t('common.na') }}</td>
+        <td><a href="{{ r.route }}">{{ r.house }}</a></td>
+        <td colspan="5"><span class="tag">{{ t('states.no_final_poll') }}</span> <span class="subtle text-small">{{ r.reason }}</span></td>
+        <td>{{ grade_inline(r.grade) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('leaderboard.read_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('leaderboard.read_body') }}</p></div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('leaderboard.why_no_overall_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('leaderboard.why_no_overall') }}</p>
+    <p><a href="{{ routes.methodology('M-5.2') }}">{{ t('nav.methodology') }}</a></p></div>
+  </details>
+</section>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

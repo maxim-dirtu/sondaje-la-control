@@ -1,0 +1,63 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, party, switcher %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
+<div class="page-head">
+  <p class="eyebrow">{{ t('timeline.eyebrow') }} · {{ label }}</p>
+  <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
+  <p class="question">{{ t('campaigns.question') }}</p>
+  <p class="finding finding--page">{{ finding }}</p>
+  {% if meta %}<p class="finding-meta">{{ meta }}</p>{% endif %}
+</div>
+<div class="selectors">
+  <div><p class="eyebrow">{{ t('timeline.other_entities') }}</p>{{ switcher(other_entities, t('timeline.other_entities')) }}</div>
+  <div><p class="eyebrow">{{ t('timeline.other_houses') }}</p>{{ switcher(other_houses, t('timeline.other_houses')) }}</div>
+</div>
+
+<section class="card section-sm{% if few %} card--dashed{% endif %}">
+  <p class="muted text-small">{{ t('timeline.chart_caption', window=window) }}</p>
+  {{ chart }}
+  <div class="legend">
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="im-dot" cx="8" cy="8" r="5"/></svg>{{ t('timeline.legend_house') }}</span>
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="im-market" cx="8" cy="8" r="4"/></svg>{{ t('timeline.legend_reference') }}</span>
+    <span class="legend__item"><svg width="24" height="10" aria-hidden="true"><line class="market-line" x1="0" y1="5" x2="24" y2="5"/></svg>{{ t('timeline.legend_market') }}</span>
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="im-dot is-unverified" cx="8" cy="8" r="5"/></svg>{{ t('timeline.legend_unverified') }}</span>
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="mark-excluded" d="M3,3 L13,13 M3,13 L13,3"/></svg>{{ t('timeline.legend_excluded') }}</span>
+  </div>
+  {% if dots_only %}<p class="callout callout--insufficient section-sm">{{ t('timeline.dots_only') }}</p>{% endif %}
+  {% if unverified_ref %}<p class="callout callout--reduced section-sm">{{ unverified_ref }}</p>{% endif %}
+  <div class="card__section">
+    <dl class="stats">
+      <div class="stat"><dt>{{ t('timeline.stat_che') }}</dt><dd>{{ che }} <small>{{ ci }}</small>{% if few %} <span class="tag">{{ t('states.few_polls') }}</span>{% endif %}</dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_final') }}</dt><dd>{% if final_route %}<a href="{{ final_route }}">{{ final_he }}</a>{% else %}{{ final_he }}{% endif %}</dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_polls') }}</dt><dd>{{ n_polls }}</dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_convergence') }}</dt><dd><span class="tag tag--na">{{ t('timeline.not_available_m33') }}</span></dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_herding') }}</dt><dd><span class="tag tag--na">{{ t('timeline.not_available_m34') }}</span></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section">
+  <details class="disclosure" open>
+    <summary>{{ t('timeline.data_title') }}</summary>
+    <div class="disclosure__body table-wrap">
+      <table class="table">
+        <thead><tr><th>{{ t('timeline.col_end') }}</th><th class="num">{{ t('timeline.col_days') }}</th><th class="num">{{ t('timeline.col_value') }}</th><th class="num">{{ t('timeline.col_reference') }}</th><th class="num">{{ t('timeline.col_deviation') }}</th><th>{{ t('timeline.col_status') }}</th></tr></thead>
+        <tbody>
+        {% for r in table %}
+          <tr{% if r.after_vote %} class="row-after-vote"{% endif %}>
+            <td>{{ r.end }}</td>
+            <td class="num">{{ r.days }}</td>
+            <td class="num">{{ r.value }} {{ r.src }} {{ r.verification }}</td>
+            <td class="num">{{ r.reference }}</td>
+            <td class="num">{{ r.deviation }}</td>
+            <td>{% if r.after_vote %}<span class="tag tag--after-vote">{{ t('after_vote.tag') }}</span> {% endif %}<span class="subtle text-small">{{ r.status }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

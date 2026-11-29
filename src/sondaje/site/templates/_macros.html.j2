@@ -1,0 +1,68 @@
+{# Shared macros of the prototype. No user-facing text here: everything comes from t(). #}
+
+{% macro party(label, swatch) -%}
+<span class="party">{% if swatch %}<span class="party__swatch" style="background:{{ swatch }}"></span>{% endif %}{{ label }}</span>
+{%- endmacro %}
+
+{% macro grade(g, small=False) -%}
+<div class="grade{% if small %} grade--sm{% endif %} {% if g.state == 'unrated' %}is-unrated{% else %}is-low is-pending{% endif %}" title="{{ g.reason }}">
+  <span class="grade__letter" aria-hidden="true">–</span>
+  <span class="grade__text">
+    <span class="grade__label">{{ g.label }}</span>
+    <span class="certainty"><span class="certainty__meter" aria-hidden="true"><i class="on"></i><i{% if g.certainty in ('medium', 'high') %} class="on"{% endif %}></i><i{% if g.certainty == 'high' %} class="on"{% endif %}></i></span>{{ g.certainty_label }}</span>
+    {% if not small %}<span class="subtle">{{ g.reason }}</span>{% endif %}
+  </span>
+</div>
+{%- endmacro %}
+
+{% macro grade_inline(g) -%}
+<span class="tag{% if g.state == 'unrated' %} tag--unrated{% else %} tag--na{% endif %}" title="{{ g.reason }}">{{ g.short }}</span><br><span class="subtle text-small">{{ g.certainty_label }}</span>
+{%- endmacro %}
+
+{% macro caveats(t, preliminary) -%}
+<div class="grid-2 caveats">
+  <aside class="callout callout--caveat">
+    <p class="callout__title">{{ t('caveat.title') }}</p>
+    <p>{{ t('caveat.body') }}</p>
+  </aside>
+  <aside class="callout callout--preliminary">
+    <p class="callout__title">{{ t('preliminary.title') }}</p>
+    <p>{{ preliminary }}</p>
+  </aside>
+</div>
+{%- endmacro %}
+
+{% macro poll_table(t, rows, show_house=True, show_election=True) -%}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr>
+    <th>{{ t('popover.title_poll') }}</th>
+    {% if show_house %}<th>{{ t('election.col_house') }}</th>{% endif %}
+    {% if show_election %}<th>{{ t('nav.elections') }}</th>{% endif %}
+    <th>{{ t('timeline.col_end') }}</th>
+    <th class="num">{{ t('timeline.col_days') }}</th>
+    <th>{{ t('timeline.col_status') }}</th>
+    <th>{{ t('verification.label') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr id="poll-{{ r.poll_id }}"{% if r.after_vote %} class="row-after-vote"{% endif %}>
+      <td><span class="mono text-small">{{ r.poll_id }}</span> {{ r.src }}{% if r.scenario %}<br><span class="subtle text-small">{{ r.scenario }}</span>{% endif %}</td>
+      {% if show_house %}<td><a href="{{ r.house_route }}">{{ r.house }}</a></td>{% endif %}
+      {% if show_election %}<td>{{ r.election }}</td>{% endif %}
+      <td>{{ r.fieldwork }}<br><span class="subtle text-small">{{ r.published }}</span></td>
+      <td class="num">{{ r.days }}</td>
+      <td>{% if r.after_vote %}<span class="tag tag--after-vote">{{ t('after_vote.tag') }}</span> {% endif %}{% if r.final %}<strong>{{ r.status }}</strong>{% else %}{{ r.status }}{% endif %}</td>
+      <td>{{ r.verification }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{%- endmacro %}
+
+{% macro switcher(items, label) -%}
+<nav class="switcher" aria-label="{{ label }}">
+  {% for name, href, current in items %}<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>
+{%- endmacro %}

@@ -1,0 +1,16 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('elections.eyebrow') }}</p>
+  <h1>{{ t('elections.title') }}</h1>
+  <p class="question">{{ t('elections.question') }}</p>
+</div>
+<div class="grid-3">
+  {% for e in items %}
+  <a class="card card--link" href="{{ e.route }}">
+    <p class="card__title">{{ e.label }}</p>
+    <p class="card__meta">{{ e.date }} · {{ t('leaderboard.houses_compared', n=e.houses) }}</p>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

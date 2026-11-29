@@ -1,0 +1,159 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, grade, party, poll_table %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.POLLSTERS }}">{{ t('nav.pollsters') }}</a> / {{ name }}</p>
+<div class="page-head">
+  <p class="eyebrow">{{ t('pollster.eyebrow') }}</p>
+  <h1>{{ name }}</h1>
+  <p class="question">{{ t('pollster.question') }}</p>
+</div>
+
+<article class="card{% if grade_info.state == 'unrated' %} card--dashed{% endif %}" aria-labelledby="lead">
+  <div class="card__head">
+    <div>
+      <p class="finding" id="lead">{{ lead }}</p>
+      <p class="finding-meta">{{ lead_meta }}</p>
+    </div>
+    {{ grade(grade_info) }}
+  </div>
+
+  {% if grade_info.state == 'unrated' %}
+  <aside class="callout callout--insufficient section-sm">
+    <p class="callout__title">{{ t('states.no_grade') }}</p>
+    <p>{{ grade_info.reason }}</p>
+  </aside>
+  {% endif %}
+
+  <div class="card__section">
+    <dl class="stats">
+      <div class="stat"><dt>{{ t('pollster.stat_polls') }}</dt><dd>{{ stats.polls }}</dd></div>
+      <div class="stat"><dt>{{ t('pollster.stat_elections') }}</dt><dd>{{ stats.elections }} <small>{{ t('pollster.of', total=stats.total) }}</small></dd></div>
+      <div class="stat"><dt>{{ t('pollster.stat_verified') }}</dt><dd>{{ stats.verified }} <small>{{ t('pollster.of', total=stats.canonical) }}</small></dd></div>
+      <div class="stat"><dt>{{ t('pollster.stat_transparency') }}</dt><dd><span class="tag tag--na">{{ t('common.not_available') }}</span></dd></div>
+      <div class="stat"><dt>{{ t('pollster.stat_patterns') }}</dt><dd><span class="tag tag--na">{{ t('common.not_available') }}</span></dd></div>
+    </dl>
+  </div>
+
+  <div class="card__section">
+    <h2 class="card__title">{{ t('pollster.which_elections') }}</h2>
+    <ul class="which">
+      {% for w in which %}
+      <li><a href="{{ w.route }}">{{ w.election }}</a>: {% if w.final %}{{ w.status }}{% else %}<span class="tag">{{ w.status }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if campaign_note %}<p class="callout section-sm">{{ campaign_note }}</p>{% endif %}
+  </div>
+</article>
+
+<h2 class="section-title section">{{ t('pollster.per_election') }}</h2>
+{% for s in sections %}
+<section class="card section" id="{{ s.election_id }}" aria-labelledby="h-{{ s.election_id }}">
+  <h3 id="h-{{ s.election_id }}"><a href="{{ s.route }}">{{ s.label }}</a></h3>
+  <div class="grid-2 section-sm">
+    <div>
+      <h4 class="chart-title">{{ t('pollster.final_chart_title') }}</h4>
+      {% if s.final %}
+        <p class="muted text-small">{{ t('pollster.final_chart_caption', name=name) }}</p>
+        <p class="text-small">{{ t('leaderboard.col_final') }}: {{ s.final.days }} {{ s.final.src }} {{ s.final.verification }}</p>
+        {{ s.final.chart }}
+        <div class="legend">
+          <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('pollster.legend_noci') }}</span>
+          <span class="legend__item">{{ t('pollster.legend_range') }}</span>
+        </div>
+        {% if s.final.two_houses %}<p class="callout callout--insufficient section-sm">{{ t('states.two_houses') }}</p>{% endif %}
+        {% if s.final.unverified_note %}<p class="callout callout--reduced section-sm">{{ s.final.unverified_note }}</p>{% endif %}
+      {% else %}
+        <div class="callout callout--insufficient"><p>{{ t('pollster.no_final_here') }} <span class="subtle">{{ s.no_final }}</span></p></div>
+      {% endif %}
+    </div>
+    <div>
+      <h4 class="chart-title">{{ t('pollster.campaign_chart_title') }}</h4>
+      {% if s.campaign %}
+        <p class="muted text-small">{{ t('pollster.campaign_chart_caption', days=campaign_days) }}</p>
+        {{ s.campaign.chart }}
+        <div class="legend">
+          <span class="legend__item"><span class="legend__swatch" style="background:var(--color-over)"></span>{{ t('pollster.legend_clear') }}</span>
+          <span class="legend__item"><span class="legend__swatch" style="background:var(--color-surface);border:1.5px solid var(--color-under)"></span>{{ t('pollster.legend_ns') }}</span>
+          <span class="legend__item">{{ t('pollster.legend_ci') }}</span>
+        </div>
+      {% else %}
+        <div class="callout callout--insufficient"><p>{{ t('pollster.no_campaign_here') }}</p></div>
+      {% endif %}
+    </div>
+  </div>
+  {% if s.table %}
+  <details class="disclosure section-sm">
+    <summary>{{ t('election.data_title') }} · {{ s.label }}</summary>
+    <div class="disclosure__body table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th>{{ t('pollster.table_entity') }}</th>
+        <th class="num">{{ t('pollster.table_he') }}</th>
+        <th class="num">{{ t('pollster.table_he_range') }}</th>
+        <th class="num">{{ t('pollster.table_se') }}</th>
+        <th class="num">{{ t('pollster.table_che') }}</th>
+        <th class="num">{{ t('pollster.table_polls') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for r in s.table %}
+        <tr>
+          <td>{% if r.campaign %}<a href="{{ r.campaign.timeline }}">{{ party(r.entity, r.swatch) }}</a>{% else %}{{ party(r.entity, r.swatch) }}{% endif %}</td>
+          {% if r.final %}
+          <td class="num {{ r.final.he_class }}"><a href="{{ r.final.finding }}">{{ r.final.he }}</a>{% if r.final.equal %}<br><span class="subtle text-small" title="{{ r.final.equal_long }}">{{ r.final.equal }}</span>{% endif %}{% if r.final.unstable %}<br><span class="tag">{{ r.final.unstable }}</span>{% endif %}</td>
+          <td class="num subtle">{{ r.final.range }}</td>
+          <td class="num subtle">{{ r.final.se }}</td>
+          {% else %}
+          <td class="num subtle" colspan="3">{{ t('states.no_final_poll') }}</td>
+          {% endif %}
+          {% if r.campaign %}
+          <td class="num {{ r.campaign.che_class }}">{% if not r.campaign.clear and r.campaign.status != 'no_reference' %}≈ {% endif %}{{ r.campaign.che }}<br><span class="subtle text-small">{{ r.campaign.ci }}</span>{% if r.campaign.unstable %}<br><span class="tag">{{ r.campaign.unstable }}</span>{% endif %}</td>
+          <td class="num">{{ r.campaign.polls }}{% if r.campaign.few %}<br><span class="tag">{{ t('states.few_polls') }}</span>{% endif %}</td>
+          {% else %}
+          <td class="num subtle" colspan="2">{{ t('common.na') }}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endif %}
+  <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ s.route }}">{{ t('pollster.link_election', election=s.label) }}</a> · <a href="{{ s.heatmap }}">{{ t('pollster.link_heatmap') }}</a> · <a href="{{ s.campaigns }}">{{ t('pollster.link_timeline') }}</a></p>
+</section>
+{% endfor %}
+
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('pollster.read_title') }}</summary>
+    <div class="disclosure__body">
+      <p>{{ t('pollster.read_body_1') }}</p>
+      <p>{{ t('pollster.read_body_2') }}</p>
+      <p>{{ t('pollster.read_body_3') }}</p>
+    </div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('pollster.tests_title') }}</summary>
+    <div class="disclosure__body">
+      <p>{{ t('pollster.tests_body') }}</p>
+      {% set tested = tests | selectattr('tested') | list %}
+      {% if tested %}
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>{{ t('pollster.tests_entity') }}</th><th class="num">{{ t('common.elections_many') }}</th><th class="num">{{ t('pollster.tests_mean') }}</th><th class="num">{{ t('pollster.tests_t') }}</th><th class="num">{{ t('pollster.tests_sign') }}</th></tr></thead>
+        <tbody>
+        {% for r in tested %}
+          <tr><td>{{ r.entity }} <span class="subtle text-small">({{ r.via }})</span>{% if r.two_house %}<br><span class="tag">{{ r.two_house }}</span>{% endif %}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.mean }}</td><td class="num">{{ r.t }}</td><td class="num">{{ r.sign }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <p class="callout callout--insufficient">{{ t('pollster.tests_none') }}</p>
+      {% endif %}
+    </div>
+  </details>
+  <details class="disclosure" id="sondaje">
+    <summary>{{ t('pollster.data_title') }}</summary>
+    <div class="disclosure__body">{{ poll_table(t, poll_rows, show_house=False) }}</div>
+  </details>
+</section>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}
