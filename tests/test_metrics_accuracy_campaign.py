@@ -455,6 +455,18 @@ def test_an_entity_a_poll_does_not_name() -> None:
     assert unit(never.summary, entity="gama")["reason"] == ENTITY_NOT_NAMED
 
 
+def test_a_poll_without_result_rows_is_still_listed() -> None:
+    prepared = bundle([poll("h1", 5)])
+    polls = prepared.polls.assign(eligible=False, exclusion_reason="no_results", final_poll=False)
+    empty = Prepared(prepared.rows.iloc[0:0], polls, prepared.adjustments, prepared.config)
+    result = analyze(empty)
+    assert len(result.polls) == 1
+    row = result.polls.iloc[0]
+    assert row["status"] == STATUS_INSUFFICIENT and row["reason"] == "no_results"
+    assert row["entity_id"] == "" and pd.isna(row["e"])
+    assert result.verdicts.empty and result.common.empty
+
+
 def test_others_gets_no_verdict_and_two_candidates_are_mirrors() -> None:
     specs = [poll("h1", d, {"alfa": 4.0}, names=("alfa", "beta")) for d in (60, 30, 5)]
     result = analyze(bundle(specs))

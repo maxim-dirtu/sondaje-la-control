@@ -503,6 +503,8 @@ def poll_deviations(
         universe += [j for j in named if j not in universe and j != OTHERS]
         if OTHERS in named:
             universe.append(OTHERS)
+        if not universe:
+            universe = [""]  # no entity to compare: one row keeps the poll listed
         regime = regimes.get(poll_id, FINAL_BALLOT)
         days = poll.days_before
         reasons = []

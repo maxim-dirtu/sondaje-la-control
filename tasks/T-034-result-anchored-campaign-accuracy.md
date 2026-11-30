@@ -1,7 +1,7 @@
 ---
 id: T-034
 title: Result-anchored campaign accuracy
-status: in-progress   # todo | in-progress | review | done | blocked | dropped
+status: review        # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-020, T-021]
 owner: "agent:opus T-034"
@@ -107,7 +107,9 @@ M-3.5). A row that is not `ok` has its estimate columns empty, never 0.
 Every poll recorded for an election (all of `data/polls`, any status) × every
 entity compared in that election (the named entities that at least one
 **eligible** poll of the election compares, plus any other entity the poll
-itself names, plus the poll's own `_others` row). Sorted by
+itself names, plus the poll's own `_others` row; a poll with no entity at all,
+for example without a result for its target scope, keeps one row with an
+empty `entity_id`). Sorted by
 `election_id`, `pollster_id`, `fieldwork_end`, `poll_id`, `entity_id`.
 
 | column | type | meaning |
@@ -238,28 +240,28 @@ Never invent or impute. A unit below the minimum, a poll without
 the estimate columns stay empty, never zero. "Not evaluated" is not "close".
 
 ## Acceptance criteria
-- [ ] The first commit publishes the output schema (file names, columns,
+- [x] The first commit publishes the output schema (file names, columns,
       status values) for T-035.
-- [ ] `uv run sondaje <subcommand>` writes the tables of *Scope* to the new
+- [x] `uv run sondaje <subcommand>` writes the tables of *Scope* to the new
       `build/` folder from the real data, with every campaign poll present and
       explicit `insufficient_data` rows.
-- [ ] No invented values: each number traces to a prepared poll and the
+- [x] No invented values: each number traces to a prepared poll and the
       official result; the deviation uses the comparison basis of M-1.4.
-- [ ] Tests: the deviation of a synthetic poll by hand; the weighted mean and
+- [x] Tests: the deviation of a synthetic poll by hand; the weighted mean and
       its uncertainty by hand; a consistent house gets `constant_above` or
       `constant_below`; a house on both sides, or whose final poll flips the
       side, is not `constant_*`; a house inside the "close" band is `close`;
       too few polls gives `insufficient_data`; the common miss when all houses
       overstate a party; a post-vote poll (M-1.7) never enters; the thresholds
       are read from the configuration object, not hard-coded.
-- [ ] Spot-checkable by hand: one house, one election and one party can be
+- [x] Spot-checkable by hand: one house, one election and one party can be
       recomputed from the per-poll table with a calculator, and the Log shows
       one worked example.
-- [ ] Neutral wording in every column, status and message (ADR-0003): no word
+- [x] Neutral wording in every column, status and message (ADR-0003): no word
       that implies intent.
-- [ ] METHODOLOGY has the new section citing ADR-0016, with the parameters in
+- [x] METHODOLOGY has the new section citing ADR-0016, with the parameters in
       the tunable table; docstrings cite it.
-- [ ] The decisions above are in the Log; `uv run pytest`,
+- [x] The decisions above are in the Log; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
@@ -444,8 +446,35 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
       (`campaign-accuracy`, one line in `cli.py`), config dataclass
       `CampaignAccuracyConfig` in the module.
 - [x] Tests `tests/test_metrics_accuracy_campaign.py` (synthetic + real data).
-- [ ] Full checks; worked example in the Log; final METHODOLOGY text; Outcome;
+- [x] Full checks; worked example in the Log; final METHODOLOGY text; Outcome;
       status review; rebase on main.
+- Nothing left for this task; remaining ideas are under *Follow-ups*.
 
 ## Outcome
-Filled in when the task moves to `review`.
+**Done (status `review`).** The result-anchored campaign view of ADR-0016:
+`uv run sondaje campaign-accuracy` writes `poll_deviations.csv`,
+`house_summary.csv`, `common_miss.csv`, `verdicts.csv` and `settings.csv` to
+`build/campaign_accuracy/` (schema above; method METHODOLOGY M-3.5).
+
+- **Code:** `src/sondaje/metrics/accuracy_campaign.py` (config
+  `CampaignAccuracyConfig`, formulas `recency_weight`, `close_band`,
+  `weighted_mean`, `verdict`, `common_verdict`, tables `poll_deviations`,
+  `house_summaries`, `common_miss`, `verdicts`, `analyze`, CLI); one
+  registration line in `src/sondaje/cli.py`. Reuses `prepare` (M-1),
+  `signed_error` (M-2.1), `sampling_se` (M-4.1) and `ballot_regimes` (M-3.1).
+- **Docs:** METHODOLOGY M-3.5 (new section, citing ADR-0016) and six rows of
+  the tunable-parameters table; decisions D-1 … D-9 in the Log.
+- **Tests:** `tests/test_metrics_accuracy_campaign.py`, 30 tests: every
+  formula by hand, each verdict category, the common miss, post-vote / undated
+  / no-`n` / different-ballot / unnamed-entity polls, thresholds from the
+  config, neutral wording, the CLI, and real-data invariants (every poll
+  present, `e` equal to the M-2.1 errors on the M-1.4 basis, empty estimates
+  for `insufficient_data`, one unit recomputed from the per-poll table).
+- **Key commits:** `faea240` (schema), `4df1309` (decisions), `3537e94`
+  (module + CLI), `4a1edb3` (tests), `50443d9` (METHODOLOGY, real-data run).
+- **Known limitations:** few polls per house, so 55 of 72 verdict rows are
+  `insufficient_data` and round 2 has no house verdict; the common miss rests
+  on 3–4 houses and on final polls only; most polls publish only the total
+  sample size, so `n` is overstated and intervals are too narrow (notice
+  `n_method_sample_size`); the thresholds are reasoned defaults, not
+  validated (sensitivity is a follow-up).
