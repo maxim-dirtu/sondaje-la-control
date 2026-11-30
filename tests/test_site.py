@@ -6,6 +6,7 @@ the task, and the neutral wording. Unit tests use small hand-built tables; the i
 tests run the pipeline and the site on the real data once per session.
 """
 
+import dataclasses
 import datetime as dt
 import re
 from pathlib import Path
@@ -16,7 +17,7 @@ import pytest
 from sondaje.cli import main
 from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
-from sondaje.site.build import build_site
+from sondaje.site.build import build_site, environment
 from sondaje.site.data import load_site_data, run_pipeline
 from sondaje.site.fmt import Locale
 from sondaje.site.pages import EQUAL_WEIGHT_SHOW_PP, SiteBuilder
@@ -29,34 +30,62 @@ BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ")
 # --- routes ---------------------------------------------------------------------------------
 
 
-def test_routes_follow_the_t032_scheme() -> None:
-    """docs/ux/sharing.md §6 (T-032): registry IDs and the closed vocabularies only."""
-    assert routes.pollster("curs") == "/pollsters/curs/"
-    assert routes.election("pres-2025-r2") == "/elections/pres-2025-r2/"
-    assert routes.heatmap() == "/house-effects/final/"
-    assert routes.heatmap("campaign") == "/house-effects/campaign/"
-    assert routes.heatmap("final", "parl-2024-cd") == "/house-effects/final/parl-2024-cd/"
+def test_routes_follow_the_t032_scheme_with_romanian_keywords() -> None:
+    """docs/ux/sharing.md §6 with the ADR-0015 keywords: registry IDs and closed vocabularies."""
+    assert routes.pollster("curs") == "/institute/curs/"
+    assert routes.election("pres-2025-r2") == "/alegeri/pres-2025-r2/"
+    assert routes.heatmap() == "/efecte-de-casa/campanie/"
+    assert routes.heatmap("final") == "/efecte-de-casa/finale/"
+    assert routes.heatmap("final", "parl-2024-cd") == "/efecte-de-casa/finale/parl-2024-cd/"
+    assert routes.heatmap("campaign", "parl-2024-cd") == "/efecte-de-casa/campanie/parl-2024-cd/"
     assert routes.finding("sociopol", "victor-ponta", "pres-2025-r1", "campaign") == (
-        "/findings/sociopol/victor-ponta/pres-2025-r1/campaign/"
+        "/constatari/sociopol/victor-ponta/pres-2025-r1/campanie/"
     )
     assert routes.finding("curs", "_others", "parl-2024-cd", "final") == (
-        "/findings/curs/_others/parl-2024-cd/final/"
+        "/constatari/curs/_others/parl-2024-cd/finale/"
     )
-    assert routes.methodology("M-2.5") == "/methodology/#m-2-5"
-    assert routes.source_document("curs-doc-001") == "/sources/#doc-curs-doc-001"
-    assert str(routes.output_path("/pollsters/curs/")) == "pollsters/curs/index.html"
+    assert routes.finding("curs", "psd", routes.SCOPE_ALL, "final") == (
+        "/constatari/curs/psd/toate/finale/"
+    )
+    assert routes.methodology("M-2.5") == "/metodologie/#m-2-5"
+    assert routes.source_document("curs-doc-001") == "/surse/#doc-curs-doc-001"
+    assert routes.POLLSTERS == "/institute/"
+    assert routes.ELECTIONS == "/alegeri/"
+    assert routes.HOUSE_EFFECTS == "/efecte-de-casa/"
+    assert str(routes.output_path("/institute/curs/")) == "institute/curs/index.html"
     assert str(routes.output_path("/")) == "index.html"
 
 
 def test_routes_reject_unknown_measures_and_non_slugs() -> None:
     with pytest.raises(ValueError, match="measure"):
         routes.heatmap("everything")
+    with pytest.raises(ValueError, match="measure"):
+        routes.heatmap("campanie")
     with pytest.raises(ValueError, match="pollster_id"):
         routes.pollster("CURS")
     with pytest.raises(ValueError, match="scope"):
         routes.finding("curs", "psd", "All", "final")
     with pytest.raises(ValueError, match="start and end"):
-        routes.output_path("pollsters/curs")
+        routes.output_path("institute/curs")
+
+
+def test_route_keywords_are_ascii_romanian() -> None:
+    """ADR-0015: lowercase ASCII words separated by hyphens, none of the T-032 English words."""
+    keywords = [
+        routes.POLLSTERS,
+        routes.ELECTIONS,
+        routes.HOUSE_EFFECTS,
+        routes.COMPARE,
+        routes.FINDINGS,
+        routes.METHODOLOGY,
+        routes.SOURCES,
+        routes.JOURNALISTS,
+        *(f"/{k}/" for k in routes.MEASURE_KEYWORDS.values()),
+        f"/{routes.SCOPE_ALL_KEYWORD}/",
+    ]
+    for keyword in keywords:
+        assert re.fullmatch(r"/[a-z]+(-[a-z]+)*/", keyword), keyword
+        assert keyword.strip("/") not in routes.ENGLISH_KEYWORDS, keyword
 
 
 # --- formatting -----------------------------------------------------------------------------
@@ -283,9 +312,15 @@ def _page(site_dir: Path, route: str) -> str:
 
 def test_every_route_is_written(built: tuple[Path, Path], site_data) -> None:
     _, site_dir = built
-    for route in (routes.HOME, routes.POLLSTERS, routes.METHODOLOGY, routes.SOURCES):
+    for route in (
+        routes.HOME,
+        routes.POLLSTERS,
+        routes.ELECTIONS,
+        routes.METHODOLOGY,
+        routes.SOURCES,
+    ):
         assert _page(site_dir, route)
-    assert "/house-effects/final/" in _page(site_dir, routes.HOUSE_EFFECTS)
+    assert routes.heatmap("campaign") in _page(site_dir, routes.HOUSE_EFFECTS)
     for pid in site_data.pollster_ids:
         assert _page(site_dir, routes.pollster(pid))
     for eid in site_data.election_ids:
@@ -416,6 +451,203 @@ def test_equal_weight_value_shown_only_beyond_the_threshold(built, site_data) ->
         assert bool(note) == beyond
         shown += beyond
     assert shown > 0
+
+
+# --- T-033: Romanian routes, conclusions, visual summaries ----------------------------------
+
+
+def _pages(site_dir: Path) -> list[tuple[Path, str]]:
+    return [(p, p.read_text(encoding="utf-8")) for p in sorted(site_dir.rglob("index.html"))]
+
+
+def _is_redirect(text: str) -> bool:
+    return 'http-equiv="refresh"' in text
+
+
+def _render(page) -> str:
+    return environment().get_template(page.template).render(**page.context)
+
+
+def test_heatmap_default_is_the_campaign_view(built) -> None:
+    """Owner decision 2026-11-29 (ADR-0015 point 4): the heatmap opens on the campaign view."""
+    _, site_dir = built
+    redirect = _page(site_dir, routes.HOUSE_EFFECTS)
+    assert _is_redirect(redirect)
+    assert 'url=/efecte-de-casa/campanie/"' in redirect
+    assert routes.DEFAULT_MEASURE == "campaign"
+    home = _page(site_dir, routes.HOME)
+    assert 'href="/efecte-de-casa/campanie/"' in home
+
+
+def test_no_english_keyword_in_any_generated_link(built) -> None:
+    _, site_dir = built
+    pattern = re.compile(r'(?:href=|url=)"?(/[^"#?\s]*)')
+    for path, text in _pages(site_dir):
+        relative = path.relative_to(site_dir).parts[:-1]
+        assert not set(relative) & set(routes.ENGLISH_KEYWORDS), path
+        for link in pattern.findall(text):
+            segments = [s for s in link.split("/") if s]
+            if segments[:1] == ["assets"]:
+                continue
+            assert not set(segments) & set(routes.ENGLISH_KEYWORDS), (path, link)
+
+
+def test_every_screen_has_a_one_line_conclusion(built) -> None:
+    _, site_dir = built
+    conclusion = re.compile(r'<p class="finding finding--page takeaway">([^<]+)</p>')
+    for path, text in _pages(site_dir):
+        if _is_redirect(text):
+            continue
+        found = conclusion.findall(text)
+        assert found and found[0].strip(), path
+
+
+def test_conclusions_on_result_screens_state_their_uncertainty(built, site_data) -> None:
+    _, site_dir = built
+    screens = [routes.HOME, routes.POLLSTERS, routes.ELECTIONS, routes.heatmap("campaign")]
+    screens += [routes.pollster(p) for p in site_data.pollster_ids]
+    screens += [routes.election(e) for e in site_data.election_ids]
+    screens += [routes.heatmap(m, e) for m in routes.MEASURES for e in site_data.election_ids]
+    for route in screens:
+        rest = _page(site_dir, route).split('class="page-head', 1)[1]
+        meta = rest.split("takeaway__meta", 1)[1].split("</p>", 1)[0]
+        assert "tag--certainty" in meta, route
+
+
+def test_low_certainty_states_read_as_such(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    card = _page(site_dir, routes.pollster("verifield"))
+    meta = card.split('class="headline"', 1)[1].split("takeaway__meta", 1)[1].split("</p>")[0]
+    assert ro("takeaway.low") in meta and ro("takeaway.nograde") in meta
+    few = site_data.campaign_effects[site_data.campaign_effects["status"] == "few_polls"].iloc[0]
+    timeline = _page(
+        site_dir,
+        routes.finding(few["pollster_id"], few["entity_id"], few["election_id"], "campaign"),
+    )
+    assert 'tag--few">' in timeline
+    assert ro("takeaway.low") in _page(site_dir, routes.HOME)
+
+
+def test_home_shows_three_to_five_key_findings_from_build(built, site_data) -> None:
+    _, site_dir = built
+    html = _page(site_dir, routes.HOME)
+    ro = Locale.load()
+    cards = html.split('<article class="card kf')[1:]
+    assert 3 <= len(cards) <= 5
+    for card in cards:
+        body = card.split("</article>", 1)[0]
+        assert "kf__number" in body and "tag--certainty" in body
+        assert re.search(r'class="kf__link"><a href="/', body), body[:200]
+    per_election = site_data.rankings[site_data.rankings["election_id"] != "all"]
+    assert ro.number(per_election["mae_common"].min(), 2) in html
+    assert ro.number(per_election["mae_common"].max(), 2) in html
+    he = site_data.house_effects[site_data.house_effects["entity_id"] != "_others"]
+    assert ro.signed(he.loc[he["he"].abs().idxmax(), "he"], 2) in html
+    tested = site_data.tests[site_data.tests["status"] == "tested"]
+    assert ro.number(tested[["t_q", "sign_q"]].min(axis=1).min(), 2) in html
+
+
+def test_every_pollster_card_opens_with_a_headline_number(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    for pid in site_data.pollster_ids:
+        html = _page(site_dir, routes.pollster(pid))
+        head = html.split('class="headline"', 1)[1].split("</article>", 1)[0]
+        assert 'class="kf__number"' in head
+        ra = site_data.relative_accuracy[site_data.relative_accuracy["pollster_id"] == pid]
+        closer, n = int((ra["ra"] < 0).sum()), int(ra["ra"].notna().sum())
+        if n:
+            assert ro("pollster.headline_number", closer=closer, n=n) in head, pid
+        # ADR-0010: no party or candidate in the first line.
+        first_line = head.split("takeaway", 1)[1].split("</p>", 1)[0]
+        for entity in site_data.registry.entities["short_name"]:
+            if entity:
+                assert f" {entity} " not in first_line, (pid, entity)
+
+
+def test_every_election_page_has_an_accuracy_chart(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    for eid in site_data.election_ids:
+        html = _page(site_dir, routes.election(eid))
+        chart = html.split('class="chart chart--magnitude"', 1)[1].split("</svg>", 1)[0]
+        for _, row in site_data.baseline_rankings(eid).iterrows():
+            assert ro.number(row["mae_common"], 2) in chart, (eid, row["pollster_id"])
+
+
+def test_figures_follow_a_changed_pipeline_value(built, site_data) -> None:
+    """No hard-coded figures: change a build/ value and the pages change with it."""
+    ro = Locale.load()
+    rankings = site_data.rankings.copy()
+    per_election = rankings[rankings["election_id"] != "all"]
+    target = per_election["mae_common"].idxmax()
+    election_id = rankings.loc[target, "election_id"]
+    rankings.loc[target, "mae_common"] = 12.34
+    effects = site_data.campaign_effects.copy()
+    clear = effects[(effects["ci90_high"] < 0) & (effects["status"] == "ok")]
+    cell = clear["che"].idxmin()
+    effects.loc[cell, "che"] = -11.47
+    cell_election = effects.loc[cell, "election_id"]
+    changed = dataclasses.replace(site_data, rankings=rankings, campaign_effects=effects)
+    before = SiteBuilder(site_data, ro)
+    after = SiteBuilder(changed, ro)
+    for page, value in (
+        (lambda b: b.home(), "12,34"),
+        (lambda b: b.election(election_id), "12,34"),
+        (lambda b: b.heatmap(cell_election, "campaign"), "\u221211,5"),
+        (lambda b: b.home(), "\u221211,5"),
+    ):
+        assert value not in _render(page(before))
+        assert value in _render(page(after))
+
+
+def test_no_ranking_across_elections_on_summary_screens(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    across = site_data.rankings[
+        (site_data.rankings["election_id"] == "all") & (site_data.rankings["n_elections"] > 1)
+    ]
+    for route in (routes.HOME, routes.POLLSTERS, routes.ELECTIONS):
+        html = _page(site_dir, route)
+        for _, row in across.iterrows():
+            assert ro.number(row["mae_common"], 2) not in html, (route, row["pollster_id"])
+            assert ro.signed(row["ra"], 2) not in html, (route, row["pollster_id"])
+
+
+def test_heatmap_has_three_colour_steps_per_side() -> None:
+    assert SiteBuilder.heat_class(0.4) == "h-o2"
+    assert SiteBuilder.heat_class(1.99) == "h-o2"
+    assert SiteBuilder.heat_class(-2.0) == "h-u3"
+    assert SiteBuilder.heat_class(4.9) == "h-o3"
+    assert SiteBuilder.heat_class(5.0) == "h-o5"
+    assert SiteBuilder.heat_class(-12.0) == "h-u5"
+
+
+def test_heatmap_colours_only_clear_campaign_cells(built, site_data) -> None:
+    _, site_dir = built
+    for eid in site_data.election_ids:
+        html = _page(site_dir, routes.heatmap("campaign", eid))
+        coloured = re.findall(r'class="heat (h-[ou]\d)[^"]*"', html)
+        cells = SiteBuilder(site_data, Locale.load()).campaign_cells(eid)
+        others = site_data.campaign_effects[
+            (site_data.campaign_effects["election_id"] == eid)
+            & (site_data.campaign_effects["entity_id"] == "_others")
+        ]
+        others_clear = sum(
+            SiteBuilder.ci_clear(lo, hi)
+            for lo, hi in zip(others["ci90_low"], others["ci90_high"], strict=True)
+        )
+        assert len(coloured) == int(cells["clear"].sum()) + others_clear, eid
+        assert {c[-1] for c in coloured} <= {"2", "3", "5"}
+        assert "heat-legend__steps" in html
+
+
+def test_source_button_has_a_44px_tap_target() -> None:
+    css = (SITE_SRC / "static" / "site.css").read_text(encoding="utf-8")
+    rule = css.split(".src-btn::after", 1)[1].split("}", 1)[0]
+    assert "width: 44px" in rule and "height: 44px" in rule
+    assert "position: absolute" in rule
 
 
 def test_cli_builds_the_site(tmp_path: Path, built, capsys: pytest.CaptureFixture) -> None:

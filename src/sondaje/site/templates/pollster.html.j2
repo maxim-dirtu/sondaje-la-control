@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, grade, party, poll_table %}
+{% from "_macros.html.j2" import caveats, grade, party, poll_table, takeaway %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.POLLSTERS }}">{{ t('nav.pollsters') }}</a> / {{ name }}</p>
 <div class="page-head">
@@ -10,12 +10,21 @@
 
 <article class="card{% if grade_info.state == 'unrated' %} card--dashed{% endif %}" aria-labelledby="lead">
   <div class="card__head">
-    <div>
-      <p class="finding" id="lead">{{ lead }}</p>
-      <p class="finding-meta">{{ lead_meta }}</p>
+    <div class="headline">
+      <p class="kf__number">{{ headline.number }}</p>
+      <p class="kf__unit">{{ headline.number_label }}</p>
+      <div id="lead">{{ takeaway(t, headline.text, headline.meta, headline.tags) }}</div>
     </div>
     {{ grade(grade_info) }}
   </div>
+  {% if headline.chart %}
+  <div class="section-sm chart-narrow">
+    <p class="chart-title">{{ t('pollster.ra_chart_title') }}</p>
+    <p class="muted text-small">{{ t('pollster.ra_chart_caption') }}</p>
+    {{ headline.chart }}
+  </div>
+  {% endif %}
+  <p class="finding-meta section-sm">{{ lead_meta }}</p>
 
   {% if grade_info.state == 'unrated' %}
   <aside class="callout callout--insufficient section-sm">
