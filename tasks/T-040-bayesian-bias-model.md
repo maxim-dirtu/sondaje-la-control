@@ -1,7 +1,7 @@
 ---
 id: T-040
 title: Hierarchical Bayesian bias model
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: blocked       # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-022]
 owner: null
@@ -107,6 +107,13 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-4.4.
+- 2026-11-30 (coordinator): **status `blocked` (paused by the owner)** until
+  [ADR-0016](../docs/decisions/0016-official-result-as-primary-reference.md)
+  and T-034 land. The owner rejected the peer-only framing: the official result
+  is the primary reference. Re-check, before resuming, whether the bias term
+  `b_{h,j}` of M-4.4 is anchored on the result (the errors `e_{i,j}` are
+  signed errors against the result, with `γ_{E,j}` as the miss shared by all
+  houses), and whether the task needs changes after T-034.
 
 ## Outcome
 Filled in when the task moves to `review`.

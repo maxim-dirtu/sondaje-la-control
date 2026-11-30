@@ -48,7 +48,8 @@ Routes follow the T-032 URL scheme ([sharing.md](sharing.md) Part A, §4 and
 (`routes.py`). The measure and scope identifiers stay English in code and in
 `build/` (`final`, `campaign`, `all`); `routes.py` maps them to `finale`,
 `campanie` and `toate`. Comparison (`/comparatie/`), data downloads
-(`/data/`), the journalist page (`/pentru-jurnalisti/`) and embeds are not
+(`/date/`), the journalist page (`/pentru-jurnalisti/`) and embeds
+(`/incorporare/`) are not
 generated yet.
 
 Every screen opens with **a one-line conclusion** (serif) templated from

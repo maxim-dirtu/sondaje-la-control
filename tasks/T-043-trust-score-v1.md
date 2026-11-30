@@ -43,6 +43,13 @@ visible and nothing imputed.
 - The T-025 owner decision "no ranking across elections until T-043" ends with
   this task for the **trust score only**. The per-election screens stay as
   they are.
+- **Result-anchored first (ADR-0016, 2026-11-30).** The score must be
+  anchored on the official result: accuracy against the result leads, and the
+  peer-based metrics (M-2.5, M-3.2, M-3.3, M-3.4) are **secondary inputs**.
+  Use the output of [T-034](T-034-result-anchored-campaign-accuracy.md)
+  (campaign accuracy against the result) where it fits M-5.1a and M-5.1b, and
+  decide in the Log how it relates to M-2.6, which compares with the other
+  houses' median.
 - Publishing grades by name is the owner's open question Q4 (PLAN) and the
   right of reply is T-053. This task is internal.
 
@@ -135,6 +142,10 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-5.1 to M-5.4
   and ADR-0010.
+- 2026-11-30 (coordinator): per [ADR-0016](../docs/decisions/0016-official-result-as-primary-reference.md)
+  the score must be **result-anchored first**; peer metrics are secondary
+  inputs. T-040 is paused, so check the state of T-034 and T-040 before
+  starting; add T-034 to `depends_on` if its output is used.
 
 ## Outcome
 Filled in when the task moves to `review`.
