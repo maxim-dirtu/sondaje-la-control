@@ -449,6 +449,10 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 - [x] Full checks; worked example in the Log; final METHODOLOGY text; Outcome;
       status review; rebase on main.
 - Nothing left for this task; remaining ideas are under *Follow-ups*.
+- 2026-11-30 (coordinator): **owner accepted the four recommended defaults**
+  (28-day half-life; polls that included Georgescu stay out of the verdicts;
+  the "close" band = 90% margin of a 1,000-person poll, at least 1 pp; the
+  common miss from final polls with at least 3 houses) and approved PR #40.
 
 ## Outcome
 **Done (status `review`).** The result-anchored campaign view of ADR-0016:
