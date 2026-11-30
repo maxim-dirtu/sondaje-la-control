@@ -22,8 +22,10 @@ M-3.3 leaves open are made here and logged in the T-042 task file:
 - The rule is symmetric, as M-3.3 writes it: a final deviation on the other side of the market
   also counts when it is within ``c2 * |che_early|``. Both comparisons are inclusive (``>=``,
   ``<=``), with a tolerance of :data:`EDGE_TOLERANCE` pp for floating-point rounding.
-- The interval of ``che_early`` is reported (``early_excludes_zero``) but does not enter the
-  flag unless ``require_early_interval`` is set (a sensitivity option of the grid).
+- The flag also requires the 90% interval of ``che_early`` to exclude 0
+  (``early_excludes_zero``; owner decision 2026-11-30, ``require_early_interval = True``), so
+  that a noisy early estimate cannot raise it. The rule without this condition is a
+  sensitivity option of the grid (``require_early_interval = False``).
 - ``che_early`` pools the ballot regimes (M-3.1), as M-3.2 does; ``early_regimes =
   "final_ballot"`` keeps only the early polls of the final ballot (a sensitivity option).
 
@@ -224,8 +226,9 @@ class ConvergenceConfig:
     min_early_polls: int | None = None
     """Evaluated early polls needed for ``che_early``; ``None`` uses ``MarketConfig.min_polls``
     (M-3.2, default 3)."""
-    require_early_interval: bool = False
-    """Also require the 90% interval of ``che_early`` to exclude 0 (sensitivity option)."""
+    require_early_interval: bool = True
+    """Also require the 90% interval of ``che_early`` to exclude 0 (default, owner decision
+    2026-11-30); ``False`` is the relaxed rule of M-3.3 as first written (sensitivity option)."""
     early_regimes: str = "all"
     """Ballot regimes (M-3.1) of the early polls: ``all`` (default, as M-3.2 pools them) or
     ``final_ballot`` (sensitivity option)."""
@@ -623,7 +626,7 @@ class Variation:
     window_days: int
     final_measure: str = FINAL_POLL
     min_early_polls: int | None = None
-    require_early_interval: bool = False
+    require_early_interval: bool = True
     early_regimes: str = "all"
 
 
@@ -664,13 +667,13 @@ def grid_variations(c1: float, c2: float, window_days: int) -> tuple[Variation, 
         )
     variations.append(
         Variation(
-            "early-interval",
+            "no-early-interval",
             "require_early_interval",
-            "90% interval of che_early excludes 0",
+            "false (interval of che_early not required to exclude 0)",
             c1,
             c2,
             window_days,
-            require_early_interval=True,
+            require_early_interval=False,
         )
     )
     variations.append(

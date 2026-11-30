@@ -107,8 +107,7 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   "not validated" and the new options (`final_measure`, `min_early_polls`,
   `require_early_interval`, `early_regimes`) to the tunable-parameters table.
 - T-043 (M-5.1d): decide how the flag becomes a penalty, in particular for
-  the "others" bucket (Q-4), for the mirror effect with few houses (D-7),
-  and whether `early_excludes_zero` is required (Q-3).
+  the "others" bucket (Q-4) and for the mirror effect with few houses (D-7).
 - Prototype: show `build/convergence/flags.csv` on the pollster and finding
   pages (after T-033), with the D-7 caveat next to every flag.
 - First-analysis report (T-025 module): add a convergence section and the
@@ -215,12 +214,25 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   market, with its 90% interval; it needs `min_polls` evaluated polls.
   *Final gap.* `he_final_vs_market` is the M-3.2 deviation of the house's
   final poll (M-1.3) from that market at its fieldwork end. Both comparisons
-  include the edge; the rule is symmetric around the market. A unit without
+  include the edge; the rule is symmetric around the market. The flag also
+  requires the 90% interval of `che_early` to exclude 0. A unit without
   `che_early` (no early poll, no reference, fewer than `min_polls`) or without
   a final deviation (no final poll, entity not in it, no market at its date)
   is `insufficient_data`. The thresholds are not validated (T-042): the
   calibration grid is in `build/convergence/calibration_grid.csv`.
   Implemented by `sondaje.metrics.convergence`."
+- 2026-11-30 (coordinator): **owner accepted all six recommended defaults**
+  (final gap against the other houses' market; early = more than 28 days out
+  with at least 3 polls; the 90% interval of `che_early` must exclude 0;
+  "others" kept in the output but left out of the T-043 penalty; regimes
+  pooled; `c1` = 2, `c2` = 0.33 marked "not validated") and approved PR #38.
+  The proposed M-3.3 text above goes into METHODOLOGY.md in a coordinator
+  housekeeping PR.
+- 2026-11-30 (agent:opus T-042): applied Q-3. `require_early_interval`
+  defaults to `True` (`ConvergenceConfig`, grid `Variation`); the grid's
+  one-at-a-time row is now `no-early-interval` (the relaxed rule). D-3's
+  "default off" is superseded; D-8 now names the interval condition. Real
+  data unchanged: 6 evaluable units, 2 flagged (all 6 intervals exclude 0).
 
 ## Outcome
 **Done.** `sondaje.metrics.convergence` implements METHODOLOGY M-3.3 with the

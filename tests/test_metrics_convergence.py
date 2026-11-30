@@ -246,9 +246,10 @@ def test_final_measure_and_interval_options() -> None:
     m25 = unit(flags_for(polls, config=ConvergenceConfig(final_measure=M25_HE)))
     assert m25["status"] == STATUS_INSUFFICIENT
     # A constant early deviation has no spread, so its interval is the sampling one.
-    strict = unit(flags_for(polls, config=ConvergenceConfig(require_early_interval=True)))
-    assert bool(strict["early_excludes_zero"]) is True
-    assert bool(strict["flag"]) is True
+    assert ConvergenceConfig().require_early_interval is True
+    assert bool(default["early_excludes_zero"]) is True
+    relaxed = unit(flags_for(polls, config=ConvergenceConfig(require_early_interval=False)))
+    assert bool(relaxed["flag"]) is True
     with pytest.raises(ValueError, match="final_measure"):
         ConvergenceConfig(final_measure="last")
     with pytest.raises(ValueError, match="early_regimes"):
@@ -256,6 +257,22 @@ def test_final_measure_and_interval_options() -> None:
     with pytest.raises(ValueError, match="min_early_polls"):
         ConvergenceConfig(min_early_polls=0)
     assert FINAL_MEASURES[0] == "final_poll"
+
+
+def test_an_early_interval_that_includes_zero_is_not_flagged_by_default() -> None:
+    # Early polls at 28, 40, 28, 40 pp: mean +4 pp against a market at 30, but the spread
+    # gives a 90% interval that includes 0. Only the relaxed rule flags the house.
+    polls = [("alfa", days, {"x": y}) for days, y in zip(EARLY_DAYS, (28, 40, 28, 40), strict=True)]
+    polls.append(("alfa", 3, {"x": 30.0}))
+    row = unit(flags_for(polls))
+    assert row["che_early"] == pytest.approx(4.0)
+    assert row["che_early_ci90_low"] < 0 < row["che_early_ci90_high"]
+    assert bool(row["early_excludes_zero"]) is False
+    assert row["status"] == STATUS_OK
+    assert bool(row["flag"]) is False
+    assert row["p_flag_if_constant"] == 0.0
+    relaxed = unit(flags_for(polls, config=ConvergenceConfig(require_early_interval=False)))
+    assert bool(relaxed["flag"]) is True
 
 
 def test_flag_probability_if_constant() -> None:
@@ -452,7 +469,8 @@ def test_real_data_invariants(real) -> None:
     for row in flags[flags["status"] == STATUS_OK].itertuples(index=False):
         assert math.isfinite(row.che_early) and math.isfinite(row.he_final_vs_market)
         assert row.n_early >= result.min_early_polls
-        assert bool(row.flag) == convergence_flag(row.che_early, row.he_final_vs_market, 2, 0.33)
+        rule = convergence_flag(row.che_early, row.he_final_vs_market, 2, 0.33)
+        assert bool(row.flag) == (rule and bool(row.early_excludes_zero))
     # Houses without a final poll (e.g. Verifield outside round 2) are never evaluated.
     finals = final_polls(prepared)
     has_final = set(zip(finals["pollster_id"], finals["election_id"], strict=True))
