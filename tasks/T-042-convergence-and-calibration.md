@@ -1,7 +1,7 @@
 ---
 id: T-042
 title: Convergence flag and its calibration
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-023]
 owner: agent:opus T-042
