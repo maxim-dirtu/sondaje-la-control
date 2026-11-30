@@ -1,11 +1,11 @@
 ---
 id: T-041
 title: Herding detection
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-020]
-owner: null
-branch: null
+owner: "agent:opus T-041"
+branch: task/T-041-herding-detection
 methodology: [M-3.4]
 created: 2026-11-30
 updated: 2026-11-30
