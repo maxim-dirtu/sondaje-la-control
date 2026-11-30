@@ -85,6 +85,125 @@ names and columns, with the type and meaning of each column and the status
 values), in this task file or in a METHODOLOGY draft. T-035 builds on it and
 may start from that schema in parallel.
 
+## Output schema (published 2026-11-30, for T-035)
+Command: `uv run sondaje campaign-accuracy [--data-dir data] [--output build/campaign_accuracy]`.
+Five CSV files in `build/campaign_accuracy/` (UTF-8, `\n` line ends, empty cell =
+no value; booleans `True`/`False`; empty boolean = not evaluated). Method:
+METHODOLOGY M-3.5. Deviations, standard errors, bands and intervals are in
+**percentage points (pp)**; `s` and `r` are shares in [0, 1] as in M-1/M-2.
+Any later change to this schema is logged below with its date.
+
+**Status values.** Per poll row: `ok` (enters the house summary), `excluded`
+(left out of the summary by a rule: `not_headline`, `outside_campaign_window`,
+`different_ballot`), `insufficient_data` (`published_on_or_after_election_day`,
+`no_fieldwork_end`, `no_results`, `no_vote_options`, `entity_not_named`,
+`no_sample_size`). Per summary unit: `ok` or `insufficient_data`. Verdicts:
+`constant_above`, `constant_below`, `close`, `unclear`, `insufficient_data`.
+Common miss: `all_above`, `all_below`, `close`, `mixed`, `unclear`,
+`insufficient_data`. `reason` and `notice` are `;`-separated codes (listed in
+M-3.5). A row that is not `ok` has its estimate columns empty, never 0.
+
+### 1. `poll_deviations.csv`: one row per (poll, entity)
+Every poll recorded for an election (all of `data/polls`, any status) × every
+entity compared in that election (the named entities that at least one poll of
+the election compares, plus the poll's own `_others` row). Sorted by
+`election_id`, `pollster_id`, `fieldwork_end`, `poll_id`, `entity_id`.
+
+| column | type | meaning |
+|---|---|---|
+| `election_id` | str | election (each presidential round is one) |
+| `pollster_id` | str | house |
+| `poll_id` | str | poll, key to `data/polls/<house>/polls.csv` (provenance there) |
+| `unit_id` | str | `pollster_id:election_id` (M-1.6) |
+| `entity_id` | str | party/alliance/candidate; `_others` is the "others" bucket (M-1.2) |
+| `is_others` | bool | `entity_id == _others` |
+| `fieldwork_end` | date | empty when not published (M-1.3 OI-4) |
+| `published_date` | date | first publication |
+| `days_before` | int | election day − `fieldwork_end` |
+| `target_scope` | str | result the poll is compared with: `domestic` or `total` (M-1.4) |
+| `regime` | str | ballot regime (M-3.1): `final_ballot` or `with:<entities>` |
+| `final_poll` | bool | the house's final poll (M-1.3) |
+| `s` | float | normalized poll share (M-1.1); empty when the poll does not name the entity |
+| `r` | float | official result share on the poll's `target_scope` |
+| `e` | float (pp) | signed deviation `100·(s − r)` (M-2.1); positive = poll above the result. Empty for non-eligible polls and unnamed entities |
+| `n` | float | effective sample size (M-1.1 OI-5) |
+| `n_method` | str | how `n` was obtained (M-1.1 OI-5) |
+| `se` | float (pp) | sampling error of the poll share around the result (M-4.1) |
+| `z` | float | `e / se` |
+| `weight` | float | recency weight `2^(−days_before / half_life_days)` (M-3.5) |
+| `status` | str | `ok`, `excluded`, `insufficient_data` |
+| `reason` | str | why the row is not `ok` |
+
+### 2. `house_summary.csv`: one row per (election, house, entity)
+Every house with at least one poll in the election × every entity of the
+election (as above) plus `_others`.
+
+| column | type | meaning |
+|---|---|---|
+| `election_id`, `pollster_id`, `unit_id`, `entity_id`, `is_others` | | as above |
+| `target_scopes` | str | `;`-joined target scopes of the polls used |
+| `n_polls` | int | the house's polls of the election (any status) |
+| `n_used` | int | polls with `status = ok` for this entity |
+| `n_above`, `n_below` | int | used polls with `e > 0`, `e < 0` |
+| `first_days_before`, `last_days_before` | int | range of the used polls |
+| `final_poll_id` | str | the house's final poll (M-1.3), if any |
+| `final_days_before` | int | its `days_before` |
+| `final_e`, `final_se` | float (pp) | its deviation and sampling error (shown whenever the final poll is used for this entity, even if the unit is `insufficient_data`) |
+| `n_eff` | float | effective number of polls `(Σw)²/Σw²` |
+| `mean_e` | float (pp) | unweighted mean deviation |
+| `mean_w` | float (pp) | recency-weighted mean deviation `Σwe/Σw` |
+| `se_sampling` | float (pp) | its sampling error from each poll's `se` |
+| `se_spread` | float (pp) | its error from the spread of the deviations (`n_used ≥ 2`) |
+| `se` | float (pp) | `max(se_sampling, se_spread)` |
+| `ci90_low`, `ci90_high` | float (pp) | `mean_w ∓ 1.645·se` |
+| `share_above_w`, `share_below_w` | float | weighted share of used polls with `e > 0`, `e < 0` |
+| `n_earlier` | int | used polls before the final poll |
+| `trend_before`, `trend_before_se` | float (pp) | weighted mean deviation of those earlier polls, and its sampling error |
+| `jump`, `jump_se` | float (pp) | `final_e − trend_before`, and its sampling error |
+| `r_mean` | float | mean result share over the used polls |
+| `band` | float (pp) | half-width of the "close" band (M-3.5) |
+| `status` | str | `ok` or `insufficient_data` |
+| `reason`, `notice` | str | codes |
+
+### 3. `common_miss.csv`: one row per (election, named entity)
+"Others" is left out (its content differs between houses).
+
+| column | type | meaning |
+|---|---|---|
+| `election_id`, `entity_id` | str | |
+| `n_houses_final` | int | houses with a final poll in the election |
+| `n_houses` | int | of these, final polls that name the entity |
+| `houses` | str | `;`-joined houses used |
+| `n_above`, `n_below` | int | houses whose `final_e > 0`, `< 0` |
+| `mean_final_e` | float (pp) | the common miss: mean over houses of `final_e`, one weight per house |
+| `se` | float (pp) | its sampling error |
+| `ci90_low`, `ci90_high` | float (pp) | 90% interval |
+| `min_final_e`, `max_final_e` | float (pp) | range over houses |
+| `r_mean` | float | mean result share over the houses' final polls |
+| `band` | float (pp) | "close" band |
+| `common_verdict` | str | `all_above`, `all_below`, `close`, `mixed`, `unclear`, `insufficient_data` |
+| `shared_miss` | bool | `common_verdict` is `all_above` or `all_below`; empty when `insufficient_data` |
+| `status` | str | `ok` or `insufficient_data` |
+| `reason`, `notice` | str | codes |
+
+### 4. `verdicts.csv`: one row per (election, house, named entity)
+The rows of `house_summary.csv` without `_others`.
+
+| column | type | meaning |
+|---|---|---|
+| `election_id`, `pollster_id`, `unit_id`, `entity_id` | str | |
+| `verdict` | str | `constant_above`, `constant_below`, `close`, `unclear`, `insufficient_data` |
+| `reason` | str | the conditions that decided the verdict (codes, M-3.5) |
+| `notice` | str | e.g. `few_polls`, `two_candidate_mirror`, `n_method_sample_size` |
+| `n_used` | int | polls the verdict rests on |
+| `mean_w`, `ci90_low`, `ci90_high`, `band` | float (pp) | from the summary |
+| `share_above_w`, `share_below_w` | float | from the summary |
+| `final_e` | float (pp) | from the summary |
+| `common_verdict` | str | the election-entity common miss (context, ADR-0016) |
+
+### 5. `settings.csv`
+`parameter`, `value`, `section`, `note`: every parameter and choice of the run.
+
 ## Decisions the task must make and log
 The owner has decided the principles (ADR-0016); these choices are left to the
 task. Document options and reasons in the Log; **none is tuned to the data**,
@@ -155,11 +274,16 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   thresholds are for this task to decide and log.
 - 2026-11-30 (agent:opus T-034): task picked up; branch
   `task/T-034-result-anchored-accuracy`, worktree `..\sondaje-wt\T-034`.
+- 2026-11-30 (agent:opus T-034): output schema published (section *Output
+  schema* above) and METHODOLOGY M-3.5 drafted with the formulas, thresholds
+  and parameter rows. The decisions are logged in the next entry.
 
 ### Next steps
-- [ ] Publish the output schema (this file + METHODOLOGY M-3.5 draft).
-- [ ] Log the seven decisions.
-- [ ] Implement `src/sondaje/metrics/accuracy_campaign.py` + CLI.
+- [x] Publish the output schema (this file + METHODOLOGY M-3.5 draft).
+- [ ] Log the seven decisions (D-1 … D-7).
+- [ ] Implement `src/sondaje/metrics/accuracy_campaign.py` + CLI
+      (`campaign-accuracy`, one line in `cli.py`), config dataclass
+      `CampaignAccuracyConfig` in the module.
 - [ ] Tests (synthetic + real-data run).
 - [ ] Final METHODOLOGY text, parameter rows; Outcome; status review.
 
