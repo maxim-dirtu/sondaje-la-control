@@ -509,8 +509,9 @@ class ResultFirst:
         if shared:
             top = max(shared, key=lambda i: abs(i["value"] or 0))
             text = top["text"][:1].upper() + top["text"][1:]
-            if len(shared) > 1:
-                text = t("election.rf_conclusion_more", first=text, n=len(shared) - 1)
+            rest = [i["entity"] for i in shared if i is not top]
+            if rest:
+                text = t("election.rf_conclusion_more", first=text, others=self.join(rest))
             return text, ["ci", "low"]
         if evaluated:
             return t("election.rf_conclusion_none", n=len(evaluated)), ["ci", "low"]

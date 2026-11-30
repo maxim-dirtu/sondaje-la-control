@@ -1402,6 +1402,7 @@ class SiteBuilder(ResultFirst):
             ].empty
         ]
         polls = data.polls[data.polls["election_id"] == election_id]
+        rf_conclusion, rf_tags = self.common_conclusion(election_id)
         return self._page(
             routes.election(election_id),
             "election.html.j2",
@@ -1410,6 +1411,11 @@ class SiteBuilder(ResultFirst):
             links,
             election_id=election_id,
             label=label,
+            rf_conclusion=rf_conclusion,
+            rf_tags=rf_tags,
+            rf_meta=t("election.rf_meta", min=self.acc_min_houses()),
+            panels=self.deviation_panels(election_id),
+            campaign_days=self.days(data.config.campaign_days),
             date=t(
                 "election.date",
                 date=t.date(data.registry.election_row(election_id)["election_date"]),
@@ -2063,7 +2069,22 @@ class SiteBuilder(ResultFirst):
             )
             break
         window = self.window()
+        setting = self.acc_setting
         sections = [
+            (
+                routes.methodology_anchor("M-3.5"),
+                "s_verdict",
+                {
+                    "days": self.days(data.config.campaign_days),
+                    "half_life": self.days(float(setting("half_life_days") or 0)),
+                    "min": self.acc_min_polls(),
+                    "share": t.pct(setting("consistency_min") or None, 0),
+                    "ref_n": t.number(setting("close_ref_n") or None, 0),
+                    "band_min": t.number(setting("close_band_min_pp") or None, 0),
+                },
+            ),
+            ("tabel", "s_grid", {}),
+            ("greseala-comuna", "s_common", {"houses": self.acc_min_houses()}),
             (routes.methodology_anchor("M-2.1"), "s_error", {"window": window}),
             (routes.methodology_anchor("M-1.3"), "s_window", {"window": window}),
             (
