@@ -1,7 +1,7 @@
 ---
 id: T-035
 title: Result-first redesign of the prototype
-status: review        # todo | in-progress | review | done | blocked | dropped
+status: done        # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-033, T-034]
 owner: "agent:opus T-035"
