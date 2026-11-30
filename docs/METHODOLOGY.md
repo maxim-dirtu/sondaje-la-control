@@ -456,8 +456,10 @@ choices and their reasons are in the T-034 Log.
   `excluded` (`not_headline`, `outside_campaign_window`, `different_ballot`) or
   `insufficient_data` (`published_on_or_after_election_day`,
   `no_fieldwork_end`, `no_results`, `no_vote_options`, `entity_not_named`,
-  `no_sample_size`). `e` is shown for every eligible poll that names `j` (as
-  M-2.7), and is empty otherwise.
+  `no_sample_size`, `result_share_0_or_1`). `e` is shown for every eligible
+  poll that names `j` (as M-2.7), and is empty otherwise. The entities of an
+  election are the named entities that at least one eligible poll compares
+  (M-1.2), plus "others".
 - **Different ballot.** A poll asked about a ballot that changed later (a
   candidate with at least `regime_min_dropped` pp later excluded or withdrawn,
   M-3.1) is renormalized by M-1.5 as if that candidate's voters split in
@@ -494,29 +496,37 @@ choices and their reasons are in the T-034 Log.
   poll of `close_ref_n` = 1000 respondents (with the design effect) at the
   result share, and at least `close_band_min_pp` = 1 pp. `r̄_j` is the mean
   result share over the polls used.
-- **Verdict** (first match wins; categories of ADR-0016):
+- **Verdict** (first match wins; categories of ADR-0016; `reason` lists the
+  conditions that decided it):
   1. `insufficient_data`: the unit is not evaluated (reason as above).
   2. `close` ("aproape de rezultat"): the 90% interval lies inside
-     `[−band, +band]` (edges included).
+     `[−band, +band]` (edges included; `interval_inside_band`).
   3. `constant_above` ("a pus constant {party} mai sus decât rezultatul"):
      `ci90_low > 0`, `final_e > 0`, and `share_above_w ≥ consistency_min`
-     (0.75). `constant_below` is the mirror image.
-  4. `unclear` ("neclar"): anything else. `reason` lists the conditions not
-     met: `interval_crosses_band`, `interval_includes_zero`,
-     `final_poll_other_side`, `mixed_directions`.
+     (0.75) (`interval_above_zero`, `final_poll_above`, `consistent_above`).
+     `constant_below` is the mirror image.
+  4. `unclear` ("neclar"): anything else. `reason` lists the conditions that
+     hold: `interval_crosses_band` (the interval overlaps the band without
+     lying inside it), `interval_includes_zero`, `final_poll_other_side` (the
+     final poll is not on the side of `mean_w`, or is exactly 0),
+     `mixed_directions` (the weighted share on that side is below
+     `consistency_min`).
   "Others" (M-1.2) gets no verdict: its content differs between houses; its
   deviations are shown in the summary. In a two-candidate round the two
   candidates' deviations are mirror images; both get a verdict, with the
   notice `two_candidate_mirror`. Units whose polls use only the total sample
   size (`n_method = sample_size`) carry the notice `n_method_sample_size`:
-  `n` is overstated, so `se` and the interval are too narrow.
+  `n` is overstated, so `se` and the interval are too narrow. A unit whose
+  polls are compared with different target scopes (M-1.4) carries
+  `mixed_target_scopes`: each deviation is against its own target.
 - **Common miss** (per election and named entity; "were they all wrong
   together?"): the houses with a final poll that names `j`, one weight per
   house (M-1.6): `mean_final_e = (1/H) Σ_h final_e_h`, with
   `se = sqrt(Σ_h final_se_h²) / H` (sampling only: the houses are the set
   described, not a sample of houses) and the 90% interval. It needs
-  `common_min_houses` (3) houses, each with an `n`; otherwise
-  `insufficient_data`. `common_verdict`, first match wins: `close` (interval
+  `common_min_houses` (3) houses (otherwise `insufficient_data`,
+  `below_min_houses`); a house enters when its final poll's row for `j` is
+  `ok`. `common_verdict`, first match wins: `close` (interval
   inside the band, `r̄` over the final polls); `all_above` / `all_below`
   (every house on that side and the interval excludes 0); `mixed` (houses on
   both sides); `unclear` (otherwise). `shared_miss` is true for `all_above`
@@ -527,7 +537,8 @@ choices and their reasons are in the T-034 Log.
   motive ([ADR-0003](decisions/0003-neutral-language.md)). The thresholds are
   fixed in advance, not tuned to the data. With few polls per house most
   units are `insufficient_data`, and the common miss rests on 3 to 4 houses
-  (I-013).
+  (I-013). Sensitivity options of the command: `--half-life-days` and
+  `--regimes all`.
 
 ---
 

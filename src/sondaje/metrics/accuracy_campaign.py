@@ -279,7 +279,7 @@ class CampaignAccuracyConfig:
     half_life_days: float = 28.0
     """D-1: a poll this many days older weighs half as much."""
     min_polls: int = 3
-    """D-4: used polls needed for an evaluated unit (and so a verdict)."""
+    """D-4: used polls needed for an evaluated unit (``accuracy_min_polls`` in M-3.5)."""
     consistency_min: float = 0.75
     """D-2: weighted share of the polls on one side needed for ``constant_*``."""
     interval_z: float = 1.645
@@ -291,7 +291,8 @@ class CampaignAccuracyConfig:
     common_min_houses: int = 3
     """D-6: houses needed for the common miss."""
     regimes: str = FINAL_BALLOT
-    """D-8: ballot regimes (M-3.1) that enter the summary: ``final_ballot`` or ``all``."""
+    """D-8: ballot regimes (M-3.1) that enter the summary (``accuracy_regimes`` in M-3.5):
+    ``final_ballot`` or ``all``."""
 
     def __post_init__(self) -> None:
         if self.half_life_days <= 0:
@@ -867,13 +868,13 @@ def settings_table(
     """The parameters and choices of a run, one row each (``settings.csv``)."""
     rows = [
         ("half_life_days", config.half_life_days, "M-3.5", "recency weight 2^(-days/half_life)"),
-        ("min_polls", config.min_polls, "M-3.5", "used polls for a verdict (and a final poll)"),
+        ("accuracy_min_polls", config.min_polls, "M-3.5", "used polls for a verdict"),
         ("consistency_min", config.consistency_min, "M-3.5", "weighted share on one side"),
         ("interval_z", config.interval_z, "M-3.5", "90% interval and band quantile"),
         ("close_ref_n", config.close_ref_n, "M-3.5", "reference poll size of the close band"),
         ("close_band_min_pp", config.close_band_min_pp, "M-3.5", "smallest close band, pp"),
         ("common_min_houses", config.common_min_houses, "M-3.5", "houses for the common miss"),
-        ("regimes", config.regimes, "M-3.5", "ballot regimes that enter the summary (M-3.1)"),
+        ("accuracy_regimes", config.regimes, "M-3.5", "ballot regimes in the summary (M-3.1)"),
         ("se", "max(se_sampling, se_spread)", "M-3.5", "uncertainty of the weighted mean"),
         ("common_miss_input", "final_polls_equal_house_weight", "M-3.5", "one weight per house"),
         ("others", "no_verdict", "M-3.5", "'others' is summarized but gets no verdict"),
