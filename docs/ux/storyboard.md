@@ -118,8 +118,17 @@ poll.
 
 ## 2. Pollster card ("Fișa institutului")
 
+> **Updated by T-035 ([ADR-0016](../decisions/0016-official-result-as-primary-reference.md)).**
+> The card now opens with accuracy against the **official result**: a headline
+> "k din n" party verdicts, then per election a grid of every poll against the
+> result (one column per party, cells coloured above / below / close), one
+> verdict line per party ("a pus constant PSD mai sus decât rezultatul
+> (+8,5 p.p.)", "aproape de rezultat", "neclar", "date insuficiente") and the
+> final poll. The comparison with the other houses described below is a
+> collapsed secondary section. See [prototype.md](prototype.md).
+
 Mock-up: [pollster-card.html](mockups/pollster-card.html) · Methodology:
-M-2.5, M-2.6, M-3.3, M-3.4, M-4, M-5
+M-2.5, M-2.6, M-3.3, M-3.4, M-3.5, M-4, M-5
 
 **Question:** *Cât mă pot baza pe sondajele acestui institut și în ce direcție
 se abat?* (How far can I rely on this pollster's polls, and which way do they
@@ -228,8 +237,14 @@ final-poll finding).
 
 ## 4. Per-election target plot ("O alegere în detaliu")
 
+> **Updated by T-035 (ADR-0016).** The election page now opens with the
+> **common miss** ("toate institutele au pus George Simion mai jos decât
+> rezultatul, cu ~9,1 p.p.") and with every house's polls against the result
+> over time, one small chart per party (M-3.5). The accuracy chart and the
+> target plot below follow.
+
 Mock-up: [target-plot.html](mockups/target-plot.html) · Methodology: M-1.3,
-M-2.1, M-2.2, M-2.5, M-4.1
+M-2.1, M-2.2, M-2.5, M-3.5, M-4.1
 
 **Question:** *La această alegere, cât de aproape au fost ultimele sondaje de
 rezultat și au greșit toate în aceeași direcție?* (At this election, how close

@@ -616,3 +616,110 @@ def threshold_dots(
     )
     parts.append("</svg>")
     return Markup("".join(parts))
+
+
+# --- T-035: polls against the result over time ------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DeviationPoint:
+    """One poll of one house for one party: its signed deviation from the result (M-3.5)."""
+
+    days_before: float
+    value: float
+    house_index: int
+    side: str
+    """``above``, ``below``, ``close`` (inside the close band) or ``unbanded`` (no band in
+    build/): a display category, never a new figure."""
+    final: bool = False
+    unverified: bool = False
+    label: str = ""
+
+
+def deviation_over_time(
+    points: Sequence[DeviationPoint],
+    *,
+    band: float | None,
+    extent: float,
+    days: int,
+    title: str,
+    desc: str,
+    zero_label: str,
+    band_label: str,
+    axis_label: str,
+    css_id: str = "dv",
+    width: int = 340,
+    height: int = 210,
+) -> Markup:
+    """One party at one election: every house's polls as deviations from the result.
+
+    The horizontal line at 0 is the official result; the grey band around it is the M-3.5
+    "close" band (when build/ has one); the x axis runs from ``days`` before the vote to the
+    vote. Each house keeps its shape (as on the target plot); a house's polls are joined by a
+    thin line and its final poll is drawn larger.
+    """
+    left, right, top, bottom = 40, width - 10, 12, height - 34
+    span = max(days, 1)
+
+    def x(d: float) -> float:
+        d = max(min(d, span), 0)
+        return left + (span - d) / span * (right - left)
+
+    def y(v: float) -> float:
+        v = max(-extent, min(extent, v))
+        return top + (extent - v) / (2 * extent) * (bottom - top)
+
+    parts = [
+        f'<svg class="chart chart--deviation" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-labelledby="{css_id}-t {css_id}-d">',
+        f'<title id="{css_id}-t">{escape(title)}</title>',
+        f'<desc id="{css_id}-d">{escape(desc)}</desc>',
+    ]
+    if band is not None and band > 0:
+        parts.append(
+            f'<rect class="close-band" x="{left}" y="{_f(y(band))}" width="{right - left}" '
+            f'height="{_f(y(-band) - y(band))}"><title>{escape(band_label)}</title></rect>'
+        )
+    step = 5.0 if extent <= 20 else 10.0
+    tick = step
+    while tick <= extent + 1e-9:
+        for v in (-tick, tick):
+            label = f"+{_f(v)}" if v > 0 else f"\u2212{_f(-v)}"
+            parts.append(
+                f'<line class="grid" x1="{left}" y1="{_f(y(v))}" x2="{right}" y2="{_f(y(v))}"/>'
+            )
+            parts.append(
+                f'<text x="{left - 4}" y="{_f(y(v) + 4)}" text-anchor="end">{label}</text>'
+            )
+        tick += step
+    for d in range(0, span + 1, 30):
+        parts.append(f'<text x="{_f(x(d))}" y="{bottom + 15}" text-anchor="middle">{d}</text>')
+    parts.append(
+        f'<text x="{_f((left + right) / 2)}" y="{bottom + 30}" text-anchor="middle">'
+        f"{escape(axis_label)}</text>"
+    )
+    parts.append(
+        f'<line class="zero" x1="{left}" y1="{_f(y(0))}" x2="{right}" y2="{_f(y(0))}"/>'
+        f'<text x="{left - 4}" y="{_f(y(0) + 4)}" text-anchor="end" class="t-strong">'
+        f"{escape(zero_label)}</text>"
+    )
+    for h in sorted({p.house_index for p in points}):
+        line = sorted((p for p in points if p.house_index == h), key=lambda p: -p.days_before)
+        if len(line) > 1:
+            pts = " ".join(f"{_f(x(p.days_before))},{_f(y(p.value))}" for p in line)
+            parts.append(f'<polyline class="dv-line" points="{pts}"/>')
+    for p in sorted(points, key=lambda p: p.final):
+        css = f"dv-dot dv-{p.side}"
+        if p.final:
+            css += " is-final"
+        if p.unverified:
+            css += " is-unverified"
+        kind = SHAPES[p.house_index % len(SHAPES)]
+        mark = shape(kind, x(p.days_before), y(p.value), 5.5 if p.final else 4.0, css)
+        if p.label:
+            tag = mark[1:].split(" ", 1)[0]
+            mark = mark[:-2] + f"><title>{escape(p.label)}</title></{tag}>"
+        parts.append(mark)
+    parts.append(f'<line class="axis" x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}"/>')
+    parts.append("</svg>")
+    return Markup("".join(parts))

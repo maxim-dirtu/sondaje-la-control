@@ -8,13 +8,36 @@
   <h1>{{ label }}</h1>
   <p class="card__meta">{{ date }}</p>
   <p class="question">{{ t('election.question') }}</p>
-  {{ takeaway(t, finding, finding_meta, ['noci'] if accuracy_chart else ['na']) }}
-  <p class="finding-meta">{{ thin_market }}</p>
+  {{ takeaway(t, rf_conclusion, rf_meta, rf_tags) }}
 </div>
 
-<section class="card" aria-labelledby="h-accuracy">
+<section class="card" aria-labelledby="h-over-time">
+  <h2 class="card__title" id="h-over-time">{{ t('election.rf_title') }}</h2>
+  <p class="muted text-small">{{ t('election.rf_caption', days=campaign_days) }}</p>
+  {% if panels %}
+  <div class="legend section-sm">
+    {% for h in panels.houses %}<span class="legend__item">{{ h.shape }}<a href="{{ h.route }}">{{ h.house }}</a></span>{% endfor %}
+  </div>
+  <div class="legend">
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="dv-dot dv-above" cx="8" cy="8" r="5"/></svg>{{ t('grid.side_above') }}</span>
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="dv-dot dv-below" cx="8" cy="8" r="5"/></svg>{{ t('grid.side_below') }}</span>
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="dv-dot dv-close" cx="8" cy="8" r="5"/></svg>{{ t('grid.side_close') }}</span>
+    <span class="legend__item"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="dv-dot dv-unbanded is-final" cx="8" cy="8" r="6"/></svg>{{ t('election.rf_legend_final') }}</span>
+  </div>
+  <div class="dv-panels section-sm">
+    {% for p in panels.panels %}
+    <figure class="dv-panel">
+      <figcaption><p class="chart-title">{{ party(p.entity, p.swatch) }}</p>{% if p.common %}<p class="common-line"><span class="verdict__key {{ p.css }}" aria-hidden="true"></span> {{ p.common }}</p>{% endif %}</figcaption>
+      {{ p.chart }}
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}<div class="callout callout--insufficient"><p>{{ t('election.rf_none') }}</p></div>{% endif %}
+</section>
+
+<section class="card section" aria-labelledby="h-accuracy">
   <h2 class="card__title" id="h-accuracy">{{ t('accuracy.title') }}</h2>
-  <p class="muted text-small">{{ t('accuracy.caption') }}</p>
+  <p class="finding-meta">{{ finding }} {{ thin_market }}</p>
   {% if accuracy_chart %}<div class="chart-narrow">{{ accuracy_chart }}</div>
   <div class="legend">
     <span class="legend__item"><span class="legend__swatch legend__swatch--mag"></span>{{ t('accuracy.legend') }}</span>
@@ -67,10 +90,6 @@
       </table></div>
     </section>
 </div>
-<aside class="callout callout--insufficient section">
-  <p class="callout__title">{{ t('election.shared_miss_title') }} · {{ t('states.not_available_title') }}</p>
-  <p>{{ t('election.shared_miss_body') }}</p>
-</aside>
 
 <section class="section">
   <details class="disclosure">

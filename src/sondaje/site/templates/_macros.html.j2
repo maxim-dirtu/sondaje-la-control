@@ -119,3 +119,42 @@
 </table>
 </div>
 {%- endmacro %}
+
+{# T-035 (ADR-0016): every poll of a house against the official result, party by party. #}
+{% macro result_grid(t, g) -%}
+<div class="table-wrap rgrid-wrap" tabindex="0" role="region" aria-label="{{ t('grid.title') }}">
+<table class="rgrid">
+  <thead><tr><th scope="col" class="rgrid__corner">{{ t('grid.col_poll') }}</th>{% for e in g.entities %}<th scope="col">{{ party(e.label, e.swatch) }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in g.rows %}
+    <tr class="{% if r.final %}is-final{% endif %}{% if not r.used %} is-unused{% endif %}">
+      <th scope="row"><span class="rgrid__date">{{ r.date }}</span>{{ r.src }}{% if r.final %} <span class="tag tag--final">{{ t('grid.final') }}</span>{% endif %}{% if r.days %}<br><span class="subtle">{{ r.days }}</span>{% endif %}{% if r.total %}<br><span class="subtle">{{ t('grid.total') }}</span>{% endif %}{% if r.verification %}<br>{{ r.verification }}{% endif %}{% if r.note %}<br><span class="subtle">{{ r.note }}</span>{% endif %}</th>
+      {% for c in r.cells %}<td class="g {{ c.css }}"{% if c.title %} title="{{ c.title }}"{% endif %}>{{ c.text }}</td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row">{{ t('grid.mean') }}</th>{% for c in g.mean %}<td class="g {{ c.css }}"{% if c.title %} title="{{ c.title }}"{% endif %}>{{ c.text }}</td>{% endfor %}</tr></tfoot>
+</table>
+</div>
+{{ grid_legend(t) }}
+{% if g.hidden %}<p class="subtle text-small">{{ t('grid.hidden', n=g.hidden) }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro grid_legend(t) -%}
+<div class="legend section-sm">
+  <span class="legend__item"><span class="legend__swatch g-above"></span>{{ t('grid.side_above') }}</span>
+  <span class="legend__item"><span class="legend__swatch g-below"></span>{{ t('grid.side_below') }}</span>
+  <span class="legend__item"><span class="legend__swatch g-close"></span>{{ t('grid.side_close') }}</span>
+  <span class="legend__item"><span class="legend__swatch g-excluded"></span>{{ t('grid.legend_grey') }}</span>
+  <span class="legend__item"><span class="legend__swatch g-unbanded"></span>{{ t('grid.side_unbanded') }}</span>
+  <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('grid.side_missing') }}</span>
+</div>
+{%- endmacro %}
+
+{% macro verdict_list(t, items) -%}
+<ul class="verdicts">
+{% for v in items %}
+  <li class="verdict"><span class="verdict__key {{ v.css }}" title="{{ v.label }}" aria-hidden="true"></span><span class="verdict__party">{{ v.entity }}</span> <span class="verdict__text">{{ v.text }}</span>{% for tg in v.tags %} <span class="tag tag--few">{{ tg }}</span>{% endfor %}</li>
+{% endfor %}
+</ul>
+{%- endmacro %}

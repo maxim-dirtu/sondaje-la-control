@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, grade, party, poll_table, takeaway %}
+{% from "_macros.html.j2" import caveats, grade, party, poll_table, result_grid, takeaway, verdict_list %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.POLLSTERS }}">{{ t('nav.pollsters') }}</a> / {{ name }}</p>
 <div class="page-head">
@@ -11,11 +11,51 @@
 <article class="card{% if grade_info.state == 'unrated' %} card--dashed{% endif %}" aria-labelledby="lead">
   <div class="card__head">
     <div class="headline">
-      <p class="kf__number">{{ headline.number }}</p>
-      <p class="kf__unit">{{ headline.number_label }}</p>
-      <div id="lead">{{ takeaway(t, headline.text, headline.meta, headline.tags) }}</div>
+      <p class="kf__number">{{ rf_headline.number }}</p>
+      <p class="kf__unit">{{ rf_headline.number_label }}</p>
+      <div id="lead">{{ takeaway(t, rf_headline.text, rf_headline.meta, rf_headline.tags) }}</div>
     </div>
     {{ grade(grade_info) }}
+  </div>
+  {% if rf_sections | length > 1 %}
+  <p class="text-small links-row section-sm">{{ t('pollster.jump') }}: {% for s in rf_sections %}<a href="#{{ s.election_id }}">{{ s.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+</article>
+
+{% for s in rf_sections %}
+<section class="card section rf" id="{{ s.election_id }}" aria-labelledby="h-{{ s.election_id }}">
+  <h2 class="card__title" id="h-{{ s.election_id }}">{{ s.label }}</h2>
+  {% if s.grid %}
+  <h3 class="chart-title">{{ t('grid.title') }}</h3>
+  <p class="muted text-small">{{ t('grid.caption') }}</p>
+  {{ result_grid(t, s.grid) }}
+  {% endif %}
+  <h3 class="chart-title section-sm">{{ t('verdict.title') }}</h3>
+  {% if s.verdicts['items'] %}{{ verdict_list(t, s.verdicts['items']) }}{% else %}<p class="callout callout--insufficient">{{ t('verdict.none') }}</p>{% endif %}
+  {% if s.verdicts.not_named %}<p class="subtle text-small section-sm">{{ s.verdicts.not_named }}</p>{% endif %}
+  {% if s.verdicts.mirror %}<p class="subtle text-small">{{ t('verdict.mirror') }}</p>{% endif %}
+  <h3 class="chart-title section-sm">{{ t('final.title') }}</h3>
+  {% if s.final %}
+  <p class="text-small">{{ s.final.when }} {{ s.final.src }} {{ s.final.verification }}</p>
+  <div class="chart-narrow">{{ s.final.chart }}</div>
+  {% else %}
+  <div class="callout callout--insufficient"><p>{{ t('final.none', window=window) }}</p></div>
+  {% endif %}
+  <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ s.route }}">{{ t('pollster.link_election', election=s.label) }}</a> · <a href="{{ routes.methodology('M-3.5') }}">{{ t('pollster.link_how') }}</a></p>
+</section>
+{% endfor %}
+
+<section class="section" aria-labelledby="h-secondary">
+<h2 class="section-title" id="h-secondary">{{ t('pollster.secondary_title') }}</h2>
+<p class="muted text-small">{{ t('pollster.secondary_caption') }}</p>
+<details class="disclosure" id="comparatie">
+<summary>{{ t('pollster.peers_title') }}</summary>
+<div class="disclosure__body peers">
+<article class="card" aria-labelledby="peer-lead">
+  <div class="peer-headline">
+    <p class="kf__number">{{ headline.number }}</p>
+    <p class="kf__unit">{{ headline.number_label }}</p>
+    <div id="peer-lead">{{ takeaway(t, headline.text, headline.meta, headline.tags, page=False) }}</div>
   </div>
   {% if headline.chart %}
   <div class="section-sm chart-narrow">
@@ -44,7 +84,7 @@
   </div>
 
   <div class="card__section">
-    <h2 class="card__title">{{ t('pollster.which_elections') }}</h2>
+    <h3 class="card__title">{{ t('pollster.which_elections') }}</h3>
     <ul class="which">
       {% for w in which %}
       <li><a href="{{ w.route }}">{{ w.election }}</a>: {% if w.final %}{{ w.status }}{% else %}<span class="tag">{{ w.status }}</span>{% endif %}</li>
@@ -54,10 +94,10 @@
   </div>
 </article>
 
-<h2 class="section-title section">{{ t('pollster.per_election') }}</h2>
+<h3 class="section-title section">{{ t('pollster.per_election') }}</h3>
 {% for s in sections %}
-<section class="card section" id="{{ s.election_id }}" aria-labelledby="h-{{ s.election_id }}">
-  <h3 id="h-{{ s.election_id }}"><a href="{{ s.route }}">{{ s.label }}</a></h3>
+<section class="card section" id="peers-{{ s.election_id }}" aria-labelledby="hp-{{ s.election_id }}">
+  <h4 id="hp-{{ s.election_id }}"><a href="{{ s.route }}">{{ s.label }}</a></h4>
   <div class="grid-2 section-sm">
     <div>
       <h4 class="chart-title">{{ t('pollster.final_chart_title') }}</h4>
@@ -130,8 +170,8 @@
   <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ s.route }}">{{ t('pollster.link_election', election=s.label) }}</a> · <a href="{{ s.heatmap }}">{{ t('pollster.link_heatmap') }}</a> · <a href="{{ s.campaigns }}">{{ t('pollster.link_timeline') }}</a></p>
 </section>
 {% endfor %}
-
-<section class="section">
+</div>
+</details>
   <details class="disclosure">
     <summary>{{ t('pollster.read_title') }}</summary>
     <div class="disclosure__body">
