@@ -69,7 +69,7 @@ extra styles in [mockups/sharing.css](mockups/sharing.css), on top of
 | Origin | `https://{origin}`; the domain is not decided yet (PLAN Q1). Examples use `https://sondaje.example`. |
 | Case | Lowercase only. Every ID is already a lowercase slug (`^[a-z0-9]+(-[a-z0-9]+)*$`). |
 | Trailing slash | Every page URL ends with `/`. The static file is `<path>/index.html`. A URL without the slash redirects (301) to the one with it. |
-| Route keywords | English, fixed: `pollsters`, `elections`, `house-effects`, `compare`, `findings`, `methodology`, `data`, `journalists`, `sources`, `embed`, and the vocabularies of §3. They are identifiers (AGENTS §2), so they stay the same when the Romanian copy changes (T-051). See open question 1 (§15). |
+| Route keywords | Romanian, ASCII, lowercase, words joined by hyphens ([ADR-0015](../decisions/0015-romanian-url-keywords.md)): `institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`, plus `data` and `embed` (not mapped by ADR-0015, see §15 question 8), and the vocabularies of §3. The routes are defined in one place in code (`src/sondaje/site/routes.py`); the internal measure and scope identifiers of the code and of `build/` stay English (`final`, `campaign`, `all`). Frozen before the public launch (T-050), because changing a keyword breaks shared links. |
 | IDs | Used exactly as in the registries. No aliases, no names, no transliteration at URL time (IDs are already transliterated). |
 | Fragments (`#…`) | Allowed for scrolling inside a page only (e.g. `#pres-2025-r1`, `#m-2-5`). A fragment never changes what the preview shows, and crawlers ignore it. |
 | Unknown ID or invalid path | 404 page with links to the indexes. Never a "closest match" redirect. |
@@ -81,15 +81,15 @@ extra styles in [mockups/sharing.css](mockups/sharing.css), on top of
 
 | Keyword | Meaning | Methodology |
 |---|---|---|
-| `final` | Final polls only: the house's last poll published before election day and inside the 28-day accuracy window, compared with the other houses' final polls relative to the result | M-1.3, M-1.7, M-2.5 |
-| `campaign` | All eligible polls of the 120-day campaign, compared with the market average without that house | M-3.1, M-3.2 |
+| `finale` | Final polls only: the house's last poll published before election day and inside the 28-day accuracy window, compared with the other houses' final polls relative to the result (identifier `final` in code and `build/`) | M-1.3, M-1.7, M-2.5 |
+| `campanie` | All eligible polls of the 120-day campaign, compared with the market average without that house (identifier `campaign`) | M-3.1, M-3.2 |
 
 ### 3.2 `scope`: which election(s)
 
 | Value | Meaning |
 |---|---|
 | an `election_id` | One election, e.g. `pres-2025-r1`. Each round is its own election (M-1.5). |
-| `all` | Pooled across every election the house covers (the heatmap value). It cannot collide with an `election_id`, which always starts with a type prefix (`parl`, `pres`, `ep`, `local`). |
+| `toate` | Pooled across every election the house covers (the heatmap value; identifier `all` in code and `build/`). It cannot collide with an `election_id`, which always starts with a type prefix (`parl`, `pres`, `ep`, `local`). |
 
 ## 4. Routes
 
@@ -101,34 +101,37 @@ get the generic preview (§8.6) and no share control.
 | Page | Pattern | Example | Share |
 |---|---|---|---|
 | Home | `/` | `/` | – |
-| Pollster index (per-election overview; no cross-election ranking until T-043) | `/pollsters/` | `/pollsters/` | – |
-| **Pollster card** | `/pollsters/{pollster_id}/` | `/pollsters/exemplar/` | ✓ |
-| Election index | `/elections/` | `/elections/` | – |
-| **Election page** (target plot, per-election accuracy) | `/elections/{election_id}/` | `/elections/pres-2025-r1/` | ✓ |
-| Heatmap, default view | `/house-effects/` | redirects to `/house-effects/final/` | – |
-| **House × party heatmap** | `/house-effects/{measure}/` | `/house-effects/campaign/` | ✓ |
-| **House × party heatmap, one election** | `/house-effects/{measure}/{election_id}/` | `/house-effects/final/parl-2024-cd/` | ✓ |
-| Comparison picker | `/compare/` | `/compare/` | – |
-| **Pollster comparison** | `/compare/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/` | `/compare/alfa/beta-research/` | ✓ |
-| **Single finding** | `/findings/{pollster_id}/{entity_id}/{scope}/{measure}/` | `/findings/alfa/pa/pres-2025-r1/final/` | ✓ |
-| How we measure | `/methodology/` (sections as `#m-2-5`, i.e. the M-ID in lowercase with `.` → `-`) | `/methodology/#m-3-2` | – |
+| Pollster index (per-election overview; no cross-election ranking until T-043) | `/institute/` | `/institute/` | – |
+| **Pollster card** | `/institute/{pollster_id}/` | `/institute/exemplar/` | ✓ |
+| Election index | `/alegeri/` | `/alegeri/` | – |
+| **Election page** (target plot, per-election accuracy) | `/alegeri/{election_id}/` | `/alegeri/pres-2025-r1/` | ✓ |
+| Heatmap, default view | `/efecte-de-casa/` | redirects to `/efecte-de-casa/campanie/` (owner decision 2026-11-29, ADR-0015 point 4) | – |
+| **House × party heatmap** | `/efecte-de-casa/{measure}/` | `/efecte-de-casa/campanie/` | ✓ |
+| **House × party heatmap, one election** | `/efecte-de-casa/{measure}/{election_id}/` | `/efecte-de-casa/finale/parl-2024-cd/` | ✓ |
+| Comparison picker | `/comparatie/` | `/comparatie/` | – |
+| **Pollster comparison** | `/comparatie/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/` | `/comparatie/alfa/beta-research/` | ✓ |
+| **Single finding** | `/constatari/{pollster_id}/{entity_id}/{scope}/{measure}/` | `/constatari/alfa/pa/pres-2025-r1/finale/` | ✓ |
+| How we measure | `/metodologie/` (sections as `#m-2-5`, i.e. the M-ID in lowercase with `.` → `-`) | `/metodologie/#m-3-2` | – |
 | Data downloads | `/data/` | `/data/` | – |
-| For journalists ("Pentru jurnaliști") | `/journalists/` | `/journalists/` | – |
-| Sources (archived documents; T-030 fix 9) | `/sources/` | `/sources/` | – |
-| Embeds (**reserved**, later) | `/embed/{path of a shareable page}` | `/embed/findings/alfa/pa/pres-2025-r1/final/` | – |
+| For journalists ("Pentru jurnaliști") | `/pentru-jurnalisti/` | `/pentru-jurnalisti/` | – |
+| Sources (archived documents; T-030 fix 9) | `/surse/` | `/surse/` | – |
+| Embeds (**reserved**, later) | `/embed/{path of a shareable page}` | `/embed/constatari/alfa/pa/pres-2025-r1/finale/` | – |
 
-Notes for T-030:
+Notes for T-030 and T-033:
 
 - The **campaign timeline** (one house, one party, one election) is the page
-  `/findings/{pollster_id}/{entity_id}/{election_id}/campaign/`. Its pollster,
+  `/constatari/{pollster_id}/{entity_id}/{election_id}/campanie/`. Its pollster,
   party and election selectors navigate between such URLs.
-- A **heatmap cell** links to `/findings/{pollster_id}/{entity_id}/all/{measure}/`
+- A **heatmap cell** links to `/constatari/{pollster_id}/{entity_id}/toate/{measure}/`
   (pooled) or, on the one-election heatmap, to
-  `/findings/{pollster_id}/{entity_id}/{election_id}/{measure}/`.
-- The heatmap's segmented control ("Sondajele finale" / "Toată campania")
-  switches between `/house-effects/final/…` and `/house-effects/campaign/…`.
-- The one-election heatmap is **reserved**: it is generated only if the UI
-  offers an election filter. Its URL is fixed now so that it never conflicts.
+  `/constatari/{pollster_id}/{entity_id}/{election_id}/{measure}/`.
+- The heatmap's segmented control ("Toată campania" / "Sondajele finale")
+  switches between `/efecte-de-casa/campanie/…` and `/efecte-de-casa/finale/…`.
+- The one-election heatmap is generated for every election: the prototype
+  (T-030, T-033) offers an election switcher. Until the pooled values exist
+  (M-4.4, T-040), the pooled page `/efecte-de-casa/{measure}/` says so and
+  shows the heatmap of each election one below the other, without combining
+  them.
 - `entity_id` is the ID that the metrics in `build/` are reported on, i.e.
   the ballot contestant after the M-1.5 mapping (`entity_map.csv`).
 
@@ -140,9 +143,9 @@ A page exists if and only if `build/` contains the item it shows:
 |---|---|
 | Pollster card | The pollster has at least one eligible poll in an MVP election. |
 | Election page | The election has official results in `data/`. |
-| Heatmap | Always, for both measures. The one-election variant: for each election, if the UI offers it. |
+| Heatmap | Always, for both measures. The one-election variant: for each election (the prototype offers an election switcher). |
 | Comparison | For every canonical selection (§5) of 2–4 pollsters that each have a pollster card. |
-| Single finding | `build/` has a row for (pollster, entity, scope, measure). A row may carry an insufficient-data state (e.g. "fără sondaj final"); the page then shows that state with no number, and its preview says so. Pooled (`all`) rows exist only where the metrics produce them. |
+| Single finding | `build/` has a row for (pollster, entity, scope, measure). A row may carry an insufficient-data state (e.g. "fără sondaj final"); the page then shows that state with no number, and its preview says so. Pooled (`toate`) rows exist only where the metrics produce them. |
 
 Everything else is a 404.
 
@@ -159,7 +162,7 @@ file names (IDs are slugs and never contain a `.`, so they cannot collide):
 | `chart.svg` | The same export as SVG, where the chart renders cleanly as SVG | Same |
 | `data.csv` | The numbers behind the page, with the caveat columns of §10.3 | Same, and `/data/` |
 
-Example: `/findings/alfa/pa/pres-2025-r1/final/og.png`.
+Example: `/constatari/alfa/pa/pres-2025-r1/finale/og.png`.
 
 ### 4.4 Query parameters
 
@@ -176,18 +179,18 @@ change content, and must not appear in `<link rel="canonical">`.
 
 ## 5. Comparison: how the selection is encoded
 
-`/compare/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/`
+`/comparatie/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/`
 
 | Rule | Value |
 |---|---|
 | Encoding | One `pollster_id` per path segment. No separators inside a segment (`+`, `,`, `vs`): `+` is decoded as a space by some static hosts and CDNs, commas break some linkifiers, and "vs" reads as a contest. |
 | Count | **2 to 4** pollsters. 1 is the pollster card; more than 4 does not fit a phone screen or a preview image. |
-| Canonical order | IDs sorted in **ascending ASCII order** (the byte order of the slug). Example: `/compare/alfa/beta-research/delta-opinion/`. The order on screen follows the URL, so the same selection always looks the same. |
+| Canonical order | IDs sorted in **ascending ASCII order** (the byte order of the slug). Example: `/comparatie/alfa/beta-research/delta-opinion/`. The order on screen follows the URL, so the same selection always looks the same. |
 | Duplicates | Not allowed. |
 | Eligibility | Every ID must have a pollster card (§4.2). |
 | Settings | None in the URL. The comparison page shows every election the selected houses cover and both measures, stacked. A fragment may scroll to one election (`#pres-2025-r1`). |
-| Non-canonical input | (Typed or edited URLs: wrong order, duplicates, upper case.) Only canonical URLs are generated, so these reach the 404 page. The 404 page runs a small script: if the path starts with `/compare/`, it lower-cases, de-duplicates and sorts the IDs, and if the result is a valid 2–4 selection it redirects there. Otherwise it shows the 404 message. Crawlers only ever see canonical URLs, because those are the only ones the site links to. |
-| Picker | The comparison picker (`/compare/` and the "Compară cu…" action on a pollster card) always produces the canonical URL. |
+| Non-canonical input | (Typed or edited URLs: wrong order, duplicates, upper case.) Only canonical URLs are generated, so these reach the 404 page. The 404 page runs a small script: if the path starts with `/comparatie/`, it lower-cases, de-duplicates and sorts the IDs, and if the result is a valid 2–4 selection it redirects there. Otherwise it shows the 404 message. Crawlers only ever see canonical URLs, because those are the only ones the site links to. |
+| Picker | The comparison picker (`/comparatie/` and the "Compară cu…" action on a pollster card) always produces the canonical URL. |
 
 **Volume.** With *n* eligible pollsters there are C(n,2)+C(n,3)+C(n,4)
 comparison pages: 11 for the MVP (n = 4), 1,925 for all 15 registered houses.
@@ -199,21 +202,24 @@ pattern does not change.
 ## 6. Reference: building a URL
 
 ```text
-pollster_card(p)              = /pollsters/{p}/
-election_page(e)              = /elections/{e}/
-heatmap(measure)              = /house-effects/{measure}/
-heatmap(measure, e)           = /house-effects/{measure}/{e}/
-compare(p1, …, pk)            = /compare/{join("/", sort_ascii(unique(p1…pk)))}/   with 2 ≤ k ≤ 4
-finding(p, entity, scope, m)  = /findings/{p}/{entity}/{scope}/{m}/                scope ∈ election_id ∪ {all}
-methodology(m_id)             = /methodology/#{lower(m_id).replace(".", "-")}       e.g. M-2.5 → #m-2-5
+pollster_card(p)              = /institute/{p}/
+election_page(e)              = /alegeri/{e}/
+heatmap(measure)              = /efecte-de-casa/{measure}/
+heatmap(measure, e)           = /efecte-de-casa/{measure}/{e}/
+compare(p1, …, pk)            = /comparatie/{join("/", sort_ascii(unique(p1…pk)))}/  with 2 ≤ k ≤ 4
+finding(p, entity, scope, m)  = /constatari/{p}/{entity}/{scope}/{m}/               scope ∈ election_id ∪ {toate}
+methodology(m_id)             = /metodologie/#{lower(m_id).replace(".", "-")}       e.g. M-2.5 → #m-2-5
 asset(page, file, version)    = {page}{file}?v={version}                             file ∈ og.png, chart.png, chart-portrait.png, chart.svg, data.csv
 absolute(path)                = https://{origin}{path}
 ```
 
-`measure` ∈ {`final`, `campaign`}. `{p}`, `{e}`, `{entity}` are registry IDs.
+`measure` ∈ {`finale`, `campanie`} (identifiers `final`, `campaign` in code);
+the default heatmap is `campanie`. `{p}`, `{e}`, `{entity}` are registry IDs.
 T-030 and T-055 should implement this in one place (one function per row)
 and test it: canonical order, the 2–4 limit, rejection of unknown IDs and of
-anything that is not a slug.
+anything that is not a slug. The prototype does this in
+`src/sondaje/site/routes.py` (tested in `tests/test_site.py`, including that
+no generated link contains a T-032 English keyword).
 
 ---
 
@@ -231,7 +237,7 @@ not offered.
 | C2 | **Certainty / provisional label**: the certainty level in words, "provizoriu" in the MVP (ADR-0007), and for grades "Nota C (provizorie)" or "Fără notă deocamdată" (ADR-0010) | "Rezultat provizoriu · certitudine scăzută (2 alegeri)" |
 | C3 | **Baseline** in one line: what the number is measured against | "Față de media celorlalte 3 institute, raportat la rezultatul oficial" |
 | C4 | **Data date** | "Date la 29.11.2026" |
-| C5 | **Link back** to the full view, and to the methodology section | "sondaje.example/findings/alfa/pa/…" (printed), plus a "Metodologie: M-2.5" mark |
+| C5 | **Link back** to the full view, and to the methodology section | "sondaje.example/constatari/alfa/pa/…" (printed), plus a "Metodologie: M-2.5" mark |
 
 Rules:
 
@@ -384,7 +390,7 @@ Sursa: {brand}, „{title}”, date la {data_date}, {absolute URL}. Licență CC
 
 Example (fictitious): `Sursa: Sondaje la control, „Institutul Alfa și
 Partidul A, sondajele finale”, date la 29.11.2026,
-https://sondaje.example/findings/alfa/pa/parl-2024-cd/final/. Licență CC BY 4.0.`
+https://sondaje.example/constatari/alfa/pa/parl-2024-cd/finale/. Licență CC BY 4.0.`
 
 ### 10.3 CSV export
 
@@ -442,7 +448,7 @@ Mock-up: [mockups/share-control.html](mockups/share-control.html).
 ## 12. "Pentru jurnaliști" page
 
 Wireframe: [mockups/journalists.html](mockups/journalists.html).
-Route: `/journalists/`, linked from the footer and from every "Use in an
+Route: `/pentru-jurnalisti/`, linked from the footer and from every "Use in an
 article" panel.
 
 Sections, in order:
@@ -553,8 +559,8 @@ in the first line of a pollster-card caption (ADR-0010).
    and keep `og.png` small (target ≤ 300 KB; WhatsApp drops larger
    previews).
 4. **CSV generation** per shareable page (§10.3) and for `/data/`.
-5. **Redirects:** no-trailing-slash → slash (301); `/house-effects/` →
-   `/house-effects/final/`.
+5. **Redirects:** no-trailing-slash → slash (301); `/efecte-de-casa/` →
+   `/efecte-de-casa/campanie/`.
 6. **A 404 page** with the comparison canonicalisation script (§5).
 7. **Cache headers:** HTML short-lived; assets long-lived, keyed by
    `?v={data_version}` (§4.4).
@@ -575,13 +581,15 @@ in the first line of a pollster-card caption (ADR-0010).
 
 ## 15. Open questions
 
-1. **Route keywords in English or Romanian?** English (`/pollsters/`) is
-   proposed because the keywords are identifiers and stay the same when the
-   copy changes. Romanian (`/institute/`, `/alegeri/`, `/constatari/`) reads
-   better for a Romanian audience. It must be decided before launch; the
-   structure of §4 stays the same either way.
-2. **Default heatmap measure** (storyboard open question 4): `/house-effects/`
-   redirects to `final` for now.
+1. **Route keywords in English or Romanian?** *Answered 2026-11-30
+   ([ADR-0015](../decisions/0015-romanian-url-keywords.md)):* Romanian,
+   ASCII only (`/institute/`, `/alegeri/`, `/efecte-de-casa/`,
+   `/constatari/`, `/metodologie/`, `/surse/`, …; measures `finale` /
+   `campanie`, pooled scope `toate`). The structure of §4 is unchanged;
+   applied to the prototype in T-033.
+2. **Default heatmap measure** (storyboard open question 4). *Answered
+   2026-11-29 (owner; ADR-0015 point 4):* `campanie`, the only view with an
+   interval so far. `/efecte-de-casa/` redirects to `/efecte-de-casa/campanie/`.
 3. **Snapshots for citation.** Journalists may want a link that keeps
    showing the numbers they cited after a data update. Options: none (cite
    the data date, keep a public changelog), or versioned paths
@@ -600,7 +608,12 @@ in the first line of a pollster-card caption (ADR-0010).
 7. **Which error on the election preview:** the poll's own comparison set
    (M-2.2) or the election's common set (M-2.8). The common set is the fair
    comparison between houses; T-030 decides for the page and the preview
-   follows.
+   follows. (T-033: the election page's accuracy chart uses the common set.)
+8. **`/data/` and `/embed/`** are not in the ADR-0015 mapping and keep their
+   T-032 keywords for now. Romanian candidates: `/date/` and `/integrare/`
+   (or keep `embed`, which journalists know). To decide with T-050 / T-056,
+   before the mapping is frozen. Likewise, the identity columns of the CSV
+   export (§10.3) keep the internal identifiers (`final`, `campaign`, `all`).
 
 ## 16. Changelog
 
@@ -608,3 +621,4 @@ in the first line of a pollster-card caption (ADR-0010).
 |---|---|
 | 2026-11-29 | First version of the URL scheme (T-032). |
 | 2026-11-29 | Part B only, URL scheme unchanged: the CSV identity column is `scope` (was `election_id` or `all`); §8.2 minimum sizes aligned with the mock-ups (caveat band 34 px); mock-up links added. |
+| 2026-11-30 | T-033, per [ADR-0015](../decisions/0015-romanian-url-keywords.md): route keywords are Romanian ASCII (`institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`); `measure` ∈ {`finale`, `campanie`}; pooled scope `toate`. Default heatmap `campanie` (§4.1, §14 point 5). The one-election heatmap is generated (no longer reserved). Structure, IDs, slash rule and `?v=` unchanged. Questions 1 and 2 of §15 answered; question 8 added. The mock-up HTML files are not redone and still show the English examples. |

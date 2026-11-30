@@ -110,10 +110,81 @@
 
 @media (max-width: 40rem) {
   .heat { min-height: 2.75rem; }
-  .src-btn { min-width: 2rem; min-height: 2rem; }
+}
+/* The ↗ source button keeps its small visual size inside a line of text; an invisible
+   pseudo-element extends its tap area to 44 × 44 px (visual-language §10, T-033). */
+.src-btn { position: relative; }
+.src-btn::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; transform: translate(-50%, -50%);
 }
 .tag--unrated { background: repeating-linear-gradient(135deg, var(--color-surface) 0 5px, var(--color-surface-sunken) 5px 10px); }
 .chart--target, .chart--timeline { max-width: 52rem; margin: 0 auto; }
 .which .tag, td .tag, dd .tag { white-space: normal; }
 .chart-narrow { max-width: 40rem; }
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--space-4); }
+
+/* ---------- T-033: conclusions, key findings, summary charts ---------- */
+/* Uncertainty tags in front of a conclusion's meta line. */
+.takeaway__meta .tag { margin-right: var(--space-1); vertical-align: 1px; }
+.tag--ci { border-color: var(--color-text); color: var(--color-text); }
+.tag--noci { border-style: dotted; }
+.tag--low, .tag--few { border-style: dashed; color: var(--color-notice-text); border-color: var(--color-notice-border); background: var(--color-notice-bg); }
+.tag--nograde { background: repeating-linear-gradient(135deg, var(--color-surface) 0 5px, var(--color-surface-sunken) 5px 10px); }
+.tag-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+
+/* Home: hero stats and key findings. */
+.stats--hero { margin-top: var(--space-5); gap: var(--space-6); }
+.stats--hero dd { font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
+.kf-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 60rem) {
+  .kf-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .kf--wide { grid-column: 1 / -1; }
+}
+.kf { display: flex; flex-direction: column; }
+.kf .finding { font-size: var(--fs-md); margin-top: var(--space-3); }
+.kf__head { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
+.kf__number {
+  font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: 1.1; margin: 0;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--color-text);
+}
+.kf__unit { font-size: var(--fs-sm); color: var(--color-text-muted); margin: 0; max-width: 28rem; }
+.kf__chart { margin-top: var(--space-4); }
+.kf__multiples { margin-top: var(--space-4); display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+.kf__multiples .chart-title a { color: inherit; }
+.kf__link { margin-top: auto; padding-top: var(--space-4); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.headline { flex: 1 1 24rem; min-width: 0; }
+.headline .finding { margin-top: var(--space-3); }
+.headline + .grade { flex: 0 1 17rem; }
+
+/* Charts added in T-033. */
+.chart .t-small { fill: var(--color-text-subtle); }
+.mag-bar, .db-neutral { fill: var(--color-market-soft); stroke: var(--color-text-muted); stroke-width: 1; }
+.legend__swatch--mag { background: var(--color-market-soft); border-color: var(--color-text-muted); }
+.chart--magnitude { max-width: 40rem; }
+.chart--units { max-width: 24rem; }
+.chart--dots { max-width: 40rem; }
+.threshold-band { fill: var(--color-surface-sunken); }
+.chart .unit { stroke: var(--color-border); stroke-width: 1; }
+.chart .unit.h-o2 { fill: var(--heat-over-2); } .chart .unit.h-o3 { fill: var(--heat-over-3); } .chart .unit.h-o5 { fill: var(--heat-over-5); }
+.chart .unit.h-u2 { fill: var(--heat-under-2); } .chart .unit.h-u3 { fill: var(--heat-under-3); } .chart .unit.h-u5 { fill: var(--heat-under-5); }
+.chart .unit.is-ns { fill: var(--color-surface); stroke: var(--color-border-strong); }
+.chart .unit.is-low { stroke: var(--color-text); stroke-width: 1.2; stroke-dasharray: 2 1.5; }
+.chart .unit.is-insufficient { fill: var(--color-surface-sunken); stroke: var(--color-hatch); stroke-dasharray: 1 2; }
+
+/* Heatmap legend for non-experts: the three steps on each side, around "≈". */
+.heat-legend__scale { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--fs-sm); }
+.heat-legend__steps { display: inline-flex; gap: 3px; }
+.heat-legend__step {
+  display: inline-grid; place-items: center; min-width: 2.75rem; height: 1.75rem; padding: 0 var(--space-1);
+  border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums; border: 1px solid transparent; color: var(--color-text);
+}
+.heat-legend__step--ns { background: var(--color-surface); border-color: var(--color-border-strong); color: var(--color-text-subtle); }
+.heat-legend__note { font-size: var(--fs-sm); color: var(--color-text-muted); margin: var(--space-2) 0 var(--space-3); max-width: 46rem; }
+.t-under-text { color: var(--color-under-strong); font-weight: var(--fw-semibold); }
+.t-over-text { color: var(--color-over-strong); font-weight: var(--fw-semibold); }
+@media (max-width: 40rem) {
+  .heat-legend__step { min-width: 2.25rem; }
+  .kf__number { font-size: var(--fs-xl); }
+}

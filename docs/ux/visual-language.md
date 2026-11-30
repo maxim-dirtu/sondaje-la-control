@@ -158,10 +158,14 @@ hovering one highlights it across rows.
 | Chart | Encoding | Key rules |
 |---|---|---|
 | **Diverging bar** (pollster card) | One row per party; bar = point estimate of the relative house effect (M-2.5); whisker = 90% interval | Solid bar if the interval excludes zero; hollow (outline only) if not. Value at the right end of the row. Fixed symmetric axis (±5 pp) so cards are comparable. |
-| **Heatmap** (house × party) | Cell fill from the 11-step ramp, by absolute value (<1, 1–2, 2–3, 3–4, ≥4 pp) | Colour only if the interval excludes zero; otherwise a white cell with `≈` and muted text. Interval printed small under the value. Dashed outline = low certainty. Hatched = insufficient data, no number. |
+| **Heatmap** (house × party) | Cell fill by absolute value in **three steps per side**: under 2, 2–5, 5 pp and over (ramp steps 2, 3 and 5 of `tokens.css`; T-033 simplified the earlier five steps at 1, 2, 3, 4 pp) | Colour only if the interval excludes zero; otherwise a white cell with `≈` and muted text. Interval printed small under the value. Dashed outline = low certainty. Hatched = insufficient data, no number. The legend shows the seven swatches in a row (`≥ 5`, `2–5`, `sub 2`, `≈`, `sub 2`, `2–5`, `≥ 5`) between "← mai jos decât celelalte institute" and "mai sus decât celelalte institute →", with one sentence on how to read it. |
 | **Target plot** (one election) | Rows per party; centre line = official result; vertical bands ±1/±3/±5 pp; one mark per house's final poll with its sampling interval (M-4.1); grey tick = industry mean error | Shapes per house; hollow mark if within the margin of error. The grey tick makes the shared miss visible before any single house is judged. |
 | **Timeline** (one house, one party, one election) | House polls (ink dots + line), market without that house (grey line + band, M-3.1), result (ink tick at the right edge) | Gap tinted blue/orange; final 28-day window as a warm neutral band; direct labels instead of a legend where possible. |
 | **Mini charts** (detail panels, methodology diagrams) | Same encodings, `max-width: 24rem` | One idea per diagram. |
+| **Accuracy bars** (election page, leaderboard, home; T-033) | One bar per house from zero: mean error of the final poll on the common set (M-2.8) | Light grey bars (no interval yet), value at the right, house shape at the bar end when the target plot is on the same page. Unsigned, so never blue/orange. |
+| **Neutral diverging bars** (pollster card; T-033) | One row per election: `ra`, the final poll's mean error minus the other houses' median (M-2.6) | Left = closer to the result, right = further. Grey, never blue/orange: closer/further is not a direction of deviation and gets no verdict colour (§3.2). |
+| **Unit grid** (home; T-033) | One square per house × party, per election, without numbers | Heatmap colours and states (§6); the share of coloured squares is the message. Values in each square's `<title>` and on the heatmap. |
+| **Threshold dots** (home; T-033) | One row per tested house × party: the smaller q of the two cross-election tests on a 0–1 axis, with the 0.05 line | Filled dot below the line, hollow above. |
 
 General rules: direct labels over legends; light gridlines only at round
 values; axis titles in plain words ("puncte procentuale față de media
@@ -287,8 +291,9 @@ blue = over, orange = under, ink-equivalent for the house, grey for the market.
   keyboard-reachable.
 - Each chart: `role="img"`, `<title>`, `<desc>` with the numbers, and a data
   table behind "Datele".
-- Touch targets ≥ 44 px on mobile for cells and disclosure rows (to verify in
-  T-030).
+- Touch targets ≥ 44 px on mobile for cells and disclosure rows. The ↗
+  source button keeps its small visual size inside a line of text and gets a
+  44 × 44 px tap area from an invisible pseudo-element (T-033).
 - `lang="ro"` on public pages; Romanian diacritics with comma below.
 - No motion is needed to understand anything; if animation is added later, it
   respects `prefers-reduced-motion`.

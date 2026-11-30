@@ -1,13 +1,12 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, party, switcher %}
+{% from "_macros.html.j2" import caveats, party, switcher, takeaway %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
 <div class="page-head">
   <p class="eyebrow">{{ t('timeline.eyebrow') }} · {{ label }}</p>
   <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
   <p class="question">{{ t('campaigns.question') }}</p>
-  <p class="finding finding--page">{{ finding }}</p>
-  {% if meta %}<p class="finding-meta">{{ meta }}</p>{% endif %}
+  {{ takeaway(t, finding, meta, tags) }}
 </div>
 <div class="selectors">
   <div><p class="eyebrow">{{ t('timeline.other_entities') }}</p>{{ switcher(other_entities, t('timeline.other_entities')) }}</div>
