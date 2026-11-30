@@ -18,14 +18,15 @@ from sondaje.cli import main
 from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
 from sondaje.site.build import build_site, environment
-from sondaje.site.data import load_site_data, run_pipeline
+from sondaje.site.data import PIPELINE, load_site_data, run_pipeline
 from sondaje.site.fmt import Locale
 from sondaje.site.pages import EQUAL_WEIGHT_SHOW_PP, SiteBuilder
+from sondaje.site.result_first import side
 from sondaje.site.sources import ROLE_INVENTORY, ROLE_NOTES, ROLE_PRIMARY, SourceIndex
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SITE_SRC = REPO_ROOT / "src" / "sondaje" / "site"
-BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ")
+BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ", "intenționat", "plătit")
 
 # --- routes ---------------------------------------------------------------------------------
 
@@ -542,23 +543,37 @@ def test_home_shows_three_to_five_key_findings_from_build(built, site_data) -> N
     per_election = site_data.rankings[site_data.rankings["election_id"] != "all"]
     assert ro.number(per_election["mae_common"].min(), 2) in html
     assert ro.number(per_election["mae_common"].max(), 2) in html
-    he = site_data.house_effects[site_data.house_effects["entity_id"] != "_others"]
-    assert ro.signed(he.loc[he["he"].abs().idxmax(), "he"], 2) in html
-    tested = site_data.tests[site_data.tests["status"] == "tested"]
-    assert ro.number(tested[["t_q", "sign_q"]].min(axis=1).min(), 2) in html
+    # ADR-0016: result-anchored findings lead; the common miss is a primary finding.
+    verdicts = site_data.verdicts
+    constant = verdicts[verdicts["verdict"].isin(["constant_above", "constant_below"])]
+    evaluated = verdicts[verdicts["verdict"] != "insufficient_data"]
+    assert ro("home.kf_verdicts_number", k=len(constant), n=len(evaluated)) in html
+    assert ro.signed(constant.loc[constant["mean_w"].abs().idxmax(), "mean_w"], 1) in html
+    common = site_data.common_miss
+    shared = common[common["shared_miss"].astype(str) == "True"]
+    assert not shared.empty
+    judged = common[common["common_verdict"] != "insufficient_data"]
+    assert ro("home.kf_common_number", k=len(shared), n=len(judged)) in html
+    top = shared.loc[shared["mean_final_e"].abs().idxmax()]
+    assert ro.number(abs(top["mean_final_e"]), 1) in html
+    assert cards[0].split("</article>", 1)[0].count(ro("home.kf_common_topic")) == 1
 
 
 def test_every_pollster_card_opens_with_a_headline_number(built, site_data) -> None:
+    """ADR-0016 (ADR-0010 amended): the card's lead counts verdicts against the result."""
     _, site_dir = built
     ro = Locale.load()
     for pid in site_data.pollster_ids:
         html = _page(site_dir, routes.pollster(pid))
         head = html.split('class="headline"', 1)[1].split("</article>", 1)[0]
         assert 'class="kf__number"' in head
-        ra = site_data.relative_accuracy[site_data.relative_accuracy["pollster_id"] == pid]
-        closer, n = int((ra["ra"] < 0).sum()), int(ra["ra"].notna().sum())
+        verdicts = site_data.verdicts[site_data.verdicts["pollster_id"] == pid]
+        k = int(verdicts["verdict"].isin(["constant_above", "constant_below"]).sum())
+        n = int((verdicts["verdict"] != "insufficient_data").sum())
         if n:
-            assert ro("pollster.headline_number", closer=closer, n=n) in head, pid
+            assert ro("pollster.rf_number", k=k, n=n) in head, pid
+        else:
+            assert ro("takeaway.na") in head, pid
         # ADR-0010: no party or candidate in the first line.
         first_line = head.split("takeaway", 1)[1].split("</p>", 1)[0]
         for entity in site_data.registry.entities["short_name"]:
@@ -596,10 +611,170 @@ def test_figures_follow_a_changed_pipeline_value(built, site_data) -> None:
         (lambda b: b.home(), "12,34"),
         (lambda b: b.election(election_id), "12,34"),
         (lambda b: b.heatmap(cell_election, "campaign"), "\u221211,5"),
-        (lambda b: b.home(), "\u221211,5"),
     ):
         assert value not in _render(page(before))
         assert value in _render(page(after))
+
+
+def test_result_first_figures_follow_a_changed_pipeline_value(built, site_data) -> None:
+    """T-035: every number, colour category and verdict comes from build/campaign_accuracy."""
+    ro = Locale.load()
+    verdicts = site_data.verdicts.copy()
+    constant = verdicts[verdicts["verdict"] == "constant_above"]
+    target = constant["mean_w"].idxmax()
+    pid, eid, entity = verdicts.loc[target, ["pollster_id", "election_id", "entity_id"]]
+    verdicts.loc[target, "mean_w"] = 23.46
+    summary = site_data.house_summary.copy()
+    unit = (
+        (summary["pollster_id"] == pid)
+        & (summary["election_id"] == eid)
+        & (summary["entity_id"] == entity)
+    )
+    summary.loc[unit, "mean_w"] = 23.46
+    deviations = site_data.poll_deviations.copy()
+    row = deviations[
+        (deviations["pollster_id"] == pid)
+        & (deviations["election_id"] == eid)
+        & (deviations["entity_id"] == entity)
+        & (deviations["status"] == "ok")
+    ].index[0]
+    deviations.loc[row, "e"] = -31.7
+    common = site_data.common_miss.copy()
+    shared = common[common["common_verdict"] == "all_below"]
+    cm = shared["mean_final_e"].idxmin()
+    common.loc[cm, "mean_final_e"] = -17.62
+    cm_election = common.loc[cm, "election_id"]
+    changed = dataclasses.replace(
+        site_data,
+        verdicts=verdicts,
+        house_summary=summary,
+        poll_deviations=deviations,
+        common_miss=common,
+    )
+    before, after = SiteBuilder(site_data, ro), SiteBuilder(changed, ro)
+    for page, value in (
+        (lambda b: b.pollster(pid), "+23,5"),
+        (lambda b: b.home(), "+23,5"),
+        (lambda b: b.pollster(pid), "\u221231,7"),
+        (lambda b: b.election(cm_election), "~17,6"),
+        (lambda b: b.home(), "~17,6"),
+    ):
+        assert value not in _render(page(before))
+        assert value in _render(page(after))
+    # A changed verdict category changes the line and its colour.
+    flipped = verdicts.copy()
+    flipped.loc[target, "verdict"] = "constant_below"
+    html = _render(SiteBuilder(dataclasses.replace(changed, verdicts=flipped), ro).pollster(pid))
+    label = site_data.registry.entity_row(entity)["short_name"]
+    assert ro("verdict.constant_below", party=label, value="+23,5") in html
+
+
+def test_grid_side_never_draws_a_missing_value_as_close() -> None:
+    """The display rule of result_first.py: band from build/, edges included as in M-3.5."""
+    assert side(None, "ok", 2.0) == "missing"
+    assert side(float("nan"), "ok", 2.0) == "missing"
+    assert side(0.4, "ok", None) == "unbanded"
+    assert side(0.4, "excluded", 2.0) == "excluded"
+    assert side(2.0, "ok", 2.0) == "close"
+    assert side(-2.0, "ok", 2.0) == "close"
+    assert side(2.01, "ok", 2.0) == "above"
+    assert side(-2.01, "ok", 2.0) == "below"
+
+
+def test_site_pipeline_runs_campaign_accuracy(built) -> None:
+    build_dir, _ = built
+    assert any(step.command == "campaign-accuracy" for step in PIPELINE)
+    for name in ("poll_deviations", "house_summary", "common_miss", "verdicts", "settings"):
+        assert (build_dir / "campaign_accuracy" / f"{name}.csv").exists()
+
+
+def test_pollster_page_leads_with_the_grid_verdicts_and_final_poll(built, site_data) -> None:
+    """ADR-0016: grid of every poll, then one verdict per party, then the final poll; the
+    comparison with other houses is a secondary, collapsed section."""
+    _, site_dir = built
+    ro = Locale.load()
+    for pid in site_data.pollster_ids:
+        html = _page(site_dir, routes.pollster(pid))
+        grid = html.index('class="rgrid"')
+        verdicts = html.index(ro("verdict.title"))
+        final = html.index(f'<h3 class="chart-title section-sm">{ro("final.title")}</h3>')
+        peers = html.index('<details class="disclosure" id="comparatie">')
+        assert grid < verdicts < final < peers, pid
+        assert html.index(ro("pollster.ra_chart_title")) > peers
+        assert '<details class="disclosure" id="comparatie" open' not in html
+
+
+def test_grid_shows_every_headline_poll_against_the_result(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    devs = site_data.poll_deviations
+    for (pid, eid), rows in devs.groupby(["pollster_id", "election_id"]):
+        html = _page(site_dir, routes.pollster(pid))
+        section = html.split(f'id="{eid}"', 1)[1].split("</section>", 1)[0]
+        body = section.split('class="rgrid"', 1)[1].split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+        scenario = rows.groupby("poll_id")["reason"].apply(
+            lambda r: all("not_headline" in str(v) for v in r)
+        )
+        assert body.count("<tr") == int((~scenario).sum()), (pid, eid)
+        assert body.count("tag--final") == int(rows.loc[rows["final_poll"], "poll_id"].nunique()), (
+            pid,
+            eid,
+        )
+        for _, row in rows[rows["status"] == "ok"].iterrows():
+            assert f">{ro.signed(row['e'], 1)}</td>" in body, (pid, eid, row["poll_id"])
+
+
+def test_verdict_lines_use_the_adr0016_wording(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    for _, row in site_data.verdicts.iterrows():
+        html = _page(site_dir, routes.pollster(row["pollster_id"]))
+        section = html.split(f'id="{row["election_id"]}"', 1)[1].split("</section>", 1)[0]
+        label = site_data.registry.entity_row(row["entity_id"])["short_name"]
+        verdict = row["verdict"]
+        if verdict in ("constant_above", "constant_below"):
+            text = ro(f"verdict.{verdict}", party=label, value=ro.signed(row["mean_w"], 1))
+        elif verdict == "close":
+            text = ro("verdict.close", value=ro.signed(row["mean_w"], 1))
+        elif verdict == "unclear":
+            text = ro("verdict.unclear", value=ro.signed(row["mean_w"], 1), why="")[:-2]
+        elif "entity_not_named" in str(row["reason"]):
+            text = label
+        else:
+            text = ro("verdict.insufficient_data", why="")[:-1]
+        assert text in section, (row["pollster_id"], row["election_id"], row["entity_id"])
+
+
+def test_election_page_shows_every_house_over_time_and_the_common_miss(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    devs = site_data.poll_deviations
+    ok = devs[(devs["status"] == "ok") & (devs["entity_id"] != "_others")]
+    for eid in site_data.election_ids:
+        html = _page(site_dir, routes.election(eid))
+        rows = ok[ok["election_id"] == eid]
+        assert html.count('class="chart chart--deviation"') == rows["entity_id"].nunique(), eid
+        legend = html.split('id="h-over-time"', 1)[1].split('class="dv-panels', 1)[0]
+        for pid in rows["pollster_id"].unique():
+            assert site_data.registry.pollster_name(pid) in legend, (eid, pid)
+        panels = html.split('class="dv-panels', 1)[1]
+        assert panels.count('class="dv-dot') == len(rows), eid
+        head = html.split('class="page-head', 1)[1].split("</div>", 1)[0]
+        common = site_data.common_miss[site_data.common_miss["election_id"] == eid]
+        for _, row in common[common["common_verdict"].isin(["all_above", "all_below"])].iterrows():
+            label = site_data.registry.entity_row(row["entity_id"])["short_name"]
+            assert label in head, (eid, label)
+            assert ro.number(abs(row["mean_final_e"]), 1) in html
+
+
+def test_methodology_explains_the_verdict_with_the_build_settings(built, site_data) -> None:
+    _, site_dir = built
+    html = _page(site_dir, routes.METHODOLOGY)
+    section = html.split(f'id="{routes.methodology_anchor("M-3.5")}"', 1)[1].split("</section>")[0]
+    settings = site_data.accuracy_settings
+    assert f"{int(float(settings['accuracy_min_polls']))} sondaje" in section
+    assert f"{round(float(settings['consistency_min']) * 100)}%" in section
+    assert 'id="greseala-comuna"' in html and 'id="tabel"' in html
 
 
 def test_no_ranking_across_elections_on_summary_screens(built, site_data) -> None:
