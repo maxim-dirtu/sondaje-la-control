@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, party, poll_table, switcher %}
+{% from "_macros.html.j2" import caveats, party, poll_table, switcher, takeaway %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.ELECTIONS }}">{{ t('nav.elections') }}</a> / {{ label }}</p>
 {{ switcher(elections, t('nav.elections')) }}
@@ -8,11 +8,22 @@
   <h1>{{ label }}</h1>
   <p class="card__meta">{{ date }}</p>
   <p class="question">{{ t('election.question') }}</p>
-  <p class="finding finding--page">{{ finding }}</p>
+  {{ takeaway(t, finding, finding_meta, ['noci'] if accuracy_chart else ['na']) }}
   <p class="finding-meta">{{ thin_market }}</p>
 </div>
 
-<section class="card" aria-labelledby="h-target">
+<section class="card" aria-labelledby="h-accuracy">
+  <h2 class="card__title" id="h-accuracy">{{ t('accuracy.title') }}</h2>
+  <p class="muted text-small">{{ t('accuracy.caption') }}</p>
+  {% if accuracy_chart %}<div class="chart-narrow">{{ accuracy_chart }}</div>
+  <div class="legend">
+    <span class="legend__item"><span class="legend__swatch legend__swatch--mag"></span>{{ t('accuracy.legend') }}</span>
+    <span class="legend__item">{{ t('accuracy.legend_shape') }}</span>
+  </div>
+  {% else %}<div class="callout callout--insufficient"><p>{{ t('election.finding_none') }}</p></div>{% endif %}
+</section>
+
+<section class="card section" aria-labelledby="h-target">
     <h2 class="card__title" id="h-target">{{ t('election.target_title') }}</h2>
     <p class="muted text-small">{{ t('election.target_caption') }}</p>
     {% if chart %}{{ chart }}{% else %}<div class="callout callout--insufficient"><p>{{ t('election.finding_none') }}</p></div>{% endif %}

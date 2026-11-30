@@ -1,10 +1,11 @@
 {% extends "base.html.j2" %}
+{% from "_macros.html.j2" import takeaway %}
 {% block content %}
 <div class="page-head">
   <p class="eyebrow">{{ t('sources.eyebrow') }}</p>
   <h1>{{ t('sources.title') }}</h1>
   <p class="question">{{ t('sources.question') }}</p>
-  <p class="finding finding--page">{{ lead }}</p>
+  {{ takeaway(t, lead, t('sources.lead_meta')) }}
 </div>
 {% for g in groups %}
 <section class="card section">
