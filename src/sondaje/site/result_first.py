@@ -63,6 +63,10 @@ SIDE_CSS: dict[str, str] = {
 colour: it gets no verdict either, because its content differs between houses (M-3.5)."""
 NOT_HEADLINE = "not_headline"
 OK = "ok"
+SOFT_VERDICT_PP = 3.0
+"""Below this ``|mean_w|`` (pp), a constant verdict uses the softer "a little above / below the
+result" wording (locale keys ``verdict.constant_*_soft``; owner decision 2026-11-30, T-035). A
+wording rule only: the verdict category comes from build/ unchanged."""
 
 
 def _present(value: Any) -> bool:
@@ -172,7 +176,12 @@ class ResultFirst:
         party = self.entity_label(row["entity_id"])
         value = t.signed(row["mean_w"], 1)
         reasons = _parts(row["reason"])
-        if verdict in CONSTANT or verdict == "close":
+        if verdict in CONSTANT:
+            mean = _f(row["mean_w"])
+            soft = mean is not None and abs(mean) < SOFT_VERDICT_PP
+            key = f"verdict.{verdict}_soft" if soft else f"verdict.{verdict}"
+            return t(key, party=party, value=value)
+        if verdict == "close":
             return t(f"verdict.{verdict}", party=party, value=value)
         if verdict == "unclear":
             why = next(

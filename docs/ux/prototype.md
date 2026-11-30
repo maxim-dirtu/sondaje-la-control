@@ -119,6 +119,7 @@ figure.
 | **Grid cell side** (T-035): close when `|e| ≤ band` (edges included), above/below beyond it; `band` = `house_summary.band` of the unit, else `common_miss.band` of the same election and party; no band → value without colour (dashed outline), never "close" | M-3.5 "close" band; ADR-0016 |
 | A poll row whose status is not `ok` (another ballot, published after the vote, no fieldwork date) keeps its values but no colour, with its reason; alternative scenarios (`not_headline`) are left out of the grid and counted under it; the common "Alții" column is never coloured (no verdict) | M-3.5 (T-035) |
 | The "Media" row and the verdict lines take the colour of the stored `verdict`; the magnitude shown is `mean_w`; parties the house never named are listed in one line | M-3.5, ADR-0016 (T-035) |
+| A constant verdict (`constant_above` / `constant_below`) with `|mean_w|` < 3 p.p. reads "a pus constant {partid} **puțin** mai sus / mai jos decât rezultatul"; at 3 p.p. and above, the ADR-0016 wording (`SOFT_VERDICT_PP` in `result_first.py`; wording only, the category is unchanged) | owner decision 2026-11-30 (T-035) |
 | The election chart over time shows only rows with status `ok` (the polls that enter the verdict), one shared y scale per election, the common-miss band | M-3.5 (T-035) |
 
 Phones (≤ 40rem) get a narrower variant of the wider new charts, so their

@@ -21,7 +21,7 @@ from sondaje.site.build import build_site, environment
 from sondaje.site.data import PIPELINE, load_site_data, run_pipeline
 from sondaje.site.fmt import Locale
 from sondaje.site.pages import EQUAL_WEIGHT_SHOW_PP, SiteBuilder
-from sondaje.site.result_first import side
+from sondaje.site.result_first import SOFT_VERDICT_PP, side
 from sondaje.site.sources import ROLE_INVENTORY, ROLE_NOTES, ROLE_PRIMARY, SourceIndex
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -669,6 +669,26 @@ def test_result_first_figures_follow_a_changed_pipeline_value(built, site_data) 
     assert ro("verdict.constant_below", party=label, value="+23,5") in html
 
 
+def test_constant_verdict_is_softer_below_the_threshold(built, site_data) -> None:
+    """Owner decision 2026-11-30: |mean_w| < 3 p.p. reads "puțin mai sus / mai jos"."""
+    ro = Locale.load()
+    builder = SiteBuilder(site_data, ro)
+    row = site_data.verdicts[site_data.verdicts["verdict"] == "constant_above"].iloc[0].copy()
+    label = site_data.registry.entity_row(row["entity_id"])["short_name"]
+    assert SOFT_VERDICT_PP == 3.0
+    for verdict, value, soft in (
+        ("constant_above", 2.96, True),
+        ("constant_above", 3.0, False),
+        ("constant_below", -2.96, True),
+        ("constant_below", -3.04, False),
+    ):
+        row["verdict"], row["mean_w"] = verdict, value
+        key = f"verdict.{verdict}_soft" if soft else f"verdict.{verdict}"
+        expected = ro(key, party=label, value=ro.signed(value, 1))
+        assert builder.verdict_text(row) == expected
+        assert ("pu\u021bin" in expected) is soft
+
+
 def test_grid_side_never_draws_a_missing_value_as_close() -> None:
     """The display rule of result_first.py: band from build/, edges included as in M-3.5."""
     assert side(None, "ok", 2.0) == "missing"
@@ -733,7 +753,8 @@ def test_verdict_lines_use_the_adr0016_wording(built, site_data) -> None:
         label = site_data.registry.entity_row(row["entity_id"])["short_name"]
         verdict = row["verdict"]
         if verdict in ("constant_above", "constant_below"):
-            text = ro(f"verdict.{verdict}", party=label, value=ro.signed(row["mean_w"], 1))
+            key = verdict + ("_soft" if abs(row["mean_w"]) < SOFT_VERDICT_PP else "")
+            text = ro(f"verdict.{key}", party=label, value=ro.signed(row["mean_w"], 1))
         elif verdict == "close":
             text = ro("verdict.close", value=ro.signed(row["mean_w"], 1))
         elif verdict == "unclear":

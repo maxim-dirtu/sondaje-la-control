@@ -90,8 +90,8 @@ As in [T-033](T-033-visual-summaries.md):
 - [x] `docs/ux/` matches the new screens.
 - [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
       and `uv run sondaje validate` pass.
-- [ ] **The owner has reviewed the prototype, and the feedback is in the Log.**
-      (Pending: owner review after hand-off.)
+- [x] **The owner has reviewed the prototype, and the feedback is in the Log.**
+      (Owner approved PR #41 on 2026-11-30; see Log.)
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
@@ -103,7 +103,8 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   pure reader and give the units without a band (`insufficient_data`) a band
   too. Today the site falls back to `common_miss.band` and, failing that,
   shows the value uncoloured ("fără prag de comparație").
-- **Verdict vs cell colours.** A unit can be `constant_above` (interval above
+- **Verdict vs cell colours.** (Resolved 2026-11-30: owner chose the soft
+  wording below 3 p.p.; see Log.) A unit can be `constant_above` (interval above
   zero) while most of its cells are grey (inside the close band), e.g.
   AtlasIntel × Nicușor Dan, prez. 2025 t1 (+2,5 p.p., three grey
   cells). This is M-3.5 as written (the "close" verdict asks for the whole
@@ -170,10 +171,16 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
     `<details>` open: no page overflows horizontally; at 375 px the grid
     scrolls inside its own box (674 px of content in a 294 px box) with the
     date column sticky.
+- 2026-11-30 (owner, via coordinator): the owner reviewed the prototype and
+  approved PR #41; feedback: "nimic". Decision on open question 2: a constant
+  verdict with `|mean_w|` < 3 p.p. reads "a pus constant {party} puțin mai
+  sus / puțin mai jos decât rezultatul (+x p.p.)"; at 3 p.p. and above the
+  ADR-0016 wording stays. Implemented as a display rule (`SOFT_VERDICT_PP` in
+  `result_first.py`, documented in docs/ux/prototype.md), with a test on both
+  sides of the threshold.
 
 ### Next steps
-1. Owner review of the prototype (`uv run sondaje site --serve`); record the
-   feedback in this Log, then the coordinator sets `done`.
+1. None: approved; the coordinator merges PR #41.
 
 ## Outcome
 **Done.** The prototype leads with the official result (ADR-0016).
