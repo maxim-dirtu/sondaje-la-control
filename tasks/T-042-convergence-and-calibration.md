@@ -1,11 +1,11 @@
 ---
 id: T-042
 title: Convergence flag and its calibration
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-023]
-owner: null
-branch: null
+owner: agent:opus T-042
+branch: task/T-042-convergence-and-calibration
 methodology: [M-3.3]
 created: 2026-11-30
 updated: 2026-11-30
