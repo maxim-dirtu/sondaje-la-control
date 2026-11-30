@@ -1,11 +1,11 @@
 ---
 id: T-034
 title: Result-anchored campaign accuracy
-status: todo          # todo | in-progress | review | done | blocked | dropped
+status: in-progress   # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-020, T-021]
-owner: null
-branch: null
+owner: "agent:opus T-034"
+branch: task/T-034-result-anchored-accuracy
 methodology: [M-3.5]  # new section added by this task (ID proposed); also M-1.3, M-1.4, M-2.1, M-3.2, M-4.1
 created: 2026-11-30
 updated: 2026-11-30
@@ -153,6 +153,15 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   polls shown; the verdict weights the last weeks more and rewards a
   consistent direction; the verdict wording); the weighting scheme and the
   thresholds are for this task to decide and log.
+- 2026-11-30 (agent:opus T-034): task picked up; branch
+  `task/T-034-result-anchored-accuracy`, worktree `..\sondaje-wt\T-034`.
+
+### Next steps
+- [ ] Publish the output schema (this file + METHODOLOGY M-3.5 draft).
+- [ ] Log the seven decisions.
+- [ ] Implement `src/sondaje/metrics/accuracy_campaign.py` + CLI.
+- [ ] Tests (synthetic + real-data run).
+- [ ] Final METHODOLOGY text, parameter rows; Outcome; status review.
 
 ## Outcome
 Filled in when the task moves to `review`.
