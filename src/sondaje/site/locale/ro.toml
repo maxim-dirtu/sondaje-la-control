@@ -32,7 +32,7 @@ more = "Mai multe"
 [site]
 brand = "Sondaje la control"
 lang = "ro"
-prototype_bar = "Prototip intern (T-030, T-033), nepublic. Cifrele vin din rezultatele pipeline-ului (build/), generate pe {date}. Textele sunt provizorii."
+prototype_bar = "Prototip intern (T-030, T-033, T-035), nepublic. Cifrele vin din rezultatele pipeline-ului (build/), generate pe {date}. Textele sunt provizorii."
 fiction_banner = "Date fictive — doar pentru ilustrare. Această pagină folosește date de test, nu date reale."
 footer = "Prototip intern T-030 · {polls} sondaje înregistrate · date preluate până la {retrieved} · metodologia: docs/METHODOLOGY.md"
 right_of_reply = "Dreptul la replică al institutelor: în pregătire (T-053)."
