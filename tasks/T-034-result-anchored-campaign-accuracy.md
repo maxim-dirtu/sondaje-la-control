@@ -385,11 +385,12 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 ### Next steps
 - [x] Publish the output schema (this file + METHODOLOGY M-3.5 draft).
 - [x] Log the seven decisions (D-1 … D-9).
-- [ ] Implement `src/sondaje/metrics/accuracy_campaign.py` + CLI
+- [x] Implement `src/sondaje/metrics/accuracy_campaign.py` + CLI
       (`campaign-accuracy`, one line in `cli.py`), config dataclass
       `CampaignAccuracyConfig` in the module.
-- [ ] Tests (synthetic + real-data run).
-- [ ] Final METHODOLOGY text, parameter rows; Outcome; status review.
+- [x] Tests `tests/test_metrics_accuracy_campaign.py` (synthetic + real data).
+- [ ] Full checks; worked example in the Log; final METHODOLOGY text; Outcome;
+      status review; rebase on main.
 
 ## Outcome
 Filled in when the task moves to `review`.
