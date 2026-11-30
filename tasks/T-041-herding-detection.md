@@ -220,6 +220,11 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   it, with no `n`, or with `Var_expected ≤ 0` the unit is `insufficient_data`.
   Reported with the χ² 90% interval and a one-sided p-value; the flag is
   `ratio < herding_flag`."
+- 2026-11-30 (coordinator): **owner accepted all five recommended defaults**
+  (within-regime variance; minimum counted per regime; T-043 penalty also
+  requires `ci90_high < 1`; market-noise correction; `ratio_deviation` as
+  context only) and approved PR #37. The proposed M-3.4 text above goes into
+  METHODOLOGY.md in a coordinator housekeeping PR.
 
 ## Outcome
 **Status: review.** `sondaje.metrics.herding` (Implements METHODOLOGY M-3.4)
