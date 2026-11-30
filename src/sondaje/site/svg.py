@@ -23,6 +23,16 @@ def nice_extent(values: Sequence[float], minimum: float = 5.0, step: float = 5.0
     return max(minimum, math.ceil(top / step) * step)
 
 
+NARROW_WIDTH = 360
+"""Width, in SVG units, of the phone variant of a chart: text stays legible at 375 px."""
+
+
+def responsive(wide: Markup, narrow: Markup) -> Markup:
+    """A wide chart for tablets and desktops and a narrow one for phones (components.css
+    ``.only-wide`` / ``.only-narrow``, switched at 40rem)."""
+    return Markup(f'<div class="only-wide">{wide}</div><div class="only-narrow">{narrow}</div>')
+
+
 @dataclass(frozen=True)
 class BarRow:
     label: str
@@ -33,7 +43,10 @@ class BarRow:
     high: float | None = None
     fill: str = "clear"
     """``clear``: solid bar, the interval excludes zero; ``ns``: hollow bar, it does not;
-    ``noci``: light bar, no confidence interval is available yet."""
+    ``noci``: light bar, no confidence interval is available yet; ``neutral``: light grey bar
+    for a signed value that is not a direction of deviation (closer to / further from the
+    result than the other houses), so it never takes the over/under colours (visual-language
+    §3.1, §3.2)."""
     whisker: str = "solid"
     """``solid``: 90% interval; ``dashed``: 90% interval from few polls; ``dotted``: the range
     across the sensitivity grid (not a confidence interval)."""
@@ -50,9 +63,10 @@ def diverging_bars(
     extent: float | None = None,
     css_id: str = "db",
     width: int = 520,
+    label_width: int = 120,
 ) -> Markup:
     """Diverging bar chart: left = underestimates, right = overestimates, whisker = interval."""
-    label_w, value_w, row_h, top = 120, 70, 30, 30
+    label_w, value_w, row_h, top = label_width, 70, 30, 30
     plot_l, plot_r = label_w, width - value_w
     centre = (plot_l + plot_r) / 2
     if extent is None:
@@ -64,14 +78,16 @@ def diverging_bars(
 
     height = top + row_h * len(rows) + 44
     bottom = top + row_h * len(rows)
+    neutral = bool(rows) and all(r.fill == "neutral" for r in rows)
+    under_cls, over_cls = ("t-strong", "t-strong") if neutral else ("t-under", "t-over")
     parts = [
         f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
         f'aria-labelledby="{css_id}-t {css_id}-d">',
         f'<title id="{css_id}-t">{escape(title)}</title>',
         f'<desc id="{css_id}-d">{escape(desc)}</desc>',
-        f'<text x="{_f(centre - 10)}" y="16" text-anchor="end" class="t-under">'
+        f'<text x="{_f(centre - 10)}" y="16" text-anchor="end" class="{under_cls}">'
         f"{escape(under_label)}</text>",
-        f'<text x="{_f(centre + 10)}" y="16" class="t-over">{escape(over_label)}</text>',
+        f'<text x="{_f(centre + 10)}" y="16" class="{over_cls}">{escape(over_label)}</text>',
     ]
     step = 5.0 if extent > 10 else (2.0 if extent <= 6 else 5.0)
     tick = step
@@ -101,8 +117,13 @@ def diverging_bars(
             )
             continue
         x0, x1 = sorted((centre, x(row.value)))
-        kind = "db-over" if row.value > 0 else "db-under"
-        state = {"clear": "", "ns": " is-ns", "noci": " is-noci"}[row.fill]
+        if row.fill == "neutral":
+            kind = "db-neutral"
+        elif row.value > 0:
+            kind = "db-over"
+        else:
+            kind = "db-under"
+        state = {"clear": "", "ns": " is-ns", "noci": " is-noci", "neutral": ""}[row.fill]
         parts.append(
             f'<rect class="{kind}{state}" x="{_f(x0)}" y="{y}" width="{_f(max(x1 - x0, 1))}" '
             f'height="14" rx="2"/>'
@@ -123,7 +144,12 @@ def diverging_bars(
                         f'<line class="whisker" x1="{_f(edge)}" y1="{mid - 5}" '
                         f'x2="{_f(edge)}" y2="{mid + 5}"/>'
                     )
-        cls = "t-ns" if row.fill == "ns" else ("t-over" if row.value > 0 else "t-under")
+        if row.fill == "neutral":
+            cls = "t-strong"
+        elif row.fill == "ns":
+            cls = "t-ns"
+        else:
+            cls = "t-over" if row.value > 0 else "t-under"
         parts.append(
             f'<text x="{plot_r + 10}" y="{y + 11}" class="{cls}">{escape(row.value_text)}</text>'
         )
@@ -385,5 +411,208 @@ def timeline(
             f"{escape(result_label)}</text>"
         )
     parts.append(f'<line class="axis" x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}"/>')
+    parts.append("</svg>")
+    return Markup("".join(parts))
+
+
+@dataclass(frozen=True)
+class MagnitudeRow:
+    label: str
+    value: float
+    value_text: str
+    sublabel: str = ""
+    shape: str | None = None
+    """The house's mark on the target plot of the same page, drawn at the end of the bar."""
+    unverified: bool = False
+
+
+def magnitude_bars(
+    rows: Sequence[MagnitudeRow],
+    *,
+    title: str,
+    desc: str,
+    axis_label: str,
+    extent: float | None = None,
+    css_id: str = "mb",
+    width: int = 520,
+    label_width: int = 120,
+) -> Markup:
+    """Bars from zero for an unsigned value (mean error against the result, M-2.8).
+
+    The bars are light: the pipeline gives no interval for these values yet.
+    """
+    label_w, value_w, top = label_width, 72, 8
+    row_h = 36 if any(r.sublabel for r in rows) else 28
+    plot_l, plot_r = label_w, width - value_w
+    if extent is None:
+        extent = nice_extent([r.value for r in rows])
+    scale = (plot_r - plot_l) / extent
+
+    def x(v: float) -> float:
+        return plot_l + max(0.0, min(extent, v)) * scale
+
+    bottom = top + row_h * len(rows)
+    height = bottom + 40
+    parts = [
+        f'<svg class="chart chart--magnitude" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-labelledby="{css_id}-t {css_id}-d">',
+        f'<title id="{css_id}-t">{escape(title)}</title>',
+        f'<desc id="{css_id}-d">{escape(desc)}</desc>',
+    ]
+    step = 5.0 if extent > 10 else (1.0 if extent <= 4 else 2.0)
+    tick = 0.0
+    while tick <= extent + 1e-9:
+        parts.append(
+            f'<line class="grid" x1="{_f(x(tick))}" y1="{top}" x2="{_f(x(tick))}" y2="{bottom}"/>'
+        )
+        parts.append(
+            f'<text x="{_f(x(tick))}" y="{bottom + 16}" text-anchor="middle">{_f(tick)}</text>'
+        )
+        tick += step
+    for i, row in enumerate(rows):
+        y = top + i * row_h + 6
+        parts.append(f'<text x="0" y="{y + 11}" class="t-label">{escape(row.label)}</text>')
+        if row.sublabel:
+            parts.append(f'<text x="0" y="{y + 25}" class="t-small">{escape(row.sublabel)}</text>')
+        x1 = x(row.value)
+        parts.append(
+            f'<rect class="mag-bar" x="{_f(plot_l)}" y="{y}" width="{_f(max(x1 - plot_l, 1))}" '
+            f'height="16" rx="2"/>'
+        )
+        if row.shape:
+            css = "im-dot is-unverified" if row.unverified else "im-dot"
+            parts.append(shape(row.shape, x1, y + 8, 5, css))
+        parts.append(
+            f'<text x="{plot_r + 10}" y="{y + 12}" class="t-strong">{escape(row.value_text)}</text>'
+        )
+    parts.append(
+        f'<line class="axis" x1="{_f(plot_l)}" y1="{top - 2}" x2="{_f(plot_l)}" y2="{bottom}"/>'
+    )
+    parts.append(
+        f'<text x="{_f((plot_l + plot_r) / 2)}" y="{bottom + 34}" text-anchor="middle">'
+        f"{escape(axis_label)}</text>"
+    )
+    parts.append("</svg>")
+    return Markup("".join(parts))
+
+
+@dataclass(frozen=True)
+class UnitCell:
+    css: str
+    """Heat class (``h-o2``…), ``is-ns``, ``is-insufficient``; ``is-low`` may be appended."""
+    title: str
+
+
+@dataclass(frozen=True)
+class UnitGroup:
+    label: str
+    rows: Sequence[tuple[str, Sequence[UnitCell]]]
+    """(house label, its cells in the entity order of the election)."""
+
+
+def unit_grid(
+    groups: Sequence[UnitGroup],
+    *,
+    title: str,
+    desc: str,
+    css_id: str = "ug",
+    label_width: int = 86,
+    cell: int = 15,
+    gap: int = 3,
+) -> Markup:
+    """A mini heatmap per election, without numbers: one square per house and entity.
+
+    The squares use the heatmap encoding (colour only when the interval excludes zero), so the
+    share of coloured squares is visible at a glance.
+    """
+    pitch = cell + gap
+    cols = max((len(c) for g in groups for _, c in g.rows), default=1)
+    width = label_width + cols * pitch
+    parts: list[str] = []
+    y = 0
+    for group in groups:
+        y += 14
+        parts.append(f'<text x="0" y="{y}" class="t-label">{escape(group.label)}</text>')
+        y += 6
+        for house, cells in group.rows:
+            parts.append(f'<text x="0" y="{y + cell - 3}" class="t-small">{escape(house)}</text>')
+            for j, c in enumerate(cells):
+                parts.append(
+                    f'<rect class="unit {escape(c.css)}" x="{label_width + j * pitch}" y="{y}" '
+                    f'width="{cell}" height="{cell}" rx="2"><title>{escape(c.title)}</title></rect>'
+                )
+            y += pitch
+        y += 8
+    head = (
+        f'<svg class="chart chart--units" viewBox="0 0 {width} {y}" role="img" '
+        f'aria-labelledby="{css_id}-t {css_id}-d">'
+        f'<title id="{css_id}-t">{escape(title)}</title>'
+        f'<desc id="{css_id}-d">{escape(desc)}</desc>'
+    )
+    return Markup(head + "".join(parts) + "</svg>")
+
+
+@dataclass(frozen=True)
+class DotRow:
+    label: str
+    value: float
+    value_text: str
+    below: bool
+    """The value is below the threshold: a filled dot; otherwise a hollow one."""
+
+
+def threshold_dots(
+    rows: Sequence[DotRow],
+    *,
+    threshold: float,
+    threshold_label: str,
+    title: str,
+    desc: str,
+    axis_label: str,
+    css_id: str = "td",
+    width: int = 520,
+    label_width: int = 150,
+) -> Markup:
+    """Values on a 0 to 1 scale (q-values of M-4.5) against a threshold line."""
+    value_w, row_h, top = 56, 26, 24
+    plot_l, plot_r = label_width, width - value_w
+
+    def x(v: float) -> float:
+        return plot_l + max(0.0, min(1.0, v)) * (plot_r - plot_l)
+
+    bottom = top + row_h * len(rows)
+    parts = [
+        f'<svg class="chart chart--dots" viewBox="0 0 {width} {bottom + 40}" role="img" '
+        f'aria-labelledby="{css_id}-t {css_id}-d">',
+        f'<title id="{css_id}-t">{escape(title)}</title>',
+        f'<desc id="{css_id}-d">{escape(desc)}</desc>',
+        f'<rect class="threshold-band" x="{_f(plot_l)}" y="{top}" '
+        f'width="{_f(x(threshold) - plot_l)}" height="{bottom - top}"/>',
+        f'<line class="zero" x1="{_f(x(threshold))}" y1="{top - 6}" x2="{_f(x(threshold))}" '
+        f'y2="{bottom}"/>',
+        f'<text x="{_f(x(threshold) + 4)}" y="{top - 8}" class="t-strong">'
+        f"{escape(threshold_label)}</text>",
+    ]
+    for tick in (0.0, 0.25, 0.5, 0.75, 1.0):
+        parts.append(
+            f'<line class="grid" x1="{_f(x(tick))}" y1="{top}" x2="{_f(x(tick))}" y2="{bottom}"/>'
+        )
+        label = f"{tick:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+        parts.append(
+            f'<text x="{_f(x(tick))}" y="{bottom + 16}" text-anchor="middle">{label}</text>'
+        )
+    for i, row in enumerate(rows):
+        cy = top + i * row_h + row_h / 2
+        parts.append(f'<text x="0" y="{_f(cy + 4)}" class="t-label">{escape(row.label)}</text>')
+        css = "im-dot" if row.below else "im-dot is-ns"
+        parts.append(shape("circle", x(row.value), cy, 5.5, css))
+        parts.append(
+            f'<text x="{plot_r + 10}" y="{_f(cy + 4)}" class="t-strong">'
+            f"{escape(row.value_text)}</text>"
+        )
+    parts.append(
+        f'<text x="{_f((plot_l + plot_r) / 2)}" y="{bottom + 34}" text-anchor="middle">'
+        f"{escape(axis_label)}</text>"
+    )
     parts.append("</svg>")
     return Markup("".join(parts))

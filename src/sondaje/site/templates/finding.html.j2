@@ -1,13 +1,12 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, party, switcher %}
+{% from "_macros.html.j2" import caveats, party, switcher, takeaway %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
 <div class="page-head">
   <p class="eyebrow">{{ t('finding.eyebrow') }} · {{ label }}</p>
   <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
   <p class="question">{{ t('heatmap.question') }}</p>
-  <p class="finding finding--page">{{ finding }}</p>
-  <p class="finding-meta">{{ meta }} {{ src }} {{ verification }}</p>
+  {{ takeaway(t, finding, meta, ['noci']) }}
 </div>
 <div class="selectors">
   <div><p class="eyebrow">{{ t('timeline.other_entities') }}</p>{{ switcher(other_entities, t('timeline.other_entities')) }}</div>
@@ -16,7 +15,7 @@
 
 <section class="card section-sm">
   <p class="muted text-small">{{ t('pollster.final_chart_caption', name=house) }}</p>
-  {{ chart }}
+  <div class="chart-narrow">{{ chart }}</div>
   <div class="legend">
     <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('pollster.legend_noci') }}</span>
     <span class="legend__item">{{ t('pollster.legend_range') }}</span>

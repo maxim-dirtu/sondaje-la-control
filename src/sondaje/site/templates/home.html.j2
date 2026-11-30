@@ -1,12 +1,42 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats %}
+{% from "_macros.html.j2" import caveats, takeaway %}
 {% block content %}
-<div class="page-head">
+<div class="page-head hero">
   <p class="eyebrow">{{ t('home.eyebrow') }}</p>
   <h1>{{ t('home.title') }}</h1>
-  <p class="finding finding--page">{{ lead }}</p>
+  {{ takeaway(t, conclusion, conclusion_meta, ['low']) }}
+  <dl class="stats stats--hero">
+    {% for label, value, small in stats %}<div class="stat"><dt>{{ label }}</dt><dd>{{ value }}{% if small %} <small>{{ small }}</small>{% endif %}</dd></div>{% endfor %}
+  </dl>
 </div>
-<h2 class="section-title">{{ t('home.screens') }}</h2>
+
+<h2 class="section-title">{{ t('home.findings_title') }}</h2>
+<div class="kf-grid">
+  {% for f in findings %}
+  <article class="card kf{% if f.wide %} kf--wide{% endif %}{% if 'low' in f.tags or 'na' in f.tags %} card--dashed{% endif %}" aria-labelledby="kf-{{ loop.index }}">
+    <p class="eyebrow" id="kf-{{ loop.index }}">{{ loop.index }} · {{ f.topic }}</p>
+    <div class="kf__head">
+      <p class="kf__number">{{ f.number }}</p>
+      {% if f.number_label %}<p class="kf__unit">{{ f.number_label }}</p>{% endif %}
+    </div>
+    {{ takeaway(t, f.text, f.meta, f.tags, page=False) }}
+    {% if f.chart %}<div class="kf__chart">{{ f.chart }}</div>{% endif %}
+    {% if f.charts %}
+    <div class="kf__multiples">
+      {% for c in f.charts %}<div><p class="chart-title"><a href="{{ c.route }}">{{ c.label }}</a></p>{{ c.chart }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if f.link %}<p class="kf__link"><a href="{{ f.route }}">{{ f.link }} &rarr;</a></p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+<aside class="callout callout--insufficient section" aria-labelledby="h-unavailable">
+  <p class="callout__title" id="h-unavailable">{{ t('home.unavailable_title') }}</p>
+  <p class="tag-row">{% for item in unavailable %}<span class="tag tag--na">{{ item }}</span> {% endfor %}</p>
+</aside>
+
+<h2 class="section-title section">{{ t('home.screens') }}</h2>
 <div class="grid-3">
   {% for s in screens %}
   <a class="card card--link" href="{{ s.route }}">

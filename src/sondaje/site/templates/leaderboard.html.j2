@@ -1,23 +1,19 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, grade_inline %}
+{% from "_macros.html.j2" import caveats, grade_inline, takeaway %}
 {% block content %}
 <div class="page-head">
   <p class="eyebrow">{{ t('leaderboard.eyebrow') }}</p>
   <h1>{{ t('leaderboard.title') }}</h1>
   <p class="question">{{ t('leaderboard.question') }}</p>
-  <p class="finding finding--page">{{ finding }}</p>
+  {{ takeaway(t, conclusion, finding, ['noci']) }}
 </div>
 
 <div class="grid-4">
   {% for c in cards %}
   <a class="card card--link{% if c.grade.state == 'unrated' %} card--dashed{% endif %}" href="{{ c.route }}">
-    <div class="card__head">
-      <div>
-        <p class="card__title">{{ c.name }}</p>
-        <p class="card__meta">{{ c.coverage }}</p>
-        <p class="section-sm">{{ grade_inline(c.grade) }}</p>
-      </div>
-    </div>
+    <p class="card__title">{{ c.name }}</p>
+    <p class="card__meta">{{ c.coverage }}</p>
+    <p class="section-sm">{{ grade_inline(c.grade) }}</p>
   </a>
   {% endfor %}
 </div>
@@ -32,8 +28,12 @@
   </div>
   <p class="finding">{{ b.finding }}</p>
   <p class="finding-meta">{{ b.stability }}</p>
+  {% if b.chart %}<div class="chart-narrow section-sm">{{ b.chart }}</div>
+  <div class="legend"><span class="legend__item"><span class="legend__swatch legend__swatch--mag"></span>{{ t('accuracy.legend') }}</span></div>{% endif %}
   {% if b.two_houses %}<p class="callout callout--insufficient">{{ t('states.two_houses') }}</p>{% endif %}
-  <div class="table-wrap">
+  <details class="disclosure section-sm">
+  <summary>{{ t('leaderboard.table_title') }}</summary>
+  <div class="disclosure__body table-wrap">
   <table class="table">
     <thead><tr>
       <th class="num">{{ t('leaderboard.col_place') }}</th>
@@ -69,6 +69,7 @@
     </tbody>
   </table>
   </div>
+  </details>
 </section>
 {% endfor %}
 

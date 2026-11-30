@@ -62,6 +62,9 @@ class MethodologyConfig:
     """M-3.3: closing ratio for the convergence flag."""
     herding_flag: float = 0.5
     """M-3.4: variance ratio below which herding is flagged."""
+    herding_min_polls: int = 5
+    """M-3.4: minimum number of polls of a (house, entity, election) for a variance ratio
+    (T-041: polls used, minus one per extra ballot regime; see :mod:`sondaje.metrics.herding`)."""
     n0: int = 3
     """M-5.2: shrinkage prior strength (number of elections)."""
     trust_weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_TRUST_WEIGHTS))
@@ -74,6 +77,10 @@ class MethodologyConfig:
             raise ValueError("campaign_days must be >= 0")
         if self.tau <= 0:
             raise ValueError("tau must be > 0")
+        if self.herding_flag <= 0:
+            raise ValueError("herding_flag must be > 0")
+        if self.herding_min_polls < 2:
+            raise ValueError("herding_min_polls must be >= 2")
         if not 0 <= self.small_party_threshold < 1:
             raise ValueError("small_party_threshold must be in [0, 1)")
         if not 0 <= self.lt_fraction <= 1:

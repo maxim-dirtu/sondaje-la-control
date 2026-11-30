@@ -28,6 +28,7 @@ from sondaje.ingest.extract_pdf import register as register_extract_pdf
 from sondaje.ingest.results import register as register_ingest_results
 from sondaje.metrics.convergence import register as register_convergence
 from sondaje.metrics.errors import register as register_errors
+from sondaje.metrics.herding import register as register_herding
 from sondaje.metrics.market import register as register_market
 from sondaje.metrics.relative import register as register_relative
 from sondaje.prep import register as register_prep
@@ -53,6 +54,7 @@ COMMANDS: list[Registrar] = [
     register_relative,
     register_convergence,
     register_significance,
+    register_herding,
     register_report,
     register_site,
 ]

@@ -1,23 +1,33 @@
 {% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, heat_legend, heat_table, takeaway %}
 {% block content %}
 <div class="page-head">
   <p class="eyebrow">{{ t('heatmap.eyebrow') }}</p>
   <h1>{{ t('heatmap.title') }}</h1>
   <p class="question">{{ t('heatmap.question') }}</p>
+  {{ takeaway(t, conclusion, t('heatmap.cross_election'), ['na']) }}
 </div>
 <nav class="segmented segmented--links" aria-label="{{ t('heatmap.eyebrow') }}">
   {% for name, href, current in views %}<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
 </nav>
-<aside class="callout callout--insufficient section-sm">
-  <p class="callout__title">{{ t('heatmap.pooled_title') }} · {{ t('states.not_available_title') }}</p>
-  <p>{{ t('heatmap.cross_election') }}</p>
-</aside>
-<h2 class="section-title section">{{ t('heatmap.per_election') }}</h2>
-<div class="grid-3">
-  {% for e in items %}
-  <a class="card card--link" href="{{ e.route }}">
-    <p class="card__title">{{ e.label }}</p>
-  </a>
-  {% endfor %}
-</div>
+<div class="card section-sm">{{ heat_legend(t, view, heat_steps) }}</div>
+{% for g in grids %}
+<section class="card section" id="{{ g.election_id }}" aria-labelledby="h-{{ g.election_id }}">
+  <h2 class="card__title" id="h-{{ g.election_id }}"><a href="{{ g.route }}">{{ g.label }}</a></h2>
+  {{ takeaway(t, g.finding, g.meta, g.tags, page=False) }}
+  <div class="section-sm">{{ heat_table(t, g, view) }}</div>
+  <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ g.route }}">{{ t('heatmap.open_election') }}</a> · <a href="{{ g.election_route }}">{{ t('pollster.link_election', election=g.label) }}</a></p>
+</section>
+{% endfor %}
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('heatmap.read_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('heatmap.read_body') }}</p></div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('heatmap.why_others_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('heatmap.why_others_body') }}</p></div>
+  </details>
+</section>
+<div class="section">{{ caveats(t, preliminary) }}</div>
 {% endblock %}
