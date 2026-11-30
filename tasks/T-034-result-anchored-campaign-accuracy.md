@@ -1,7 +1,7 @@
 ---
 id: T-034
 title: Result-anchored campaign accuracy
-status: review        # todo | in-progress | review | done | blocked | dropped
+status: done        # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-020, T-021]
 owner: "agent:opus T-034"
