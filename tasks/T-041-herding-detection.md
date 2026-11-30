@@ -1,7 +1,7 @@
 ---
 id: T-041
 title: Herding detection
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-020]
 owner: "agent:opus T-041"
