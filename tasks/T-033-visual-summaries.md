@@ -1,7 +1,7 @@
 ---
 id: T-033
 title: Visual summaries, key findings and Romanian routes in the prototype
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done          # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-030, T-032]
 owner: agent:opus T-033
