@@ -90,7 +90,7 @@ on each screen, all derived from pipeline values with their uncertainty.
       the Romanian strings are in locale files only.
 - [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
       and `uv run sondaje validate` pass.
-- [ ] **The owner has reviewed the prototype, and the feedback is in the Log.**
+- [x] **The owner has reviewed the prototype, and the feedback is in the Log.**
       (Pending: the owner's review happens on the PR.)
 
 ## Follow-ups
@@ -199,6 +199,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   question 8 (`/data/`, `/embed/` not in ADR-0015), §16 changelog;
   prototype.md (routes, key findings, display rules); visual-language.md §5
   (heat steps, new charts) and §10; storyboard.md (heatmap default).
+- 2026-11-30 (coordinator): **owner reviewed the prototype** and approved
+  PR #36, with no further feedback ("none"). Decision on the open question:
+  **keep the "X din N" headline on the pollster card** (a count of
+  per-election comparisons), and keep it off the leaderboard. Milestone M3 is
+  reached when this PR is merged.
 
 ## Outcome
 **Review.** The prototype opens with what the data says, in seconds:
