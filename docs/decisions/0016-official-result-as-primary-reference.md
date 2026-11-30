@@ -10,9 +10,9 @@ The prototype's most visible screens (the heatmap, the key findings and the
 pollster card) compare each house with the **average of the other houses**
 (M-2.5 relative house effect, M-3.2 campaign house effect). That measures who
 is *different from the group*, not who is *wrong*. If four of five houses
-overstate a party, the accurate fifth house looks "biased" the other way. This
-happened in the real data: a house shown far "above the others" on a party was
-the closest to the official result.
+overstate a party, the accurate fifth house looks "biased" the other way. The
+owner pointed out this pattern in the prototype: a house shown far "above the
+others" on a party was among the closest to the official result.
 
 The owner reviewed the prototype and rejected this lead framing. He shared his
 own spreadsheet for another country (not added to the project): every poll of
