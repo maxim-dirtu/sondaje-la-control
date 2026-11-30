@@ -139,6 +139,7 @@ command from the repository root (or your worktree root).
 | Check formatting | `uv run ruff format --check .` |
 | Apply formatting | `uv run ruff format .` |
 | CLI help | `uv run sondaje --help` |
+| Build the prototype site from the pipeline output (`build/site/`) | `uv run sondaje site`; add `--serve` to serve it at http://127.0.0.1:8000/ |
 | Validate all data in `data/` | `uv run sondaje validate` (add `--against main` to also check that registries are append-only; `--strict` makes warnings fail) |
 | Prepare the data (M-1) | `uv run sondaje prep` (`--output build/prep` writes the CSVs) |
 | Error metrics (M-2.1 to M-2.4) | `uv run sondaje errors` (`--output build/errors`; `--zero-floor f` for the log-odds sensitivity) |

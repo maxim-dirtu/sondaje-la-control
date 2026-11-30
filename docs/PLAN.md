@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-11-29 · **Current phase:** 3 (Internal prototype & UX). Phases 0–2 (M0–M2) are complete.
+**Last updated:** 2026-11-30 · **Current phase:** 3 (Internal prototype & UX), with Phase 4 tasks ready to start. Phases 0–2 (M0–M2) are complete.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -49,8 +49,8 @@ the visuals; it does not give final verdicts.
 ## Phases & tasks
 
 Legend: tasks without dependencies inside the same phase can run **in parallel**.
-Task files exist for Phases 0–2, T-030, and T-031. Later phases are refined
-into task files when they start.
+Task files exist for Phases 0–4 (T-030 to T-033 and T-040 to T-043 included).
+Later phases are refined into task files when they start.
 
 ### Phase 0: Foundations
 | ID | Task | Depends on |
@@ -119,9 +119,13 @@ Owner decisions on the T-025 findings, which carry over to T-030:
 | T-030 | Prototype dashboard on real data (leaderboard, house × party heatmap, pollster card, timeline), **applying the post-mock-up decisions**: 28-day window, balanced card lead, provisional grades, notices for post-vote and unverified polls, and a source link (original + archived copy) on every number (I-019) | T-025, T-031 |
 | T-031 | UX concept & design references (storyboards, wireframes, visual language) in [docs/ux/](ux/); mock-ups at [docs/ux/mockups/index.html](ux/mockups/index.html) | none: **can start now** |
 | T-032 | Shareable URLs and the share/export/embed UX concept (ADR-0013); runs in parallel with T-030 | T-031 |
+| T-033 | Visual summaries on the prototype, from the owner's feedback on T-030: a home page with 3–5 key findings, a headline number and one-line conclusion per pollster card, an accuracy chart per election, simpler heatmap colours, a plain-language conclusion on every screen, the heatmap default `campanie`, the Romanian routes of [ADR-0015](decisions/0015-romanian-url-keywords.md), and a 44 px ↗ touch target | T-030, T-032 |
+
+T-030 and T-032 are merged (2026-11-29). The owner explored the T-030
+prototype and asked for more charts and faster conclusions, which is T-033.
 
 **Milestone M3:** the owner can explore every metric visually, through the UX
-concept.
+concept. It is reached when T-033 is merged and the owner has reviewed it.
 
 ### Phase 4: Advanced models & trust score
 | ID | Task | Depends on |
@@ -130,6 +134,14 @@ concept.
 | T-041 | Herding detection (M-3.4) | T-020 |
 | T-042 | Convergence flag + calibration (M-3.3) | T-023 |
 | T-043 | Trust score v1 (M-5) | T-040, T-041, T-042, T-005 |
+
+The four tasks write tables to `build/` through `sondaje` subcommands, so the
+prototype can read them. Each reports "insufficient data" explicitly where the
+3-election MVP dataset cannot support an estimate. Task files:
+[T-040](../tasks/T-040-bayesian-bias-model.md),
+[T-041](../tasks/T-041-herding-detection.md),
+[T-042](../tasks/T-042-convergence-and-calibration.md),
+[T-043](../tasks/T-043-trust-score-v1.md).
 
 **Milestone M4:** every pollster has a grade, a certainty level, and an
 explanation.
