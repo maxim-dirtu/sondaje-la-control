@@ -432,6 +432,114 @@ Implemented by `sondaje.metrics.herding` (T-041).
   a stable electorate can produce it); it says nothing about a motive
   ([ADR-0003](decisions/0003-neutral-language.md)).
 
+### M-3.5 Campaign accuracy against the result
+The **primary** campaign-long view
+([ADR-0016](decisions/0016-official-result-as-primary-reference.md)): every
+poll of the campaign is compared with the **official result**, not with the
+other houses. A poll fielded months before the vote measures the opinion of
+that moment, so one early deviation is not by itself an error; the verdict
+weights the last weeks more and asks for a **consistent direction**.
+Implemented by `sondaje.metrics.accuracy_campaign` (T-034), command
+`sondaje campaign-accuracy`, outputs in `build/campaign_accuracy/`. The
+choices and their reasons are in the T-034 Log.
+
+- **Per poll.** For every poll and compared entity `j`: the signed deviation
+  `e_j = 100·(s_j − r_j)` (M-2.1) against the result of the poll's target scope
+  (M-1.4: domestic for polls of residents, total where the poll includes the
+  diaspora), its sampling error `SE_j` (M-4.1, `n` from M-1.1 OI-5),
+  `z_j = e_j/SE_j`, and the recency weight
+  `w = 2^(−days_before / half_life_days)` (`half_life_days` = 28). Every poll
+  recorded is listed. A poll **enters the house summary** (status `ok`) only
+  when it is eligible (M-1.3 OI-3, OI-4, M-1.7), ends at most `campaign_days`
+  (120) days before the vote (M-3.2), asked about the final ballot (regime
+  `final_ballot`, M-3.1), names `j`, and has an `n`. Otherwise the row is
+  `excluded` (`not_headline`, `outside_campaign_window`, `different_ballot`) or
+  `insufficient_data` (`published_on_or_after_election_day`,
+  `no_fieldwork_end`, `no_results`, `no_vote_options`, `entity_not_named`,
+  `no_sample_size`, `result_share_0_or_1`). `e` is shown for every eligible
+  poll that names `j` (as M-2.7), and is empty otherwise. The entities of an
+  election are the named entities that at least one eligible poll compares
+  (M-1.2), plus "others".
+- **Different ballot.** A poll asked about a ballot that changed later (a
+  candidate with at least `regime_min_dropped` pp later excluded or withdrawn,
+  M-3.1) is renormalized by M-1.5 as if that candidate's voters split in
+  proportion to the others. That assumption cannot be checked against the
+  result, so such polls are shown but do not enter the summary
+  (`accuracy_regimes = final_ballot`; sensitivity option `all`).
+- **Per house, election and entity** (over the `m` polls used):
+  `mean_w = Σ w_i e_i / Σ w_i`, and the unweighted `mean_e` for comparison.
+  Its uncertainty is `se = max(se_sampling, se_spread)`, with
+  `se_sampling = sqrt(Σ w_i² SE_i²) / Σ w_i` and, for `m ≥ 2`,
+  `se_spread = sqrt( m/(m−1) · Σ w_i² (e_i − mean_w)² ) / Σ w_i` (with equal
+  weights, the standard deviation over `√m`, as in M-3.2). `se_spread` also
+  covers the movement of opinion and polls that disagree. The 90% interval is
+  `mean_w ± 1.645·se`. `n_eff = (Σw)²/Σw²`.
+  **Direction:** `share_above_w = Σ_{e_i>0} w_i / Σ w_i` and `share_below_w`
+  likewise (a deviation of exactly 0 is on neither side).
+  **Final poll:** the house's final poll (M-1.3: latest eligible poll in the
+  `window_days` window, published before the vote), with `final_e` and
+  `final_se`.
+  **Jump:** `jump = final_e − trend_before`, where `trend_before` is the
+  weighted mean (same weights) of the house's used polls before the final poll,
+  with `jump_se = sqrt(final_se² + trend_before_se²)` (sampling errors only).
+  With no earlier poll the jump is empty (notice `no_earlier_polls`). The jump
+  is descriptive: it does not enter the verdict, and a change of opinion near
+  the end can produce it.
+- **Minimum.** A unit is evaluated (`ok`) when `m ≥ accuracy_min_polls` (3)
+  and its final poll is among the polls used. Otherwise it is
+  `insufficient_data` (`entity_not_named`, `below_min_polls`, `no_final_poll`,
+  `final_poll_not_used`) and every estimate is empty; `final_e` is still shown
+  when the final poll names `j`. A unit with exactly the minimum carries the
+  notice `few_polls`.
+- **"Close" band.** `band_j = max(close_band_min_pp, 1.645 · 100 ·
+  sqrt(r̄_j(1−r̄_j) · deff / close_ref_n))`: the 90% margin of error of one
+  poll of `close_ref_n` = 1000 respondents (with the design effect) at the
+  result share, and at least `close_band_min_pp` = 1 pp. `r̄_j` is the mean
+  result share over the polls used.
+- **Verdict** (first match wins; categories of ADR-0016; `reason` lists the
+  conditions that decided it):
+  1. `insufficient_data`: the unit is not evaluated (reason as above).
+  2. `close` ("aproape de rezultat"): the 90% interval lies inside
+     `[−band, +band]` (edges included; `interval_inside_band`).
+  3. `constant_above` ("a pus constant {party} mai sus decât rezultatul"):
+     `ci90_low > 0`, `final_e > 0`, and `share_above_w ≥ consistency_min`
+     (0.75) (`interval_above_zero`, `final_poll_above`, `consistent_above`).
+     `constant_below` is the mirror image.
+  4. `unclear` ("neclar"): anything else. `reason` lists the conditions that
+     hold: `interval_crosses_band` (the interval overlaps the band without
+     lying inside it), `interval_includes_zero`, `final_poll_other_side` (the
+     final poll is not on the side of `mean_w`, or is exactly 0),
+     `mixed_directions` (the weighted share on that side is below
+     `consistency_min`).
+  "Others" (M-1.2) gets no verdict: its content differs between houses; its
+  deviations are shown in the summary. In a two-candidate round the two
+  candidates' deviations are mirror images; both get a verdict, with the
+  notice `two_candidate_mirror`. Units whose polls use only the total sample
+  size (`n_method = sample_size`) carry the notice `n_method_sample_size`:
+  `n` is overstated, so `se` and the interval are too narrow. A unit whose
+  polls are compared with different target scopes (M-1.4) carries
+  `mixed_target_scopes`: each deviation is against its own target.
+- **Common miss** (per election and named entity; "were they all wrong
+  together?"): the houses with a final poll that names `j`, one weight per
+  house (M-1.6): `mean_final_e = (1/H) Σ_h final_e_h`, with
+  `se = sqrt(Σ_h final_se_h²) / H` (sampling only: the houses are the set
+  described, not a sample of houses) and the 90% interval. It needs
+  `common_min_houses` (3) houses (otherwise `insufficient_data`,
+  `below_min_houses`); a house enters when its final poll's row for `j` is
+  `ok`. `common_verdict`, first match wins: `close` (interval
+  inside the band, `r̄` over the final polls); `all_above` / `all_below`
+  (every house on that side and the interval excludes 0); `mixed` (houses on
+  both sides); `unclear` (otherwise). `shared_miss` is true for `all_above`
+  and `all_below`; it is a primary finding (ADR-0016), and it is not any one
+  house's own deviation.
+- **Reading.** A verdict describes the polls' position relative to the result
+  (a systematic deviation or a statistical lean); it says nothing about a
+  motive ([ADR-0003](decisions/0003-neutral-language.md)). The thresholds are
+  fixed in advance, not tuned to the data. With few polls per house most
+  units are `insufficient_data`, and the common miss rests on 3 to 4 houses
+  (I-013). Sensitivity options of the command: `--half-life-days` and
+  `--regimes all`.
+
 ---
 
 ## M-4 Statistical significance
@@ -583,6 +691,12 @@ T-020 task Log.
 | `require_early_interval` | true | M-3.3 | T-042 (sensitivity: false) |
 | `herding_flag` | 0.5 | M-3.4 | T-041 |
 | `herding_min_polls` | 5 | M-3.4 | T-041 |
+| `half_life_days` | 28 days | M-3.5 | T-034 (not validated; sensitivity: 14, 56) |
+| `accuracy_min_polls` | 3 | M-3.5 | T-034 |
+| `consistency_min` | 0.75 | M-3.5 | T-034 |
+| `close_ref_n`, `close_band_min_pp` | 1000, 1 pp | M-3.5 | T-034 |
+| `common_min_houses` | 3 | M-3.5 | T-034 |
+| `accuracy_regimes` | final_ballot | M-3.5 | T-034 (sensitivity: `all`) |
 | `N0` | 3 | M-5.2 | T-043 |
 | Trust weights | see M-5.1 | M-5.1 | T-043 |
 
