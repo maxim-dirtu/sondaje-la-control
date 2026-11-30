@@ -26,6 +26,7 @@ from sondaje.ingest.double_entry import register as register_double_entry_diff
 from sondaje.ingest.extract_html import register as register_extract_html
 from sondaje.ingest.extract_pdf import register as register_extract_pdf
 from sondaje.ingest.results import register as register_ingest_results
+from sondaje.metrics.convergence import register as register_convergence
 from sondaje.metrics.errors import register as register_errors
 from sondaje.metrics.herding import register as register_herding
 from sondaje.metrics.market import register as register_market
@@ -51,6 +52,7 @@ COMMANDS: list[Registrar] = [
     register_errors,
     register_market,
     register_relative,
+    register_convergence,
     register_significance,
     register_herding,
     register_report,
