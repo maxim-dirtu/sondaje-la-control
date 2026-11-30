@@ -1,11 +1,11 @@
 ---
 id: T-033
 title: Visual summaries, key findings and Romanian routes in the prototype
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-030, T-032]
-owner: null
-branch: null
+owner: agent:opus T-033
+branch: task/T-033-visual-summaries
 methodology: [M-1.3, M-1.7, M-2.5, M-3.2, M-5.2]
 created: 2026-11-30
 updated: 2026-11-30
