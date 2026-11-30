@@ -69,7 +69,7 @@ extra styles in [mockups/sharing.css](mockups/sharing.css), on top of
 | Origin | `https://{origin}`; the domain is not decided yet (PLAN Q1). Examples use `https://sondaje.example`. |
 | Case | Lowercase only. Every ID is already a lowercase slug (`^[a-z0-9]+(-[a-z0-9]+)*$`). |
 | Trailing slash | Every page URL ends with `/`. The static file is `<path>/index.html`. A URL without the slash redirects (301) to the one with it. |
-| Route keywords | Romanian, ASCII, lowercase, words joined by hyphens ([ADR-0015](../decisions/0015-romanian-url-keywords.md)): `institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`, plus `data` and `embed` (not mapped by ADR-0015, see §15 question 8), and the vocabularies of §3. The routes are defined in one place in code (`src/sondaje/site/routes.py`); the internal measure and scope identifiers of the code and of `build/` stay English (`final`, `campaign`, `all`). Frozen before the public launch (T-050), because changing a keyword breaks shared links. |
+| Route keywords | Romanian, ASCII, lowercase, words joined by hyphens ([ADR-0015](../decisions/0015-romanian-url-keywords.md)): `institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`, `date`, `incorporare` (the last two added by the 2026-11-30 amendment to ADR-0015; §15 question 8), and the vocabularies of §3. The routes are defined in one place in code (`src/sondaje/site/routes.py`); the internal measure and scope identifiers of the code and of `build/` stay English (`final`, `campaign`, `all`). Frozen before the public launch (T-050), because changing a keyword breaks shared links. |
 | IDs | Used exactly as in the registries. No aliases, no names, no transliteration at URL time (IDs are already transliterated). |
 | Fragments (`#…`) | Allowed for scrolling inside a page only (e.g. `#pres-2025-r1`, `#m-2-5`). A fragment never changes what the preview shows, and crawlers ignore it. |
 | Unknown ID or invalid path | 404 page with links to the indexes. Never a "closest match" redirect. |
@@ -112,10 +112,10 @@ get the generic preview (§8.6) and no share control.
 | **Pollster comparison** | `/comparatie/{pollster_id}/{pollster_id}[/{pollster_id}[/{pollster_id}]]/` | `/comparatie/alfa/beta-research/` | ✓ |
 | **Single finding** | `/constatari/{pollster_id}/{entity_id}/{scope}/{measure}/` | `/constatari/alfa/pa/pres-2025-r1/finale/` | ✓ |
 | How we measure | `/metodologie/` (sections as `#m-2-5`, i.e. the M-ID in lowercase with `.` → `-`) | `/metodologie/#m-3-2` | – |
-| Data downloads | `/data/` | `/data/` | – |
+| Data downloads | `/date/` | `/date/` | – |
 | For journalists ("Pentru jurnaliști") | `/pentru-jurnalisti/` | `/pentru-jurnalisti/` | – |
 | Sources (archived documents; T-030 fix 9) | `/surse/` | `/surse/` | – |
-| Embeds (**reserved**, later) | `/embed/{path of a shareable page}` | `/embed/constatari/alfa/pa/pres-2025-r1/finale/` | – |
+| Embeds (**reserved**, later) | `/incorporare/{path of a shareable page}` | `/incorporare/constatari/alfa/pa/pres-2025-r1/finale/` | – |
 
 Notes for T-030 and T-033:
 
@@ -160,7 +160,7 @@ file names (IDs are slugs and never contain a `.`, so they cannot collide):
 | `chart.png` | Export image for articles, landscape 1200×800 at 2× density (§10) | "Use in an article" panel |
 | `chart-portrait.png` | Export image, portrait 1080×1350 at 2× (phone-first articles, social posts) | Same |
 | `chart.svg` | The same export as SVG, where the chart renders cleanly as SVG | Same |
-| `data.csv` | The numbers behind the page, with the caveat columns of §10.3 | Same, and `/data/` |
+| `data.csv` | The numbers behind the page, with the caveat columns of §10.3 | Same, and `/date/` |
 
 Example: `/constatari/alfa/pa/pres-2025-r1/finale/og.png`.
 
@@ -413,7 +413,7 @@ so every row carries its own caveats:
 
 Numbers in the CSV use a decimal point (machine-readable); the Romanian
 decimal comma is only for display. Column names are English (identifiers).
-The `/data/` page links the full tables and a column dictionary.
+The `/date/` page links the full tables and a column dictionary.
 
 ## 11. Share control
 
@@ -465,7 +465,7 @@ Sections, in order:
    words, and the "Ce nu spunem" box (ADR-0003): a systematic deviation is a
    statistical pattern, not evidence of intent.
 5. **Example graphics** (2–3 curated items, chosen at launch).
-6. **Data downloads** (`/data/`) and the methodology.
+6. **Data downloads** (`/date/`) and the methodology.
 7. **Corrections and right of reply**: how data errors are reported and
    corrected, and that pollsters had a right of reply (T-053).
 8. **Contact.**
@@ -558,7 +558,7 @@ in the first line of a pollster-card caption (ADR-0010).
    Romanian coverage (ș ț with comma below), produce deterministic output,
    and keep `og.png` small (target ≤ 300 KB; WhatsApp drops larger
    previews).
-4. **CSV generation** per shareable page (§10.3) and for `/data/`.
+4. **CSV generation** per shareable page (§10.3) and for `/date/`.
 5. **Redirects:** no-trailing-slash → slash (301); `/efecte-de-casa/` →
    `/efecte-de-casa/campanie/`.
 6. **A 404 page** with the comparison canonicalisation script (§5).
@@ -576,7 +576,7 @@ in the first line of a pollster-card caption (ADR-0010).
     right size; no page links to a non-canonical comparison URL; an
     automated scan of generated text for the words excluded by ADR-0003 and
     visual-language §8.
-12. **Later (T-056):** `/embed/{path}` pages: the same chart, the caveat
+12. **Later (T-056):** `/incorporare/{path}` pages: the same chart, the caveat
     band, the attribution and a link back; responsive iframe snippet.
 
 ## 15. Open questions
@@ -609,11 +609,11 @@ in the first line of a pollster-card caption (ADR-0010).
    (M-2.2) or the election's common set (M-2.8). The common set is the fair
    comparison between houses; T-030 decides for the page and the preview
    follows. (T-033: the election page's accuracy chart uses the common set.)
-8. **`/data/` and `/embed/`** are not in the ADR-0015 mapping and keep their
-   T-032 keywords for now. Romanian candidates: `/date/` and `/integrare/`
-   (or keep `embed`, which journalists know). To decide with T-050 / T-056,
-   before the mapping is frozen. Likewise, the identity columns of the CSV
-   export (§10.3) keep the internal identifiers (`final`, `campaign`, `all`).
+8. **`/data/` and `/embed/` keywords.** *Answered 2026-11-30 (owner; amendment
+   to [ADR-0015](../decisions/0015-romanian-url-keywords.md)):* Romanian for
+   all routes: `/data/` → `/date/`, `/embed/` → `/incorporare/`. The identity
+   columns of the CSV export (§10.3) keep the internal identifiers (`final`,
+   `campaign`, `all`), as the `build/` tables do (ADR-0015 point 3).
 
 ## 16. Changelog
 
@@ -622,3 +622,4 @@ in the first line of a pollster-card caption (ADR-0010).
 | 2026-11-29 | First version of the URL scheme (T-032). |
 | 2026-11-29 | Part B only, URL scheme unchanged: the CSV identity column is `scope` (was `election_id` or `all`); §8.2 minimum sizes aligned with the mock-ups (caveat band 34 px); mock-up links added. |
 | 2026-11-30 | T-033, per [ADR-0015](../decisions/0015-romanian-url-keywords.md): route keywords are Romanian ASCII (`institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`); `measure` ∈ {`finale`, `campanie`}; pooled scope `toate`. Default heatmap `campanie` (§4.1, §14 point 5). The one-election heatmap is generated (no longer reserved). Structure, IDs, slash rule and `?v=` unchanged. Questions 1 and 2 of §15 answered; question 8 added. The mock-up HTML files are not redone and still show the English examples. |
+| 2026-11-30 | T-000, ADR-0015 amendment: `/data/` → `/date/`, `/embed/` → `/incorporare/`; question 8 of §15 answered. |

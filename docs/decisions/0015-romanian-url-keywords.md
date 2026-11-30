@@ -69,3 +69,19 @@ copy; a path keyword that users see belongs to that copy.
   and unreadable. Rejected.
 - **Bilingual routes**: two URLs per page would split sharing and need
   canonical redirects with no benefit for a Romanian-only audience. Rejected.
+
+## Amendment 2026-11-30: the two unmapped routes
+The owner chose Romanian for **all** routes (sharing.md §15 question 8,
+raised by T-033). Two keywords that point 3 did not map are added to the
+table:
+
+| Item | T-032 (English) | Romanian (this amendment) |
+|---|---|---|
+| Data downloads | `/data/` | `/date/` |
+| Embeds (reserved, later) | `/embed/{path of a shareable page}` | `/incorporare/{path of a shareable page}` |
+
+Points 1, 2 and 4 are unchanged. The `/date/` page links the full tables
+(sharing.md §10.3); embeds stay reserved for T-056. Both keywords are part of
+the mapping that is frozen before the public launch (T-050). The identity
+columns of the CSV export keep the internal English identifiers, as the
+`build/` tables do (point 3). `docs/ux/sharing.md` is updated to match.

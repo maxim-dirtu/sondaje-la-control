@@ -177,6 +177,12 @@ mean underestimation.
 On this scale, errors on small and large parties are comparable.
 
 ### M-2.5 Relative house effect (final polls)
+> **Secondary context (ADR-0016).** The reference here is the other houses, not
+> the result: this measures who differs from the group, not who is wrong. The
+> primary comparison is with the official result (M-2.1, and the campaign-long
+> view of T-034). The values stay and are shown as context, for example
+> whether all houses missed together.
+
 `he_{h,j,E} = e_{h,j,E} − ē_{−h,j,E}`, where `ē_{−h,j,E}` is the recency-weighted
 mean signed error for `j` at election `E` of the final polls of the **other**
 houses (leave-one-house-out, as in M-3.2; weights `w` from M-1.3). Both errors
@@ -340,6 +346,12 @@ tunable-parameters table.
   pooled as published.
 
 ### M-3.2 Campaign house effect
+> **Secondary context (ADR-0016).** The reference is the other houses' market,
+> not the result: a house that is closest to the result can still show a large
+> deviation here when the others miss together. The primary campaign-long view
+> is the deviation from the official result (T-034). This section stays as
+> context.
+
 `che_{h,j,E} = (1/m) · Σ_i ( 100·s_{h,j}(t_i) − market_j^{(−h)}(t_i) )`, the
 mean over the `m` evaluated campaign polls of house `h` that report `j`, all
 ballot regimes together. `market^{(−h)}` is the M-3.1 market fitted **without
@@ -373,13 +385,52 @@ metrics only).
 The flag is raised when `|che|` over the early campaign is large and the gap
 closes sharply in the final window:
 `|che_early| ≥ c1` and `|he_final_vs_market| ≤ c2·|che_early|`.
-Defaults: `c1 = 2 pp`, `c2 = 0.33`. Both are to be calibrated (T-042).
+Defaults: `c1 = 2 pp`, `c2 = 0.33`. They are **not validated** (T-042): the
+calibration grid is in `build/convergence/calibration_grid.csv`. Implemented by
+`sondaje.metrics.convergence` (T-042); the reference is the other houses'
+market, not the result (see the note on M-3.2).
+
+- **Early campaign.** `che_early` is the M-3.2 campaign house effect over the
+  house's campaign polls that end more than `window_days` (M-1.3) days before
+  election day, against the same leave-one-house-out market, with its 90%
+  interval; it needs `min_polls` evaluated polls.
+- **Final gap.** `he_final_vs_market` is the M-3.2 deviation of the house's
+  final poll (M-1.3) from that market at its fieldwork end.
+- **Edges.** Both comparisons include the edge; the rule is symmetric around
+  the market.
+- **Interval.** The flag also requires the 90% interval of `che_early` to
+  exclude 0 (the default; `require_early_interval`).
+- **Insufficient data.** A unit without `che_early` (no early poll, no
+  reference, fewer than `min_polls`) or without a final deviation (no final
+  poll, entity not in it, no market at its date) is `insufficient_data`;
+  nothing is imputed.
+- **Scope of use.** Flags on "others" (M-1.2) are kept in the output but do
+  not count in the M-5.1d penalty. Ballot regimes (M-3.1) are pooled in
+  `che_early`, as in M-3.2.
 
 ### M-3.4 Herding
 `ratio = Var_observed(s_{h,j}) / Var_expected`, where
 `Var_expected = mean( s(1−s)/n · deff )` plus the variance of the market trend
 over the same period. A `ratio` well below 1 (default flag: < 0.5, minimum 5
 polls) means the house's polls are more stable than sampling theory allows.
+Implemented by `sondaje.metrics.herding` (T-041).
+
+- **Unit.** (house, entity, election), on the M-3.2 campaign polls; "others"
+  (M-1.2) is excluded. There is no pooling across elections.
+- **Market term.** The variance of the leave-one-house-out market (M-3.2) at
+  the house's poll dates, minus its expected sampling noise.
+- **Variance.** Both variances use `ddof = 1` **within ballot regime** (M-3.1),
+  pooled (`df = n_used − n_regimes`). `Var_expected` uses the M-4.1 variance
+  with `n` from M-1.1 OI-5.
+- **Minimum.** `df + 1 ≥ herding_min_polls` (5). Below it, with no `n`, or with
+  `Var_expected ≤ 0`, the unit is `insufficient_data` (the ratio and flag stay
+  empty).
+- **Uncertainty.** Reported with the χ² 90% interval and a one-sided p-value.
+  The flag is `ratio < herding_flag`. The M-5.1d penalty also requires the
+  upper end of the 90% interval to be below 1.
+- **Reading.** A low ratio is descriptive (weighting to targets, smoothing, or
+  a stable electorate can produce it); it says nothing about a motive
+  ([ADR-0003](decisions/0003-neutral-language.md)).
 
 ---
 
@@ -528,8 +579,10 @@ T-020 task Log.
 | `attribution` | nominated | M-4.5 | owner decision 2026-11-28 (options: `party`, `entity`) |
 | `rounds` | separate | M-1.6 | owner decision 2026-11-28 (sensitivity: `combined`) |
 | `deff` | 1.5 | M-4.1 | literature / T-040 |
-| `c1`, `c2` | 2 pp, 0.33 | M-3.3 | T-042 |
+| `c1`, `c2` | 2 pp, 0.33 | M-3.3 | T-042 (not validated) |
+| `require_early_interval` | true | M-3.3 | T-042 (sensitivity: false) |
 | `herding_flag` | 0.5 | M-3.4 | T-041 |
+| `herding_min_polls` | 5 | M-3.4 | T-041 |
 | `N0` | 3 | M-5.2 | T-043 |
 | Trust weights | see M-5.1 | M-5.1 | T-043 |
 

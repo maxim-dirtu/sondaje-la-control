@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-11-30 · **Current phase:** 3 (Internal prototype & UX), with Phase 4 tasks ready to start. Phases 0–2 (M0–M2) are complete.
+**Last updated:** 2026-11-30 · **Current phase:** 3 (Internal prototype & UX: result-first redesign, ADR-0016), with Phase 4 tasks ready to start (T-040 paused). Phases 0–2 (M0–M2) and milestone M3 are reached.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -37,8 +37,8 @@ the visuals; it does not give final verdicts.
   projections, coalition simulations) with 20+ houses and a simple accuracy
   table (the mean absolute error of each house's last poll, and the candidate
   it "favored"). This project is an **investigation** instead. It measures
-  error relative to the market (separating house error from industry-wide
-  misses), looks at the whole campaign rather than only the final poll, adds
+  error against the official result and, as secondary context, relative to the
+  market (separating house error from industry-wide misses, ADR-0016), looks at the whole campaign rather than only the final poll, adds
   significance and uncertainty, herding/convergence detection, a trust score
   with a certainty level, and full provenance. We take **design inspiration
   only** from it (visual design, design system, UX, light mode; ADR-0009), none
@@ -49,7 +49,7 @@ the visuals; it does not give final verdicts.
 ## Phases & tasks
 
 Legend: tasks without dependencies inside the same phase can run **in parallel**.
-Task files exist for Phases 0–4 (T-030 to T-033 and T-040 to T-043 included).
+Task files exist for Phases 0–4 (T-030 to T-035 and T-040 to T-043 included).
 Later phases are refined into task files when they start.
 
 ### Phase 0: Foundations
@@ -120,20 +120,33 @@ Owner decisions on the T-025 findings, which carry over to T-030:
 | T-031 | UX concept & design references (storyboards, wireframes, visual language) in [docs/ux/](ux/); mock-ups at [docs/ux/mockups/index.html](ux/mockups/index.html) | none: **can start now** |
 | T-032 | Shareable URLs and the share/export/embed UX concept (ADR-0013); runs in parallel with T-030 | T-031 |
 | T-033 | Visual summaries on the prototype, from the owner's feedback on T-030: a home page with 3–5 key findings, a headline number and one-line conclusion per pollster card, an accuracy chart per election, simpler heatmap colours, a plain-language conclusion on every screen, the heatmap default `campanie`, the Romanian routes of [ADR-0015](decisions/0015-romanian-url-keywords.md), and a 44 px ↗ touch target | T-030, T-032 |
+| T-034 | Result-anchored campaign accuracy: every campaign poll's signed deviation from the official result, a recency-weighted and direction-consistency summary per house, the common miss across houses, and a verdict category per house × election × entity; adds a METHODOLOGY section | T-020, T-021 |
+| T-035 | Result-first redesign of the prototype: pollster page with a grid of every poll against the result and one plain verdict per party, home findings including the common miss, election page over time; comparison with other houses moves to a secondary section | T-033, T-034 |
 
 T-030 and T-032 are merged (2026-11-29). The owner explored the T-030
 prototype and asked for more charts and faster conclusions, which is T-033.
 
+**The result-first redesign follows [ADR-0016](decisions/0016-official-result-as-primary-reference.md)
+(2026-11-30).** After reviewing T-033, the owner rejected the lead framing that
+compares each house with the *other houses* (it shows who differs from the
+group, not who is wrong). The official result becomes the primary reference and
+the comparison with other houses becomes secondary context. T-034 builds the
+numbers and T-035 the screens; T-035 may start in parallel from T-034's
+published schema and merges after T-034. The Bayesian model (T-040) is **paused**
+until then, and the trust score (T-043) must be result-anchored first.
+
 **Milestone M3:** the owner can explore every metric visually, through the UX
-concept. It is reached when T-033 is merged and the owner has reviewed it.
+concept. **Reached 2026-11-30:** T-030, T-032 and T-033 are merged and the
+owner reviewed the prototype. The result-first redesign (T-034, T-035) refines
+it before Phase 5.
 
 ### Phase 4: Advanced models & trust score
 | ID | Task | Depends on |
 |---|---|---|
-| T-040 | Hierarchical Bayesian bias model (M-4.4) | T-022 |
+| T-040 | Hierarchical Bayesian bias model (M-4.4). **Paused by the owner (2026-11-30)** until the result-first redesign (ADR-0016, T-034) lands; its bias term is to be re-checked against the result | T-022 |
 | T-041 | Herding detection (M-3.4) | T-020 |
 | T-042 | Convergence flag + calibration (M-3.3) | T-023 |
-| T-043 | Trust score v1 (M-5) | T-040, T-041, T-042, T-005 |
+| T-043 | Trust score v1 (M-5). Result-anchored first; peer metrics are secondary inputs ([ADR-0016](decisions/0016-official-result-as-primary-reference.md)) | T-040, T-041, T-042, T-005 |
 
 The four tasks write tables to `build/` through `sondaje` subcommands, so the
 prototype can read them. Each reports "insufficient data" explicitly where the

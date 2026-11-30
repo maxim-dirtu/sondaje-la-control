@@ -1,6 +1,8 @@
 # ADR-0010: Grades and pollster-card framing
 
-- **Status:** Accepted
+- **Status:** Accepted; the card's lead is amended by
+  [ADR-0016](0016-official-result-as-primary-reference.md) (accuracy against the
+  official result, not against the other houses)
 - **Date:** 2026-11-22
 - **Related:** T-031, T-043, T-051, M-5.2
 
