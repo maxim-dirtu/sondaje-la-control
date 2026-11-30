@@ -188,3 +188,67 @@
   .heat-legend__step { min-width: 2.25rem; }
   .kf__number { font-size: var(--fs-xl); }
 }
+
+/* ---------- T-035: result first (ADR-0016) ---------- */
+/* The grid of every poll against the result: it scrolls inside its own box, never the page. */
+.rgrid-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rgrid { border-collapse: separate; border-spacing: 3px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.rgrid thead th { font-weight: var(--fw-medium); text-align: center; padding: var(--space-1) var(--space-2); white-space: nowrap; vertical-align: bottom; }
+.rgrid th[scope="row"], .rgrid .rgrid__corner {
+  position: sticky; left: 0; z-index: 1; background: var(--color-surface); text-align: left;
+  font-weight: var(--fw-regular); font-size: var(--fs-xs); line-height: 1.3; color: var(--color-text-muted);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); min-width: 7rem; max-width: 9rem; white-space: normal;
+}
+.rgrid .rgrid__corner { z-index: 2; font-size: var(--fs-sm); color: var(--color-text); }
+.rgrid__date { font-weight: var(--fw-semibold); font-size: var(--fs-sm); color: var(--color-text); }
+.rgrid tr.is-final th[scope="row"] { box-shadow: inset 3px 0 0 var(--color-text); padding-left: var(--space-2); }
+.rgrid tr.is-final td.g { font-weight: var(--fw-bold); box-shadow: inset 0 0 0 2px var(--color-text); }
+.rgrid tfoot th[scope="row"] { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--color-text); }
+.rgrid tfoot th, .rgrid tfoot td { border-top: 2px solid var(--color-text); }
+.rgrid .tag { font-size: 0.6875rem; padding: 0 var(--space-1); }
+.g {
+  min-width: 3.5rem; height: 2.25rem; padding: 0 var(--space-2); text-align: center;
+  border-radius: var(--radius-sm); border: 1px solid transparent; font-weight: var(--fw-semibold);
+  color: var(--color-text); white-space: nowrap;
+}
+.g-above { background: var(--heat-over-2); }
+.g-below { background: var(--heat-under-2); }
+.g-close { background: var(--color-market-soft); border-color: var(--color-border-strong); }
+.g-excluded { background: var(--color-surface); border-color: var(--color-border); color: var(--color-text-subtle); font-weight: var(--fw-regular); }
+.g-unbanded { background: var(--color-surface); border: 1.5px dashed var(--color-text-muted); }
+.g.is-insufficient, .verdict__key.is-insufficient {
+  background: repeating-linear-gradient(135deg, var(--color-surface) 0 6px, var(--color-hatch) 6px 7px);
+  color: var(--color-text-subtle); font-weight: var(--fw-regular); border-color: var(--color-border);
+}
+.v-above { background: var(--heat-over-3); }
+.v-below { background: var(--heat-under-3); }
+.v-close { background: var(--color-market-soft); border-color: var(--color-border-strong); }
+.v-unclear { background: var(--color-surface); border-color: var(--color-border-strong); }
+.tag--final { border-color: var(--color-text); color: var(--color-text); font-weight: var(--fw-semibold); }
+
+/* One verdict line per party. */
+.verdicts { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.verdict__key { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid transparent; flex: none; align-self: center; }
+.verdict__party { font-weight: var(--fw-semibold); min-width: 8rem; }
+.common-line { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
+
+/* Every house's polls against the result over time, one small chart per party. */
+.dv-panels { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.dv-panel .chart-title { margin-bottom: 0; }
+.chart--deviation { max-width: 28rem; }
+.close-band { fill: var(--color-market-soft); }
+.dv-line { fill: none; stroke: var(--color-market); stroke-width: 1; }
+.dv-dot { stroke: var(--color-surface); stroke-width: 1; }
+.dv-above { fill: var(--color-over); }
+.dv-below { fill: var(--color-under); }
+.dv-close { fill: var(--color-surface); stroke: var(--color-house); stroke-width: 1.5; }
+.dv-unbanded { fill: var(--color-market); }
+.dv-dot.is-final { stroke: var(--color-text); stroke-width: 2; }
+.dv-key { fill: var(--color-text-muted); }
+.chart .unit.v-above { fill: var(--heat-over-3); }
+.chart .unit.v-below { fill: var(--heat-under-3); }
+.chart .unit.v-close { fill: var(--color-market-soft); stroke: var(--color-border-strong); }
+.chart .unit.v-unclear { fill: var(--color-surface); stroke: var(--color-border-strong); }
+.peer-headline .finding { margin-top: var(--space-3); }
+.peers > .card { margin-top: var(--space-3); }

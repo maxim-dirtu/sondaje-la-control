@@ -102,8 +102,14 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   `E:\Projects\sondaje-wt\T-035`.
 
 ### Next steps
-1. Read the existing site code and the `build/campaign_accuracy/` tables.
-2. Pollster page grid + verdicts; home findings; election chart; docs/ux.
+1. Done: `campaign-accuracy` in the site pipeline (`data.py`); `result_first.py` (grid,
+   verdicts, final poll, home findings, election panels); pollster page and home page
+   templates; locale keys; CSS.
+2. Election page: deviation panels + common miss (code is in `result_first.py`,
+   template not wired yet).
+3. Methodology section M-3.5 (`#m-3-5`, linked from the pollster page).
+4. Update `tests/test_site.py` (home findings, headline, changed-value test, new tests).
+5. docs/ux (prototype.md, visual-language.md), browser check 375/961/1280, Log, Outcome.
 
 ## Outcome
 Filled in when the task moves to `review`.

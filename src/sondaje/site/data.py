@@ -3,7 +3,7 @@
 The prototype reads only:
 
 - the CSV tables written by the metric commands (``sondaje prep``, ``errors``, ``market``,
-  ``relative``, ``significance`` and ``report``) to ``build/``;
+  ``relative``, ``significance``, ``report`` and ``campaign-accuracy``) to ``build/``;
 - the canonical registries (``data/registry/``) for names and colours;
 - the canonical provenance files (``polls.csv`` for ``verified`` and ``document_id``,
   ``archive_manifest.csv``, ``inventory.csv``, ``results.csv``) for the source links.
@@ -55,6 +55,11 @@ PIPELINE: tuple[PipelineStep, ...] = (
             "coverage",
             "inventory",
         ),
+    ),
+    PipelineStep(
+        "campaign-accuracy",
+        "campaign_accuracy",
+        ("poll_deviations", "house_summary", "common_miss", "verdicts", "settings"),
     ),
 )
 """The commands whose output the prototype reads, in run order, and the tables it uses."""
@@ -152,6 +157,12 @@ class SiteData:
     che_stability: pd.DataFrame
     coverage: pd.DataFrame
     inventory_summary: pd.DataFrame
+    # build/campaign_accuracy (M-3.5, the primary result-anchored view of ADR-0016)
+    poll_deviations: pd.DataFrame
+    house_summary: pd.DataFrame
+    common_miss: pd.DataFrame
+    verdicts: pd.DataFrame
+    accuracy_settings: dict[str, str]
     # data/ (provenance only)
     canonical_polls: pd.DataFrame
     poll_manifests: pd.DataFrame
@@ -228,6 +239,14 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
         }
     prep, errors, m3 = tables["prep"], tables["errors"], tables["m3"]
     relative, significance, report = tables["relative"], tables["significance"], tables["report"]
+    accuracy = tables["campaign_accuracy"]
+    deviations = accuracy["poll_deviations"].copy()
+    deviations["final_poll"] = _bool(deviations["final_poll"])
+    deviations["is_others"] = _bool(deviations["is_others"])
+    settings = accuracy["settings"]
+    accuracy_settings = {
+        str(k): str(v) for k, v in zip(settings["parameter"], settings["value"], strict=True)
+    }
 
     polls = prep["polls"].copy()
     for column in ("published_after_vote", "eligible", "in_window", "final_poll", "headline"):
@@ -301,6 +320,11 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
         che_stability=report["che_stability"],
         coverage=report["coverage"],
         inventory_summary=report["inventory"],
+        poll_deviations=deviations,
+        house_summary=accuracy["house_summary"],
+        common_miss=accuracy["common_miss"],
+        verdicts=accuracy["verdicts"],
+        accuracy_settings=accuracy_settings,
         canonical_polls=canonical_polls,
         poll_manifests=poll_manifests,
         election_manifests=election_manifests,
