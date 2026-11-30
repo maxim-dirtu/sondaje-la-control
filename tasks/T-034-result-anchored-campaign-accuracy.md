@@ -277,10 +277,114 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 - 2026-11-30 (agent:opus T-034): output schema published (section *Output
   schema* above) and METHODOLOGY M-3.5 drafted with the formulas, thresholds
   and parameter rows. The decisions are logged in the next entry.
+- 2026-11-30 (agent:opus T-034): **decisions** (none tuned to the data; each
+  fixed before looking at any verdict, all in `settings.csv` and the
+  tunable-parameters table).
+  - **D-1 Weighting: exponential, half-life 28 days.** `w = 2^(−d/28)`.
+    *Options:* the M-1.3 weight (`τ` = 7, half-life 4.9 days); a half-life of
+    14, 28 or 56 days; equal weights; inverse-variance weights with a
+    random-walk term for opinion change (`1/(SE² + λ·d)`). *Reason:* the
+    deviation of a poll `d` days out is house bias + sampling noise + the
+    change of opinion between the poll and the vote; the last term grows with
+    `d`, so older polls must count less, but not vanish, or the campaign view
+    collapses into the final poll (which M-2 already covers). `τ` = 7 does
+    exactly that: a poll 26 days out would weigh 0.02. Tying the half-life to
+    the M-1.3 accuracy window (`window_days` = 28) gives a rule that is easy
+    to say ("un sondaj cu 4 săptămâni mai vechi contează pe jumătate"): a poll
+    at the window edge weighs 0.5, at 8 weeks 0.25, at 120 days
+    (`campaign_days`) 0.05. The random-walk weight is better in principle,
+    but `λ` would have to be estimated from these same polls (tuning to the
+    data). Weights do not use `n`: `n` is overstated for most polls
+    (`n_method = sample_size`, M-4.5) and would favour the houses that report
+    larger samples. 14 and 56 days are sensitivity values (follow-up).
+  - **D-2 Consistency: weighted share ≥ 0.75 on one side, final poll on the
+    same side, and the interval excludes 0.** *Options:* all polls on one
+    side; a count ("3 of 4"); a weighted share; a sign test. *Reason:* "all
+    polls" contradicts ADR-0016 ("one early deviation is not by itself an
+    error"); an unweighted count gives an old poll the same say as the last
+    one. The weighted share lets one early poll on the other side pass when it
+    carries ≤ 25% of the weight. 0.75 ("three quarters") is a plain
+    super-majority; the share is a *description* of direction, not a test.
+    The statistical test is the interval condition (`ci90_low > 0` for
+    `constant_above`): the weighted mean must differ from 0 beyond sampling
+    error and spread. A sign test on 3 to 12 polls has almost no power (3 of 3
+    on one side has two-sided p = 0.25). The final poll must miss on the same
+    side (ADR-0016 point 2); a final poll that flips the side gives `unclear`.
+  - **D-3 "Close": the 90% interval inside a band of one poll's margin of
+    error.** `band = max(1 pp, 1.645·100·sqrt(r̄(1−r̄)·deff/1000))`.
+    *Options:* a fixed band in pp (e.g. 2 pp); a relative band (e.g. 10% of
+    `r`); the house's own margin of error; the margin of error of a reference
+    poll. *Reason:* "close to the result" should mean "within what sampling
+    alone makes one poll miss by". A fixed 2 pp is strict for a 30% party
+    (one poll's 90% margin is ±2.9 pp) and lax for a 3% party (±0.9 pp). The
+    house's own `n` would give houses with larger (often overstated) samples a
+    narrower band, so they could not be compared; one reference poll keeps
+    the band the same for every house. `n` = 1000 is the conventional
+    reference poll (and roughly the size of the MVP houses' telephone/face to
+    face samples); `deff` = 1.5 is M-4.1. The 1 pp floor covers the rounding
+    of published toplines (most houses publish whole percentages, ±0.5 pp per
+    poll), which no sampling formula includes. The *interval* (not the point
+    estimate) must lie inside the band, so "close" is said only when the
+    data show it; a wide interval gives `unclear`, never `close` ("not
+    evaluated is not close"). `close` is checked before `constant_*`: a house
+    consistently 0.5 pp above with a tight interval is close to the result.
+    The interval uses `se = max(se_sampling, se_spread)` (as M-3.2):
+    `se_spread` grows when the polls disagree, which the task asks to treat as
+    `unclear`, and it absorbs the movement of opinion that `se_sampling`
+    ignores.
+  - **D-4 Minimum: 3 used polls and a used final poll.** *Reason:* with 2
+    polls the direction rests on a single earlier poll and `se_spread` has
+    1 degree of freedom; 3 is also the M-3.2 minimum (`min_polls`). The final
+    poll (M-1.3, inside the 28-day window) is required because the verdict
+    needs "a final poll that misses on the same side": a house whose last
+    poll is 2 months out is not judged against the result. A unit with exactly
+    3 polls gets a verdict with the notice `few_polls`.
+  - **D-5 Jump: final poll minus the weighted mean of the house's earlier
+    used polls** (same weights, so the reference point does not matter:
+    exponential weights keep their ratios when shifted to the final poll's
+    date). *Options:* earlier polls before the final window only; the
+    previous poll only; the market (M-3.1). *Reason:* all earlier polls with
+    recency weights give the house's own level just before its final poll;
+    "before the window only" mixes in a month of opinion change; the previous
+    poll alone is noisy; the market is the other houses (secondary context).
+    No earlier poll: `jump` empty with notice `no_earlier_polls`. The jump is
+    descriptive and does not enter the verdict (a late change of opinion can
+    produce it).
+  - **D-6 Common miss: final polls, one weight per house, at least 3 houses,
+    "others" left out.** *Options:* the mean of the house campaign means; the
+    mean of the final polls; weighted by recency or equal. *Reason:* the house
+    means exist only for evaluated units (≥ 3 polls), which would leave the
+    common miss empty for most elections (round 2: every house has 1 or 2
+    polls), while most houses have a final poll; "were they all wrong
+    together" is a question about the end of the campaign (as M-2.5). Equal
+    weights per house (M-1.6, M-3.1) so that the common miss is "the average
+    house", easy to say. 3 houses: with 2, "both on the same side" happens
+    half the time with no shared miss and M-2.8 already treats two-house
+    comparisons as mirror images. A mixed picture (houses on both sides) is
+    `mixed`, with `n_above` and `n_below`. Its uncertainty is sampling only:
+    the houses are the set described, not a sample. "Others" is left out: it
+    holds different parties for different houses (M-2.8).
+  - **D-7 Entities: no verdict for "others"; both candidates of a
+    two-candidate round get one.** "Others" keeps its rows (deviations,
+    summary) but is not in `verdicts.csv` or `common_miss.csv`. In a
+    two-candidate round, `e_A = −e_B`; both verdicts say the same thing in
+    two words, which the UI may need ("a pus constant X mai sus" / "Y mai
+    jos"); notice `two_candidate_mirror`.
+  - **D-8 Ballot regimes: only `final_ballot` polls enter the summary.** A
+    poll that included a candidate later excluded (e.g. Călin Georgescu in
+    `pres-2025-r1`) is renormalized by M-1.5 as if his voters split in
+    proportion; the result cannot check that, and his voters did not split
+    so. Such polls stay in `poll_deviations.csv` with `e` and status
+    `excluded` (`different_ballot`). Sensitivity option `all`.
+  - **D-9 Polls without `n`** stay in the per-poll table with `e` (a fact)
+    but are `insufficient_data` (`no_sample_size`) and do not enter the
+    summary, so every summary number has an uncertainty. **Insufficient
+    units** keep their counts and the final poll's `final_e`/`final_se` (a
+    per-poll fact); every estimate (means, intervals, shares, jump) is empty.
 
 ### Next steps
 - [x] Publish the output schema (this file + METHODOLOGY M-3.5 draft).
-- [ ] Log the seven decisions (D-1 … D-7).
+- [x] Log the seven decisions (D-1 … D-9).
 - [ ] Implement `src/sondaje/metrics/accuracy_campaign.py` + CLI
       (`campaign-accuracy`, one line in `cli.py`), config dataclass
       `CampaignAccuracyConfig` in the module.
