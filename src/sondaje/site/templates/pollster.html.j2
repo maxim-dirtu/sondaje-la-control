@@ -31,8 +31,9 @@
   {{ result_grid(t, s.grid) }}
   {% endif %}
   <h3 class="chart-title section-sm">{{ t('verdict.title') }}</h3>
-  {% if s.verdicts %}{{ verdict_list(t, s.verdicts) }}{% else %}<p class="callout callout--insufficient">{{ t('verdict.none') }}</p>{% endif %}
-  {% if s.mirror %}<p class="subtle text-small">{{ t('verdict.mirror') }}</p>{% endif %}
+  {% if s.verdicts['items'] %}{{ verdict_list(t, s.verdicts['items']) }}{% else %}<p class="callout callout--insufficient">{{ t('verdict.none') }}</p>{% endif %}
+  {% if s.verdicts.not_named %}<p class="subtle text-small section-sm">{{ s.verdicts.not_named }}</p>{% endif %}
+  {% if s.verdicts.mirror %}<p class="subtle text-small">{{ t('verdict.mirror') }}</p>{% endif %}
   <h3 class="chart-title section-sm">{{ t('final.title') }}</h3>
   {% if s.final %}
   <p class="text-small">{{ s.final.when }} {{ s.final.src }} {{ s.final.verification }}</p>

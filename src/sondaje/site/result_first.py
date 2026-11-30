@@ -56,9 +56,11 @@ SIDE_CSS: dict[str, str] = {
     "close": "g-close",
     "unbanded": "g-unbanded",
     "excluded": "g-excluded",
+    "others": "g-excluded",
     "missing": "is-insufficient",
 }
-"""Colour class of a grid cell for each display side."""
+"""Colour class of a grid cell for each display side. The common "others" bucket gets no
+colour: it gets no verdict either, because its content differs between houses (M-3.5)."""
 NOT_HEADLINE = "not_headline"
 OK = "ok"
 
@@ -267,6 +269,8 @@ class ResultFirst:
                     continue
                 cell = sub.loc[entity]
                 s = side(cell["e"], str(cell["status"]), bands[entity])
+                if entity == OTHERS and s != "missing":
+                    s = "others"
                 text = t.signed(cell["e"], 1) if s != "missing" else t("common.na")
                 cells.append(
                     {
@@ -302,7 +306,7 @@ class ResultFirst:
             css = VERDICT_CSS.get(str(verdict["verdict"]), "") if verdict is not None else ""
             mean.append(
                 {
-                    "css": css or "g-unbanded",
+                    "css": css or SIDE_CSS["others"],
                     "text": t.signed(value, 1),
                     "title": self.entity_label(entity),
                 }
@@ -319,21 +323,24 @@ class ResultFirst:
             "any_total": any_total,
         }
 
-    def verdict_lines(self: "SiteBuilder", election_id: str, pollster_id: str) -> list[dict]:
+    def verdict_lines(self: "SiteBuilder", election_id: str, pollster_id: str) -> dict[str, Any]:
+        """One line per party with a verdict; the parties the house never named, in one line."""
         t, table = self.t, self.data.verdicts
         rows = table[(table["election_id"] == election_id) & (table["pollster_id"] == pollster_id)]
         order = {e: i for i, e in enumerate(self.data.entity_order(election_id))}
         rows = rows.assign(_o=rows["entity_id"].map(order).fillna(len(order)))
         rows = rows.sort_values(["_o", "entity_id"])
-        out = []
+        out, not_named = [], []
         for _, row in rows.iterrows():
             verdict = str(row["verdict"])
+            if verdict == "insufficient_data" and "entity_not_named" in _parts(row["reason"]):
+                not_named.append(self.entity_label(row["entity_id"]))
+                continue
             notices = _parts(row["notice"])
             tags = [t("states.few_polls")] if "few_polls" in notices else []
             out.append(
                 {
                     "entity": self.entity_label(row["entity_id"]),
-                    "swatch": self.entity_colour(row["entity_id"]),
                     "verdict": verdict,
                     "label": t(f"verdict.label_{verdict}"),
                     "css": VERDICT_CSS.get(verdict, ""),
@@ -342,7 +349,11 @@ class ResultFirst:
                     "mirror": "two_candidate_mirror" in notices,
                 }
             )
-        return out
+        return {
+            "items": out,
+            "not_named": t("verdict.not_named", parties=self.join(not_named)) if not_named else "",
+            "mirror": any(v["mirror"] for v in out),
+        }
 
     def final_poll_block(
         self: "SiteBuilder", election_id: str, pollster_id: str, links: "SourceLinks"
@@ -462,15 +473,13 @@ class ResultFirst:
     def rf_sections(self: "SiteBuilder", pollster_id: str, links: "SourceLinks") -> list[dict]:
         sections = []
         for election_id in self.accuracy_elections(pollster_id):
-            lines = self.verdict_lines(election_id, pollster_id)
             sections.append(
                 {
                     "election_id": election_id,
                     "label": self.election_label(election_id),
                     "route": routes.election(election_id),
                     "grid": self.poll_grid(election_id, pollster_id, links),
-                    "verdicts": lines,
-                    "mirror": any(v["mirror"] for v in lines),
+                    "verdicts": self.verdict_lines(election_id, pollster_id),
                     "final": self.final_poll_block(election_id, pollster_id, links),
                 }
             )

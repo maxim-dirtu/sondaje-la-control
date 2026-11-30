@@ -216,6 +216,7 @@
 .g-close { background: var(--color-market-soft); border-color: var(--color-border-strong); }
 .g-excluded { background: var(--color-surface); border-color: var(--color-border); color: var(--color-text-subtle); font-weight: var(--fw-regular); }
 .g-unbanded { background: var(--color-surface); border: 1.5px dashed var(--color-text-muted); }
+.verdict__key { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid transparent; flex: none; align-self: center; vertical-align: -1px; }
 .g.is-insufficient, .verdict__key.is-insufficient {
   background: repeating-linear-gradient(135deg, var(--color-surface) 0 6px, var(--color-hatch) 6px 7px);
   color: var(--color-text-subtle); font-weight: var(--fw-regular); border-color: var(--color-border);
@@ -229,7 +230,6 @@
 /* One verdict line per party. */
 .verdicts { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
 .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
-.verdict__key { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid transparent; flex: none; align-self: center; }
 .verdict__party { font-weight: var(--fw-semibold); min-width: 8rem; }
 .common-line { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
 
