@@ -1,11 +1,11 @@
 ---
 id: T-035
 title: Result-first redesign of the prototype
-status: todo          # todo | in-progress | review | done | blocked | dropped
+status: in-progress   # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-033, T-034]
-owner: null
-branch: null
+owner: "agent:opus T-035"
+branch: task/T-035-result-first-redesign
 methodology: [the new T-034 section; M-1.3, M-2.1]
 created: 2026-11-30
 updated: 2026-11-30
@@ -98,6 +98,12 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 ## Log
 - 2026-11-30 (coordinator): task created from the owner's decisions on the
   result-first framing ([ADR-0016](../docs/decisions/0016-official-result-as-primary-reference.md)).
+- 2026-11-30 (agent:opus T-035): task locked; worktree at
+  `E:\Projects\sondaje-wt\T-035`.
+
+### Next steps
+1. Read the existing site code and the `build/campaign_accuracy/` tables.
+2. Pollster page grid + verdicts; home findings; election chart; docs/ux.
 
 ## Outcome
 Filled in when the task moves to `review`.
