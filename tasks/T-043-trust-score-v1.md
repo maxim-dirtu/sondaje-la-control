@@ -1,7 +1,7 @@
 ---
 id: T-043
 title: Trust score v1
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-040, T-041, T-042, T-005, T-034]
 owner: "agent:opus T-043"
@@ -114,22 +114,22 @@ before the task moves to `review`, if it changes who gets which grade):
 - Every grade with N ≤ 3 carries `provisional = true`.
 
 ## Acceptance criteria
-- [ ] `uv run sondaje trust` writes `build/trust/` from the real data: Verifield
+- [x] `uv run sondaje trust` writes `build/trust/` from the real data: Verifield
       "no grade yet"; houses with 3 elections a provisional grade with the
       certainty level and the explanation, or an explicit `insufficient_data`
       row.
-- [ ] Tests: the M-5.2 formula by hand (including the cap of 75 at N = 3, so no
+- [x] Tests: the M-5.2 formula by hand (including the cap of 75 at N = 3, so no
       A); grade boundaries (85/70/55/40) and certainty boundaries (3, 6); no
       grade below 3 elections; weights sum to 1 and are read from settings; a
       missing component yields `insufficient_data`, never a value; the M-5.3
       client item scores only for `sponsor_source = pollster`; M-5.1d reads
       every `sponsor_type`.
-- [ ] The explanation never uses accusatory wording ([ADR-0003](../docs/decisions/0003-neutral-language.md));
+- [x] The explanation never uses accusatory wording ([ADR-0003](../docs/decisions/0003-neutral-language.md));
       it cites which components and inputs drove the grade.
-- [ ] `build/trust/` tables are documented (columns and statuses) in the module
+- [x] `build/trust/` tables are documented (columns and statuses) in the module
       docstring, so the prototype can read them; the prototype itself is not
       changed.
-- [ ] The decisions above are in the Log; `uv run pytest`,
+- [x] The decisions above are in the Log; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
@@ -450,10 +450,65 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 
 ### Next steps
 1. ~~Log decisions D-1 … D-11 and the sensitivity grid.~~ Done.
-2. Implement `src/sondaje/trust.py` (reads `build/`), CLI registration.
-3. Tests (`tests/test_trust.py`).
-4. Run on real data; sensitivity; explanation wording check.
-5. Proposed METHODOLOGY text (Log), Follow-ups, Outcome, status `review`.
+2. ~~Implement `src/sondaje/metrics/trust.py`, CLI registration.~~ Done.
+3. ~~Tests (`tests/test_trust.py`).~~ Done.
+4. ~~Run on real data; sensitivity; explanation wording check.~~ Done.
+5. ~~Proposed METHODOLOGY text (Log), Follow-ups, Outcome, status
+   `review`.~~ Done.
+6. Coordinator: review; owner decisions OI-1 … OI-3; METHODOLOGY M-5.5 text
+   in a housekeeping PR.
 
 ## Outcome
-Filled in when the task moves to `review`.
+**Done (status `review`).** `uv run sondaje trust` reads the upstream build
+tables and the registries / `polls.csv`, and writes `build/trust/`:
+`components.csv` (per house × component, plus the parts: elections, entities,
+items, penalties), `scores.csv`, `explanations.csv`, `settings.csv` and
+`sensitivity.csv` (11 variants fixed in advance). Schema and statuses are in
+the `sondaje.metrics.trust` module docstring.
+
+- **Result (provisional, certainty medium, maximum 75):** AtlasIntel C
+  (66.25), Sociopol D (46.25), CURS F (37.5); Verifield "no grade yet"
+  (final poll in 1 election). Percentiles are relative to the other two
+  rated houses: an F here means last of three on the two largest
+  components, not an absolute level. AtlasIntel's first place is robust
+  (C in 9 of 10 scoring variants); the grades of CURS and Sociopol change
+  with the bias input and the pool (Log, "results").
+- **Decisions** (Log): D-1 pool = houses with `N ≥ 3`, mid-rank percentile;
+  D-2 recency half-life 4 years; D-3 M-5.1b as written (mean `m`, consistent
+  direction; the T-040 cancellation question answered: magnitude is M-5.1a);
+  D-4 behaviour = three penalty rates, flag checks only on a common basis,
+  affiliations as context; D-5 headline polls before the vote; D-6 `N` =
+  elections with a final poll; D-7 no modifiers; D-8 no renormalisation;
+  D-9 M-2.6 `ra` for M-5.1a, M-3.5 verdicts as context; D-10 inputs;
+  D-11 provisional / certainty.
+- **Files:** `src/sondaje/metrics/trust.py` (new), `src/sondaje/cli.py` (one
+  registration), `tests/test_trust.py` (new, 36 tests incl. one real-data
+  run of the upstream commands), this task file. No METHODOLOGY or data
+  change (proposed M-5.5 text in the Log).
+- **Checks:** `uv run pytest` 745 passed; `uv run ruff check .` and
+  `uv run ruff format --check .` clean; `uv run sondaje validate` 0 errors
+  (91 pre-existing warnings).
+- **Key commits:** `e6d2e7e` (decisions), `a13e4fb` (module and command),
+  `f9e739c` (tests), `e5eb931` (results, spec text).
+- **Known limitations:** 3 rated houses, so percentiles move in steps of 25
+  and raw differences far below their uncertainty decide ranks; the bias
+  input of every house is mainly a miss all houses shared; M-3.3 and M-3.4
+  are evaluable for one house only, so they do not score; weights are not
+  validated (M-5.4); Sociopol's polls are mostly media-transcribed
+  (`verified = false`, noted per house).
+- **Open questions for the owner** (recommended default first):
+  - **OI-1 Behaviour checks evaluable for only some houses** (D-4):
+    *common basis* [recommended: no house is penalised for being the only
+    one with enough polls to check; Sociopol's convergence flag is shown,
+    not scored] / count flags among evaluated units (Sociopol 46.25 →
+    43.75, grade unchanged) / strict (no house gets a score today).
+  - **OI-2 Fragile bias ranking:** keep the mid-rank as M-5.1 says, grades
+    internal and provisional [recommended for v1] / add a tie band from the
+    inputs' uncertainty (a METHODOLOGY change; illustrative, not run: with
+    the three bias inputs tied, AtlasIntel C 58.75, CURS D 45, Sociopol D
+    46.25).
+  - **OI-3 Affiliations (§6.5):** context only [recommended for v1: the
+    `client` rows repeat the recorded commissions; `personnel`/`other`
+    describe links, mostly unverified] / add a penalty for party or
+    candidate clients not already in `polls.csv` (no change for the rated
+    houses today).
