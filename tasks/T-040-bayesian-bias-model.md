@@ -1,11 +1,11 @@
 ---
 id: T-040
 title: Hierarchical Bayesian bias model
-status: todo          # todo | in-progress | review | done | blocked | dropped
+status: in-progress   # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-022]
-owner: null
-branch: null
+owner: "agent:opus T-040"
+branch: task/T-040-bayesian-bias-model
 methodology: [M-4.4]
 created: 2026-11-30
 updated: 2026-12-01
@@ -219,6 +219,14 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   result-anchored output and `b` the secondary one. Scope updated (the `m`
   columns, `house_election_error.csv`, METHODOLOGY M-4.4 and M-5.1b text in
   this task). **Status `todo`.** The owner runs T-036 first.
+- 2026-12-01 (agent:opus T-040): picked up; worktree
+  `E:\Projects\sondaje-wt\T-040`, branch `task/T-040-bayesian-bias-model`.
+
+### Next steps
+1. Log decisions 1–6 and the prior-sensitivity grid.
+2. Implement `src/sondaje/stats/bayes.py`, tests, CLI registration.
+3. Run on real data, cross-check `γ` with `common_miss.csv`, sensitivity.
+4. METHODOLOGY M-4.4 and M-5.1b text, Outcome, status `review`.
 
 ## Outcome
 Filled in when the task moves to `review`.
