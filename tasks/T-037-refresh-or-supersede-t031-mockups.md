@@ -1,11 +1,11 @@
 ---
 id: T-037
 title: Refresh or supersede the T-031 mock-ups
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-035]
-owner: null             # agent/session name or person, set when claimed
-branch: null            # task/T-037-slug, set when claimed
+owner: "agent:sonnet T-037"  # agent/session name or person, set when claimed
+branch: task/T-037-supersede-mockups  # task/T-037-slug, set when claimed
 methodology: []
 created: 2026-12-01
 updated: 2026-12-01
