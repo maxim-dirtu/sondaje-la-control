@@ -180,6 +180,32 @@ missing, the build stops with the same error message the other tables give
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **Per-election `m` on the election page and the card** (Decision 4): the
+  per-(house, election, entity) `m` of `build/bayes/house_election_error.csv`
+  is shown only as the largest single-election deviation in the grade
+  explanation. A small "against the result, by the model" column in the
+  pollster card's per-election sections would show where opposite misses
+  cancel in `m̄` (Simion −7 pp in r1, +5 pp in r2). Not done: the election
+  page already carries four result-first blocks.
+- **Pooled single-finding pages** `/constatari/{pollster}/{lean}/toate/finale/`
+  (sharing.md §4.1: a heatmap cell links to the pooled finding). The pooled
+  cells link nowhere yet; a page per `bias.csv` row (the `m̄`, `b`, the
+  per-election `m` and `γ`) would complete the route contract.
+- **Entity identity in the pooled grid:** `bias.csv` is keyed by `lean_id`
+  (M-4.5 `nominated`), so "AUR" pools George Simion; the grid labels it
+  "AUR, cu George Simion". The registry has no short label for a pooled
+  identity; T-051 may want one.
+- **`explanations.csv` values:** the English `text` carries some values that
+  have no column (the counterpart of an affiliation, the entities of a
+  convergence flag). The site reads them from the registry and from the
+  component rows instead; a `detail` column in `explanations.csv` (trust,
+  not in this Scope) would let the site template every line from one row.
+- **PLAN / METHODOLOGY (shared files):** PLAN's Phase 4 row for T-045 and the
+  "not available yet" list can be updated by the coordinator; no METHODOLOGY
+  change is needed (the site reads M-4.4 and M-5.5 as written).
+- **Romanian copy review (T-051):** every new string is in
+  `locale/ro.toml` sections `[grade]`, `[component]`, `[reason]`,
+  `[explain]`, `[pooled]` (draft).
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -190,6 +216,153 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   [T-044](T-044-pipeline-runner.md) because the site must read `build/bayes/`
   and `build/trust/`, and T-043 asked for `trust` in the site's `PIPELINE`:
   one agent owns that list (T-044), this task only reads its output.
+- 2026-12-02 (T-045 agent): picked up; worktree `E:\Projects\sondaje-wt\T-045`,
+  branch `task/T-045-grades-pooled-bias-site`. Inputs as observed
+  (`uv run sondaje pipeline`, 34 s): `trust/scores.csv` AtlasIntel C (66.25),
+  Sociopol D (46.25), CURS F (37.5), all `provisional = True`, certainty
+  medium, `max_score` 75; Verifield `no_grade_yet` (`below_min_elections:1<3`,
+  certainty low). `bayes/bias.csv`: 35 rows, all `ok` or `few_units` (26 with
+  one election), `diagnostics.csv` `converged = True`; 9 rows whose `m̄`
+  interval excludes 0; 4 `b` values `not_identified` (AtlasIntel: DREPT, POT,
+  REPER, SENS, which it alone polled in 2024).
+- 2026-12-02 (T-045 agent): **how the site reads the tables.** The `bayes`
+  and `trust` steps of `PIPELINE` (`src/sondaje/pipeline.py`) now list their
+  `tables` (`bias`, `house_election_error`, `election_miss`, `diagnostics`;
+  `scores`, `components`, `explanations`, `settings`, `sensitivity`); no
+  other list. A missing file stops the build with the existing message
+  (`missing pipeline output …; run without --skip-pipeline`, test). The
+  view models are in a new mixin `src/sondaje/site/trust_view.py` (like
+  `result_first.py`). The old `grade_state`, which derived the certainty and
+  "no grade yet" from `N` in the site, is replaced by the stored
+  `grade`, `grade_status`, `certainty`, `provisional` of `scores.csv`; the
+  M-5.2 constants left `pages.py`. The site selects (the row of a house, the
+  largest part of `systematic_bias`, the largest `|m|` of a house), sorts (by
+  stored `score`, by `|m̄|`) and counts (sensitivity grades, verdicts, rows
+  whose interval excludes 0); it subtracts nothing (the "shared part"
+  `m̄ − b̄` of the T-043 text is not shown; `b̄` and `γ` are shown as stored).
+  `pollster_affiliations.csv` is read from `data/registry/` for the
+  affiliation line (names only; the English descriptions are not shown).
+- 2026-12-02 (T-045 agent): **Decision 1, the cross-election grade view.**
+  A section "Nota provizorie, pe toate alegerile" (`/institute/#nota`) below
+  the per-election tables: houses with `grade_status = graded` by stored
+  `score` (place 1, 2, 3), then the others marked "neclasat"; columns place,
+  house, grade (letter · provizorie, certainty, sensitivity counts), score of
+  the possible maximum ("66,25 din max. 75"), elections with a final poll;
+  the components of every house in one disclosure; an "uz intern" callout and
+  the sentence that the order is only among the houses rated and can change
+  with each election. The page **headline stays per election** (the title
+  and the conclusion still name the closest house per election): the
+  per-election, result-anchored tables remain the primary view, and the grade
+  is internal, so it does not become the page's headline (ADR-0010 spirit).
+  `leaderboard.finding` now reads "We show the final polls separately for each
+  election. Below, the provisional grade over the {n} elections (internal):
+  its order is only among the houses rated and can change with each added
+  election." The "why no overall ranking" disclosure became "why the grade is
+  provisional and internal". The Grade column of the per-election tables and
+  the house cards at the top show the stored grade.
+- 2026-12-02 (T-045 agent): **Decision 2, the percentile problem.** Every
+  component row shows the raw value with its unit next to the percentile and
+  the pool ("100 din 100 (între 3 institute)"), the weight and the points;
+  a note under each component table says a percentile is only the place among
+  the rated houses (0, 25, 50, 75 or 100 with three) and that the raw value is
+  shown for that reason; the explanation adds the stored `few_houses` note
+  ("a grade shows the place among the houses rated, not an absolute level").
+  The sensitivity counts of `sensitivity.csv` (grid fixed in the T-043 Log)
+  are shown next to every grade: AtlasIntel "C în 9, fără notă în 1 și D în 1";
+  CURS "D în 5, F în 5, fără notă în 1"; Sociopol "D în 7, F în 2, fără notă
+  în 1, C în 1" (the "fără notă" is variant H2, where no house has a score).
+- 2026-12-02 (T-045 agent): **Decision 3, neutral wording of the
+  explanation.** One Romanian template per stored code of `explanations.csv`
+  (`[explain]` in `ro.toml`): `graded` / `no_grade_yet` / `insufficient_data`
+  summaries; `strongest_component` "A ridicat cel mai mult scorul: …" and
+  `weakest_component` "A coborât cel mai mult scorul: …" (what moved the
+  score, never "best"/"worst"); `missing_input` and `not_rated_value`; the
+  notes (`provisional`, `max_score`, `weights_not_validated`, `few_houses`,
+  `unverified_polls`, `bias_mainly_shared_miss`, `penalty_not_in_basis`); the
+  context lines, filled from the stored rows (`accuracy_election` from the
+  component parts, `bias_driver` from `bias.csv`, `largest_election_miss`
+  from `house_election_error.csv`, `campaign_verdicts` from `verdicts.csv`,
+  `convergence_flag`/`herding_flag` with the stored "not scored" reason,
+  `party_commissioned`, `affiliation`). Component names say what is measured:
+  "Apropierea de rezultat", "Abaterea în aceeași direcție", "Transparența",
+  "Comportamentul în campanie", "Istoricul"; direction "mai mic e mai bine
+  pentru notă". Check: `BANNED_GRADE` in `tests/test_site.py` (worst, bad,
+  unreliable, cel mai prost, prost, proastă, cel mai rău, cea mai rea,
+  nefiabil…, de neîncredere, neserios…) is added to both
+  `test_locale_uses_neutral_language` (over every non-comment line of
+  `ro.toml`, placeholders excluded, and it asserts the five new sections
+  exist) and `test_pages_use_neutral_language_and_no_fiction_banner` (over
+  the text of every generated page), next to the existing ADR-0003 lists.
+- 2026-12-02 (T-045 agent): **Decision 4, where `m` shows.**
+  `/efecte-de-casa/finale/` (the pooled page of the `final` measure; the task
+  text's `/efecte-de-casa/final/toate/` is this route: `toate` is a scope of
+  `/constatari/` only, sharing.md §3.2) is now a house × entity grid of the
+  stored `m̄` with its 90% interval, `P(sign)` (the probability of the side of
+  the mean), `b` as small context text, coloured only when the interval
+  excludes 0 (the campaign map's rule), dashed for `few_units`; `γ` per
+  election and entity (`election_miss.csv`) in a disclosure with the reason
+  (`m̄ = b + mean γ`; `b` is net of the common miss, so peer-relative).
+  Columns are `lean_id` (M-4.5 identity: "AUR, cu George Simion"), ordered by
+  the number of houses, then units. The pollster card gets the same values in
+  a table "Pe toate alegerile" (largest `|m̄|` first, elections, `b` with its
+  interval or the stored `b_status` reason). The per-election `m` on the
+  election page is a Follow-up (the page already has four blocks).
+- 2026-12-02 (T-045 agent): **Decision 5, `/efecte-de-casa/campanie/`.** Kept,
+  "not calculated" with the reason: the M-4.4 model uses the final poll of
+  each (house, election), so there is no campaign pooled value; the page
+  points to the per-election M-3.5 verdicts on the pollster cards and to the
+  pooled final page, and keeps the per-election maps. Not removed: the
+  default `/efecte-de-casa/` redirects to it (owner decision 2026-11-29,
+  ADR-0015 point 4), so removing it would break the route contract.
+  `sharing.md` §4.1 notes and changelog updated; no route changed.
+- 2026-12-02 (T-045 agent): **Decision 6, "internal" marking.** Every grade
+  block (the card badge, the card section `#nota`, the leaderboard table and
+  cards) carries `data-grade` and `data-share="off"`, an "uz intern" tag and
+  the callout "Uz intern, provizoriu: nota este provizorie și de uz intern: nu
+  se distribuie. Publicarea notelor pe numele institutelor și dreptul lor la
+  replică nu sunt decise încă." The letter reads "Notă provizorie C" (or
+  "C · provizorie" inline) with the certainty meter and word. The prototype
+  has no share control (sharing.md §11 is for T-050); §11 now says grades are
+  never shared and the card preview leaves the grade out until Q4. Test
+  `test_no_grade_without_provisional_and_its_certainty` parses every page:
+  every element with a grade letter contains "provizorie" and a certainty
+  word and has `data-share="off"`, and no grade letter is drawn outside such
+  an element. The card still opens with the T-035 balanced headline; the
+  badge sits beside it, the full grade section comes after the per-election
+  results and the pooled bias.
+- 2026-12-02 (T-045 agent): **Decision 7, statuses.**
+  `scores.csv`: `graded` → letter, "provizorie" when `provisional`, certainty,
+  score of the maximum; `no_grade_yet` → "Fără notă încă" + "Nota cere
+  sondaje finale la cel puțin {min} alegeri; {name} are la {n}" (min from
+  `settings.csv`), raw values without percentile, not ranked;
+  `insufficient_data` → "Fără notă: date insuficiente" + the stored reason in
+  words, no letter, not ranked; a house with no row → "Fără notă încă" (no
+  certainty shown). `components.csv`: `ok` → value, percentile, weight,
+  points; `not_rated` → value, "fără percentilă: sondaje finale la mai puțin
+  de 3 alegeri"; `insufficient_data` → "indisponibil: {reason}", no number;
+  parts `not_in_basis` → "lăsat deoparte pentru toate institutele: {reason}";
+  `not_evaluated` → "neevaluat: {reason}". `bias.csv`: `ok` → value;
+  `few_units` → value, dashed, "o singură alegere"; `insufficient_data`,
+  `not_converged` or any other status, or an empty `m_mean` → "indisponibil"
+  + reason, no number; `b_status = not_identified` → `b` "indisponibil" +
+  reason; `preliminary` → every value is called preliminary in the page meta;
+  `diagnostics.csv` `converged != True` → the pooled sections show only "the
+  model did not pass its fit checks". Reason codes (`code:detail`) are mapped
+  in `[reason]`; an unknown code is shown as recorded. Test
+  `test_stored_status_without_a_number_reads_unavailable`.
+- 2026-12-02 (T-045 agent): **other choices.** (a) The home "not available
+  yet" list keeps `herding` and `convergence` (T-046). `transparency` is
+  **removed** too, although the task text says it stays: the M-5.3 share is
+  now stored (`components.csv`, `transparency`) and shown in every grade's
+  component table and in the card's "Transparență" stat, so listing it as
+  unavailable would be false. (b) Scores are shown with 2 decimals (66,25),
+  as stored, to avoid a rounded 66,2 against a CSV 66.25. (c) Methodology
+  page: new sections `#m-4-4` (the model, `m̄`, `b`, `γ`), `#m-5-1` (weights
+  from `settings.csv`), `#m-5-2` (N0, grade and certainty thresholds,
+  provisional and internal, from `settings.csv`), `#m-5-3` (checklist),
+  `#m-5-5` (conventions); `#not-available` updated.
+- 2026-12-02 (T-045 agent): **Next steps** (for a resuming agent): run the
+  four checks and `uv run sondaje validate`; fill in Outcome; status review.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

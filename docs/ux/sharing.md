@@ -101,7 +101,7 @@ get the generic preview (§8.6) and no share control.
 | Page | Pattern | Example | Share |
 |---|---|---|---|
 | Home | `/` | `/` | – |
-| Pollster index (per-election overview; no cross-election ranking until T-043) | `/institute/` | `/institute/` | – |
+| Pollster index (per-election overview; since T-045 also the provisional grades across elections, internal, `#nota`) | `/institute/` | `/institute/` | – |
 | **Pollster card** | `/institute/{pollster_id}/` | `/institute/exemplar/` | ✓ |
 | Election index | `/alegeri/` | `/alegeri/` | – |
 | **Election page** (target plot, per-election accuracy) | `/alegeri/{election_id}/` | `/alegeri/pres-2025-r1/` | ✓ |
@@ -128,10 +128,15 @@ Notes for T-030 and T-033:
 - The heatmap's segmented control ("Toată campania" / "Sondajele finale")
   switches between `/efecte-de-casa/campanie/…` and `/efecte-de-casa/finale/…`.
 - The one-election heatmap is generated for every election: the prototype
-  (T-030, T-033) offers an election switcher. Until the pooled values exist
-  (M-4.4, T-040), the pooled page `/efecte-de-casa/{measure}/` says so and
-  shows the heatmap of each election one below the other, without combining
-  them.
+  (T-030, T-033) offers an election switcher. Since T-045 the pooled page
+  `/efecte-de-casa/finale/` shows the pooled value of M-4.4 (`m̄` against the
+  official result, with its 90% interval, `P(sign)` and `b` as context; its
+  cells do not link to pooled single findings yet). `/efecte-de-casa/campanie/`
+  has **no** pooled value, because the M-4.4 model uses the final poll of each
+  (house, election), not the campaign: the page says so, points to the
+  per-election M-3.5 verdicts and shows the heatmap of each election one below
+  the other, without combining them. Both routes stay (the default
+  `/efecte-de-casa/` redirects to the campaign one, ADR-0015 point 4).
 - `entity_id` is the ID that the metrics in `build/` are reported on, i.e.
   the ballot contestant after the M-1.5 mapping (`entity_map.csv`).
 
@@ -444,6 +449,13 @@ Mock-up: [mockups/share-control.html](mockups/share-control.html).
   interval or the "≈" wording, so the number never travels without C1.
 - Keyboard: the menu is a `button` + list of links/buttons, `Esc` closes,
   focus returns to the button. Touch targets ≥ 44 px.
+- **Grades are not shared (T-045).** While publishing grades by name is
+  undecided (PLAN Q4, right of reply T-053), grades are internal and
+  provisional (ADR-0007, ADR-0010, owner decision OI-2): no share control,
+  preview or export carries a grade. The grade blocks of the prototype are
+  marked `data-share="off"`; when the share control is built (T-050), it must
+  not attach to them, and the pollster-card preview (§8.3) leaves out the
+  grade badge until the owner decides Q4.
 
 ## 12. "Pentru jurnaliști" page
 
@@ -623,3 +635,4 @@ in the first line of a pollster-card caption (ADR-0010).
 | 2026-11-29 | Part B only, URL scheme unchanged: the CSV identity column is `scope` (was `election_id` or `all`); §8.2 minimum sizes aligned with the mock-ups (caveat band 34 px); mock-up links added. |
 | 2026-11-30 | T-033, per [ADR-0015](../decisions/0015-romanian-url-keywords.md): route keywords are Romanian ASCII (`institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`); `measure` ∈ {`finale`, `campanie`}; pooled scope `toate`. Default heatmap `campanie` (§4.1, §14 point 5). The one-election heatmap is generated (no longer reserved). Structure, IDs, slash rule and `?v=` unchanged. Questions 1 and 2 of §15 answered; question 8 added. The mock-up HTML files are not redone and still show the English examples. |
 | 2026-11-30 | T-000, ADR-0015 amendment: `/data/` → `/date/`, `/embed/` → `/incorporare/`; question 8 of §15 answered. |
+| 2026-12-02 | T-045: routes unchanged. `/efecte-de-casa/finale/` shows the pooled `m̄` of M-4.4; `/efecte-de-casa/campanie/` keeps no pooled value, with the reason (§4.1 notes). `/institute/` lists the provisional grades across elections. Grades are never shared (§11). |
