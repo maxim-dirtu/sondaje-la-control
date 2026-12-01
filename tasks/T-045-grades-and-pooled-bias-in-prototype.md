@@ -1,7 +1,7 @@
 ---
 id: T-045
 title: Grades and pooled bias in the prototype
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-044, T-043, T-040]
 owner: T-045 agent (Opus)
@@ -156,25 +156,26 @@ missing, the build stops with the same error message the other tables give
 (`missing pipeline output ...; run without --skip-pipeline`).
 
 ## Acceptance criteria
-- [ ] On the real data, the pollster card of each house shows its grade or
+- [x] On the real data, the pollster card of each house shows its grade or
       "no grade yet" (Verifield), the certainty, the explanation and the
       "provisional / internal" label; the leaderboard has the Grade column
       and the cross-election table of Decision 1; the home page no longer
       lists `grade` and `model` as unavailable.
-- [ ] `/efecte-de-casa/final/toate/` shows the pooled `m` with interval and
+- [x] `/efecte-de-casa/final/toate/` shows the pooled `m` with interval and
       sign probability for every (house, entity) row of `bias.csv`, with
       `b` as context; the `campaign` pooled route follows Decision 5.
-- [ ] The site only reads: a test that changes a stored grade, certainty or
+      (The route is `/efecte-de-casa/finale/`, see Decision 4 in the Log.)
+- [x] The site only reads: a test that changes a stored grade, certainty or
       `m` in a fixture and checks that the page changes, and a test that no
       page contains a grade without "provizorie" and its certainty tag.
-- [ ] Every Romanian string is in a locale/content file (a test or grep over
+- [x] Every Romanian string is in a locale/content file (a test or grep over
       `src/sondaje/site/*.py` and the templates finds none); neutral wording
       is checked over every string added (the two neutral-language tests of
       `tests/test_site.py`, extended).
-- [ ] The static pages still build with `uv run sondaje site`, all internal
+- [x] The static pages still build with `uv run sondaje site`, all internal
       links resolve (`test_every_internal_link_resolves`), and `docs/ux/prototype.md`
       matches the pages.
-- [ ] The decisions above are in the Log; `uv run pytest`,
+- [x] The decisions above are in the Log; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
@@ -361,9 +362,54 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   from `settings.csv`), `#m-5-2` (N0, grade and certainty thresholds,
   provisional and internal, from `settings.csv`), `#m-5-3` (checklist),
   `#m-5-5` (conventions); `#not-available` updated.
-- 2026-12-02 (T-045 agent): **Next steps** (for a resuming agent): run the
-  four checks and `uv run sondaje validate`; fill in Outcome; status review.
+- 2026-12-02 (T-045 agent): **checks.** `uv sync; uv run pytest` (763
+  passed), `uv run ruff check .`, `uv run ruff format --check .` (pass),
+  `uv run sondaje validate` (0 errors, 91 warnings, all pre-existing registry
+  warnings). `uv run sondaje site --skip-pipeline` writes 138 pages. Visual
+  check (local server): the card badge, the grade section and the pooled grid
+  render as intended. **Next steps:** none; status `review`.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+**Delivered.** The prototype reads `build/trust/` and `build/bayes/` (their
+tables listed in the `bayes` and `trust` steps of `PIPELINE`) and shows, as
+stored:
+- on every pollster card: the grade badge beside the T-035 headline ("Notă
+  provizorie C", certainty, "uz intern"; Verifield "Fără notă încă"), a
+  "Pe toate alegerile" table of the pooled `m̄` per party (90% interval,
+  `P(sign)`, elections, `b` as context), and a "Nota provizorie: ce a contat"
+  section (internal callout, the Romanian explanation from the codes of
+  `explanations.csv`, sensitivity counts, the components with raw value,
+  percentile, pool, weight, points and status); the "Transparență" stat shows
+  the stored M-5.3 share;
+- on `/institute/`: the stored grade in the Grade column and the cards, and
+  the cross-election table `#nota` (graded houses by stored score, then
+  "neclasat"), with the components of each grade;
+- on `/efecte-de-casa/finale/`: the house × entity grid of `m̄` (coloured only
+  when the interval excludes 0), `b` and `γ` as context;
+  `/efecte-de-casa/campanie/` says why there is no pooled campaign value;
+- on `/` the "not available yet" list reduced to the M-3.4 / M-3.3 flags; on
+  `/metodologie/` sections for M-4.4, M-5.1, M-5.2, M-5.3 and M-5.5 with the
+  stored settings.
+Every Romanian string is in `locale/ro.toml` (new sections `[grade]`,
+`[component]`, `[reason]`, `[explain]`, `[pooled]`). `docs/ux/prototype.md`
+and `docs/ux/sharing.md` (§4.1 notes, §11, changelog) updated; no route
+changed.
+
+**Key commits:** `0c2e250` (start), `8adc44e` (data, view models, templates,
+copy), `6e20074` (tests), `cbc442f` (docs, CSS, Log), and the status commit.
+
+**Tests added or extended** (`tests/test_site.py`): `test_grades_follow_m52`
+(rewritten: stored grade and certainty), `test_no_grade_without_provisional_and_its_certainty`,
+`test_pollster_card_explains_the_stored_grade`,
+`test_grade_and_pooled_bias_follow_changed_stored_values`,
+`test_stored_status_without_a_number_reads_unavailable`,
+`test_pooled_final_page_shows_every_bias_row`,
+`test_leaderboard_lists_grades_by_stored_score_then_unranked`,
+`test_missing_trust_output_stops_the_build`; `BANNED_GRADE` added to both
+neutral-language tests.
+
+**Known limitations.** Per-election `m` is shown only as the largest
+single-election deviation (Follow-up); pooled cells do not link to pooled
+single-finding pages (Follow-up); the Romanian copy is a draft for T-051;
+`transparency` was removed from the home "not available" list against the
+task's parenthesis (reason in the Log).
