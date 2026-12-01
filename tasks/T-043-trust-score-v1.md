@@ -464,6 +464,11 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   3.3009 × 0.98953 = 3.2663 (USR); points 35 + 30 + 7.5 + 5 + 5 = 82.5;
   score (3·82.5 + 3·50)/6 = 66.25, grade C, matching `scores.csv`. Status
   `done`; OI-1 … OI-3 go to the owner with the PR.
+- 2026-12-01 (coordinator): **owner decisions** (PR #46, approved in chat):
+  OI-1 score a behaviour check only when every rated house could be checked;
+  OI-2 keep the ranking (no tie band), grades internal and provisional; OI-3
+  show affiliations, do not score them. The M-5.5 text and Tunable rows are
+  applied to METHODOLOGY in a T-000 PR.
 
 ## Outcome
 **Done (status `review`).** `uv run sondaje trust` reads the upstream build
