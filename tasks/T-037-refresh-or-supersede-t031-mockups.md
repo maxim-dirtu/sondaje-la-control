@@ -1,7 +1,7 @@
 ---
 id: T-037
 title: Refresh or supersede the T-031 mock-ups
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-035]
 owner: "agent:sonnet T-037"  # agent/session name or person, set when claimed
@@ -97,6 +97,10 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   T-031 Follow-ups got a line. `components.css` is also copied into the
   prototype build; the new class is unused there, nothing else changes.
 - Next steps: none; run the final checks and set `status: review`.
+- 2026-12-01 (coordinator review): pytest 709 passed; ruff check and format
+  clean; `sondaje validate` 0 errors (91 pre-existing warnings). Spot-check:
+  the banner in `docs/ux/mockups/pollster-card.html` and its three link
+  targets (`../prototype.md`, the T-035 task, ADR-0016) resolve. Status `done`.
 
 ## Outcome
 Marked the peer-first T-031 mock-ups as superseded (default option); nothing
