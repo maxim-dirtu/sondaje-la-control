@@ -227,6 +227,8 @@ def test_markdown_states_limitations_first_and_uses_neutral_words(data_dir: Path
         assert phrase in text[limitations : text.index("## Key figures")], phrase
     for rule in RULES:
         assert rule in text
+    assert text.index("## 7. Sensitivity") < text.index("## 8. Sensitivity of the campaign")
+    assert "### Baseline verdicts across the grid" in text
     lowered = text.lower()
     for word in BANNED_WORDS:
         assert word not in lowered, word

@@ -19,6 +19,8 @@ from sondaje.config import MethodologyConfig
 from sondaje.metrics.accuracy_campaign import (
     ALL_ABOVE,
     ALL_BELOW,
+    BAND_COMMON,
+    BAND_UNIT,
     BELOW_MIN_HOUSES,
     BELOW_MIN_POLLS,
     CLOSE,
@@ -39,6 +41,9 @@ from sondaje.metrics.accuracy_campaign import (
     NOTE,
     OUTPUT_FILES,
     POLL_COLUMNS,
+    SIDE_ABOVE,
+    SIDE_BELOW,
+    SIDE_CLOSE,
     STATUS_EXCLUDED,
     STATUS_INSUFFICIENT,
     STATUS_OK,
@@ -50,6 +55,7 @@ from sondaje.metrics.accuracy_campaign import (
     CampaignAccuracyConfig,
     analyze,
     close_band,
+    poll_side,
     recency_weight,
     verdict,
     weighted_mean,
@@ -512,6 +518,77 @@ def test_common_miss_needs_three_houses() -> None:
     assert row["common_verdict"] == INSUFFICIENT and row["reason"] == BELOW_MIN_HOUSES
     assert pd.isna(row["shared_miss"]) and pd.isna(row["mean_final_e"])
     assert row["n_houses"] == 2
+
+
+# --- Per-poll side (T-036) ------------------------------------------------------------------
+
+
+def test_poll_side_band_edges() -> None:
+    assert poll_side(2.0, 2.0) == SIDE_CLOSE  # |e| = band is close
+    assert poll_side(-2.0, 2.0) == SIDE_CLOSE
+    assert poll_side(2.0 + 1e-6, 2.0) == SIDE_ABOVE  # just above the band, by the sign
+    assert poll_side(-2.0 - 1e-6, 2.0) == SIDE_BELOW
+    assert poll_side(0.0, 2.0) == SIDE_CLOSE
+    assert poll_side(0.4, math.nan) == ""  # no band: never "close"
+    assert poll_side(math.nan, 2.0) == ""
+
+
+def test_stored_side_uses_the_unit_band_then_the_common_band() -> None:
+    specs = [poll("h1", d, {"alfa": e}) for d, e in ((60, 4.0), (30, 1.0), (12, -9.0), (5, 4.0))]
+    specs += [poll("h2", 5, {"alfa": 5.0}), poll("h3", 6, {"alfa": 0.5})]
+    specs.append(poll("h3", 1, {"alfa": 9.0}, published_after_vote=True))
+    specs.append(poll("h1", 20, {"alfa": 9.0}, n=None))
+    result = analyze(bundle(specs))
+    polls = result.polls.set_index(["poll_id", "entity_id"])
+    unit_band = unit(result.summary)["band"]
+    common_band = result.common.set_index("entity_id").loc["alfa", "band"]
+    for poll_id, side, source in (
+        ("h1-parl-2099-cd-d60", SIDE_ABOVE, BAND_UNIT),
+        ("h1-parl-2099-cd-d30", SIDE_CLOSE, BAND_UNIT),
+        ("h1-parl-2099-cd-d12", SIDE_BELOW, BAND_UNIT),
+        ("h2-parl-2099-cd-d5", SIDE_ABOVE, BAND_COMMON),  # h2 has one poll: no unit band
+        ("h3-parl-2099-cd-d6", SIDE_CLOSE, BAND_COMMON),
+    ):
+        row = polls.loc[(poll_id, "alfa")]
+        assert row["side"] == side and row["band_source"] == source, poll_id
+        expected = unit_band if source == BAND_UNIT else common_band
+        assert row["band"] == pytest.approx(expected)
+    # Rows that do not count keep their e (when eligible) but get no side and no band.
+    for poll_id in ("h3-parl-2099-cd-d1", "h1-parl-2099-cd-d20"):
+        row = polls.loc[(poll_id, "alfa")]
+        assert row["status"] != STATUS_OK
+        assert row["side"] == "" and pd.isna(row["band"]) and row["band_source"] == ""
+    assert polls.loc[("h1-parl-2099-cd-d20", "alfa"), "e"] == pytest.approx(9.0)
+
+
+def test_others_gets_no_stored_side_even_with_a_band() -> None:
+    named = ("alfa", "beta")  # "gama" goes to "others"
+    specs = [poll("h1", d, {"alfa": 4.0}, names=named) for d in (60, 30, 5)]
+    result = analyze(bundle(specs))
+    assert unit(result.summary, entity=OTHERS)["band"] > 0  # the unit has a band
+    others = result.polls[result.polls["is_others"]]
+    assert len(others) == 3 and (others["status"] == STATUS_OK).all()
+    assert others["e"].notna().all()
+    assert (others["side"] == "").all() and others["band"].isna().all()
+    assert (result.polls.loc[result.polls["entity_id"] == "alfa", "side"] == SIDE_ABOVE).all()
+
+
+def test_stored_side_is_empty_without_any_band() -> None:
+    specs = [poll("h1", 5, {"alfa": 4.0}), poll("h2", 7, {"alfa": 0.1})]  # 2 houses: no band
+    polls = analyze(bundle(specs)).polls
+    ok = polls[(polls["status"] == STATUS_OK) & ~polls["is_others"]]
+    assert not ok.empty and ok["e"].notna().all()
+    assert (ok["side"] == "").all() and ok["band"].isna().all()
+
+
+def test_stored_side_with_regimes_all_follows_the_status() -> None:
+    specs = [poll("h1", d, {"alfa": 4.0}) for d in (90, 30, 12, 5)]
+    regimes = {"h1-parl-2099-cd-d90": "delta"}
+    default = analyze(bundle(specs, regimes=regimes)).polls.set_index(["poll_id", "entity_id"])
+    assert default.loc[("h1-parl-2099-cd-d90", "alfa"), "side"] == ""
+    every = analyze(bundle(specs, regimes=regimes), CampaignAccuracyConfig(regimes="all"))
+    row = every.polls.set_index(["poll_id", "entity_id"]).loc[("h1-parl-2099-cd-d90", "alfa")]
+    assert row["status"] == STATUS_OK and row["side"] == SIDE_ABOVE
 
 
 # --- Integration ----------------------------------------------------------------------------

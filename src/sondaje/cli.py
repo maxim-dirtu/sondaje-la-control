@@ -27,6 +27,7 @@ from sondaje.ingest.extract_html import register as register_extract_html
 from sondaje.ingest.extract_pdf import register as register_extract_pdf
 from sondaje.ingest.results import register as register_ingest_results
 from sondaje.metrics.accuracy_campaign import register as register_campaign_accuracy
+from sondaje.metrics.accuracy_sensitivity import register as register_campaign_sensitivity
 from sondaje.metrics.convergence import register as register_convergence
 from sondaje.metrics.errors import register as register_errors
 from sondaje.metrics.herding import register as register_herding
@@ -57,6 +58,7 @@ COMMANDS: list[Registrar] = [
     register_significance,
     register_herding,
     register_campaign_accuracy,
+    register_campaign_sensitivity,
     register_report,
     register_site,
 ]

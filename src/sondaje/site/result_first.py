@@ -7,12 +7,11 @@ party), ``common_miss`` (one row per election and party) and ``settings``. Nothi
 computes a metric: the code selects, sorts and counts rows, formats their values and colours
 them by a stored category. The display rules are:
 
-- A grid cell is **close** when ``|e| <= band`` (edges included, as the "close" rule of
-  M-3.5), **above** when ``e`` is beyond the band on the plus side, **below** on the minus
-  side. ``band`` is the stored M-3.5 band of the house's unit (``house_summary.band``) or,
-  when that unit has none, the band of the common miss for the same election and party
-  (``common_miss.band``, the same rule at the final polls' result share). With no band in
-  ``build/``, the value is shown without a colour (``unbanded``): a missing band is never
+- A grid cell is coloured by the stored per-poll category ``poll_deviations.side``
+  (``above``, ``below`` or ``close``; METHODOLOGY M-3.5, T-036): the pipeline compares
+  ``|e|`` with the band of the house's unit, else with the band of the common miss for the
+  same election and party, and stores the band it used. An ``ok`` row with no stored side
+  (no band in ``build/``) is shown without a colour (``unbanded``): a missing band is never
   drawn as "close".
 - A poll that does not enter the summary (row ``status`` other than ``ok``, for example a
   different ballot) keeps its value but no colour; a missing ``e`` is hatched with no number.
@@ -86,18 +85,18 @@ def _parts(value: Any) -> list[str]:
     return [p for p in str(value).split(";") if p] if _present(value) else []
 
 
-def side(e: Any, status: str, band: float | None) -> str:
-    """Display side of one poll's deviation (module docstring)."""
-    value = _f(e)
-    if value is None:
+STORED_SIDES: tuple[str, ...] = ("above", "below", "close")
+"""Values of ``poll_deviations.side`` (M-3.5)."""
+
+
+def side(e: Any, status: str, stored: Any) -> str:
+    """Display class of one stored poll row: its stored ``side``, else why it has none."""
+    if _f(e) is None:
         return "missing"
     if status != OK:
         return "excluded"
-    if band is None:
-        return "unbanded"
-    if abs(value) <= band:
-        return "close"
-    return "above" if value > 0 else "below"
+    value = str(stored) if _present(stored) else ""
+    return value if value in STORED_SIDES else "unbanded"
 
 
 class ResultFirst:
@@ -141,16 +140,10 @@ class ResultFirst:
         row = table[(table["election_id"] == election_id) & (table["entity_id"] == entity_id)]
         return None if row.empty else row.iloc[0]
 
-    def close_band(
-        self: "SiteBuilder", election_id: str, pollster_id: str, entity_id: str
-    ) -> float | None:
-        """The stored M-3.5 band of the unit, else of the common miss (module docstring)."""
-        row = self.summary_row(election_id, pollster_id, entity_id)
-        band = _f(row["band"]) if row is not None else None
-        if band is None:
-            common = self.common_row(election_id, entity_id)
-            band = _f(common["band"]) if common is not None else None
-        return band
+    def deviation_row(self: "SiteBuilder", poll_id: str, entity_id: str) -> pd.Series | None:
+        table = self.data.poll_deviations
+        row = table[(table["poll_id"] == poll_id) & (table["entity_id"] == entity_id)]
+        return None if row.empty else row.iloc[0]
 
     def accuracy_entities(self: "SiteBuilder", election_id: str, frame: pd.DataFrame) -> list[str]:
         """Entities of ``frame`` with a deviation, in the display order of the election."""
@@ -248,7 +241,6 @@ class ResultFirst:
         hidden = [p for p, s in scenario.items() if s]
         rows = rows[~rows["poll_id"].isin(hidden)]
         entities = self.accuracy_entities(election_id, rows)
-        bands = {e: self.close_band(election_id, pollster_id, e) for e in entities}
         polls = rows.drop_duplicates("poll_id").assign(
             _when=lambda f: f["fieldwork_end"].fillna(f["published_date"])
         )
@@ -277,7 +269,7 @@ class ResultFirst:
                     cells.append({"css": SIDE_CSS["missing"], "text": t("common.na"), "title": ""})
                     continue
                 cell = sub.loc[entity]
-                s = side(cell["e"], str(cell["status"]), bands[entity])
+                s = side(cell["e"], str(cell["status"]), cell["side"])
                 if entity == OTHERS and s != "missing":
                     s = "others"
                 text = t.signed(cell["e"], 1) if s != "missing" else t("common.na")
@@ -389,7 +381,12 @@ class ResultFirst:
             value = _f(row["final_e"])
             if value is None:
                 continue
-            s = side(value, OK, self.close_band(election_id, pollster_id, entity))
+            stored = self.deviation_row(poll_id, entity)
+            s = (
+                side(stored["e"], str(stored["status"]), stored["side"])
+                if stored is not None
+                else "missing"
+            )
             text = t.signed(value, 1)
             bars.append(
                 svg.BarRow(
@@ -397,7 +394,7 @@ class ResultFirst:
                     swatch=self.entity_colour(entity),
                     value=value,
                     value_text=f"\u2248 {text}" if s == "close" else text,
-                    fill={"close": "ns", "unbanded": "noci"}.get(s, "clear"),
+                    fill={"above": "clear", "below": "clear", "close": "ns"}.get(s, "noci"),
                 )
             )
         if not bars:
@@ -558,8 +555,7 @@ class ResultFirst:
             points = []
             for _, row in sub.iterrows():
                 house = self.house_label(row["pollster_id"])
-                own_band = self.close_band(election_id, row["pollster_id"], entity)
-                s = side(row["e"], OK, own_band)
+                s = side(row["e"], OK, row["side"])
                 points.append(
                     svg.DeviationPoint(
                         days_before=float(row["days_before"]),
@@ -793,14 +789,15 @@ class ResultFirst:
             & (data.poll_deviations["entity_id"] == entity_id)
             & (data.poll_deviations["status"] == OK)
         ]
-        band = self.close_band(election_id, pollster_id, entity_id)
+        bands = polls["band"].dropna()
+        band = float(bands.iloc[0]) if not bands.empty else None
         house = self.house_label(pollster_id)
         points = [
             svg.DeviationPoint(
                 days_before=float(p["days_before"]),
                 value=float(p["e"]),
                 house_index=0,
-                side=side(p["e"], OK, band),
+                side=side(p["e"], OK, p["side"]),
                 final=bool(p["final_poll"]),
                 unverified=data.verified(p["poll_id"]) is False,
                 label=f"{house}, {t.date(p['fieldwork_end'])}: {t.signed(p['e'], 1)} "

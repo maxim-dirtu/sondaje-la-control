@@ -2,7 +2,9 @@
 
 One command, ``sondaje report``, prepares the data, computes every metric, and repeats the
 computation for each variation of :func:`sensitivity_grid` (one parameter at a time from the
-defaults, not a full factorial). It writes long-form CSV tables and a Markdown summary to
+defaults, not a full factorial). It also runs the M-3.5 grid of the campaign verdicts
+(:mod:`sondaje.metrics.accuracy_sensitivity`, T-036) for section 8. It writes long-form CSV
+tables and a Markdown summary to
 ``build/report/`` and, with ``--summary``, the Markdown summary to a second path (the committed
 ``docs/reports/first-analysis.md``).
 
@@ -39,6 +41,16 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from sondaje.config import DEFAULT_SHARE_BASE_PRIORITY, MethodologyConfig
+from sondaje.metrics.accuracy_sensitivity import (
+    CampaignSensitivity,
+    CampaignVariation,
+)
+from sondaje.metrics.accuracy_sensitivity import (
+    render_markdown as render_campaign_sensitivity,
+)
+from sondaje.metrics.accuracy_sensitivity import (
+    run_grid as run_campaign_grid,
+)
 from sondaje.metrics.errors import ErrorMetrics, compute_errors
 from sondaje.metrics.market import (
     STATUS_FEW_POLLS,
@@ -311,6 +323,8 @@ class Report:
     baseline: Run
     pollster_names: dict[str, str]
     markdown: str = ""
+    campaign: CampaignSensitivity | None = None
+    """The M-3.5 sensitivity of the campaign verdicts (T-036), rendered as section 8."""
 
     def tables(self) -> dict[str, pd.DataFrame]:
         """The CSV tables written to the output directory, by file stem."""
@@ -744,13 +758,20 @@ def _pollster_names(data_dir: Path) -> dict[str, str]:
     return dict(zip(frame["pollster_id"], frame["short_name"], strict=True))
 
 
-def build_report(data_dir: Path, grid: Sequence[Variation] | None = None) -> Report:
-    """Run the baseline and every variation of ``grid`` (default :func:`sensitivity_grid`)."""
+def build_report(
+    data_dir: Path,
+    grid: Sequence[Variation] | None = None,
+    campaign_grid: Sequence[CampaignVariation] | None = None,
+) -> Report:
+    """Run the baseline and every variation of ``grid`` (default :func:`sensitivity_grid`),
+    and the M-3.5 grid ``campaign_grid`` (default
+    :func:`~sondaje.metrics.accuracy_sensitivity.campaign_grid`)."""
     grid = tuple(grid) if grid is not None else sensitivity_grid()
     if not grid or grid[0].variation_id != BASELINE:
         raise ValueError(f"the grid must start with the {BASELINE!r} variation")
     runner = _Runner(data_dir)
     runs = [runner.run(variation) for variation in grid]
+    sensitivity = run_campaign_grid(runner.prepared, campaign_grid)
     baseline = runs[0]
     variations = pd.DataFrame(
         [
@@ -787,6 +808,7 @@ def build_report(data_dir: Path, grid: Sequence[Variation] | None = None) -> Rep
         inventory=inventory,
         baseline=baseline,
         pollster_names=_pollster_names(data_dir),
+        campaign=sensitivity,
     )
     return replace(report, markdown=render_markdown(report))
 
@@ -1430,11 +1452,15 @@ def render_markdown(report: Report) -> str:
         "(kept in the test and flagged).\n\n"
     )
     out.write(_section_test_stability(report))
+    if report.campaign is not None:
+        out.write("\n## 8. Sensitivity of the campaign verdicts\n\n")
+        out.write(render_campaign_sensitivity(report.campaign, level=3))
     out.write(
         "\n## Files\n\n`uv run sondaje report` writes, to `build/report/`: "
         + ", ".join(f"`{name}.csv`" for name in report.tables())
         + ", and this summary as `first-analysis.md`. Every CSV is in long form with a "
-        "`variation_id` column where it covers the grid.\n"
+        "`variation_id` column where it covers the grid. The tables of section 8 are written "
+        "by `uv run sondaje campaign-sensitivity` to `build/campaign_sensitivity/`.\n"
     )
     return out.getvalue()
 
