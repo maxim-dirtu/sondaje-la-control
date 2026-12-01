@@ -8,7 +8,13 @@ For each key screen: the single question it answers for a non-expert, an
 example headline in plain Romanian, what is visible at first glance versus on
 click (progressive disclosure), and how the screen looks when certainty is low
 or data is missing. Mock-ups are in [`mockups/`](mockups/index.html) (open
-`index.html` in a browser; light mode; fictitious data).
+`index.html` in a browser; light mode; fictitious data). **Since T-037 the
+peer-first mock-ups (leaderboard, pollster card, heatmap, target plot,
+timeline, and in part "how we measure") are marked superseded** by the
+result-first design ([ADR-0016](../decisions/0016-official-result-as-primary-reference.md),
+[T-035](../../tasks/T-035-result-first-redesign.md)); the living design is the
+prototype ([prototype.md](prototype.md)). Tokens, components and the T-032
+sharing screens stay valid.
 
 All names and numbers are **fictitious** ("Institutul Alfa", "Beta Research",
 "Gamma Data", "Delta Opinion", "Partidul A–E", "Alegerea 1–3"). The Romanian
@@ -71,7 +77,7 @@ findings and the leaderboard, never with a feed of the latest polls (ADR-0009).
 
 ## 1. Leaderboard ("Clasament")
 
-Mock-up: [leaderboard.html](mockups/leaderboard.html) · Methodology: M-5,
+Mock-up (superseded, T-037): [leaderboard.html](mockups/leaderboard.html) · Methodology: M-5,
 M-2.6, M-5.3
 
 **Question:** *Pe care institute mă pot baza mai mult și pe care mai puțin?*
@@ -127,7 +133,7 @@ poll.
 > final poll. The comparison with the other houses described below is a
 > collapsed secondary section. See [prototype.md](prototype.md).
 
-Mock-up: [pollster-card.html](mockups/pollster-card.html) · Methodology:
+Mock-up (superseded, T-037): [pollster-card.html](mockups/pollster-card.html) · Methodology:
 M-2.5, M-2.6, M-3.3, M-3.4, M-3.5, M-4, M-5
 
 **Question:** *Cât mă pot baza pe sondajele acestui institut și în ce direcție
@@ -185,7 +191,7 @@ they appear, and a figure built on such a poll says so.
 
 ## 3. House × party heatmap ("Harta abaterilor")
 
-Mock-up: [heatmap.html](mockups/heatmap.html) · Methodology: M-2.5 (final
+Mock-up (superseded, T-037): [heatmap.html](mockups/heatmap.html) · Methodology: M-2.5 (final
 polls), M-3.2 (whole campaign), M-4
 
 **Question:** *Care institut dă sistematic mai mult sau mai puțin unui anumit
@@ -243,7 +249,7 @@ final-poll finding).
 > over time, one small chart per party (M-3.5). The accuracy chart and the
 > target plot below follow.
 
-Mock-up: [target-plot.html](mockups/target-plot.html) · Methodology: M-1.3,
+Mock-up (superseded, T-037): [target-plot.html](mockups/target-plot.html) · Methodology: M-1.3,
 M-2.1, M-2.2, M-2.5, M-3.5, M-4.1
 
 **Question:** *La această alegere, cât de aproape au fost ultimele sondaje de
@@ -291,7 +297,7 @@ pipeline does not output the mean error of all houses yet (T-030 Follow-ups).
 
 ## 5. Campaign timeline ("Campania")
 
-Mock-up: [timeline.html](mockups/timeline.html) · Methodology: M-3.1, M-3.2,
+Mock-up (superseded, T-037): [timeline.html](mockups/timeline.html) · Methodology: M-3.1, M-3.2,
 M-3.3, M-3.4
 
 **Question:** *A arătat acest institut altceva decât celelalte în timpul
@@ -334,7 +340,7 @@ herding (M-3.4) show "indisponibil încă".
 
 ## 6. How we measure this ("Cum măsurăm")
 
-Mock-up: [methodology.html](mockups/methodology.html) · Methodology: plain
+Mock-up (partly superseded, T-037): [methodology.html](mockups/methodology.html) · Methodology: plain
 version of M-1 to M-5
 
 **Question:** *De unde vin cifrele de pe acest site și cât de mult mă pot baza

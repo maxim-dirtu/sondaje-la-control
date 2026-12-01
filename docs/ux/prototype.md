@@ -14,7 +14,10 @@ M-3.2, the heatmap) stays, as secondary context in collapsed sections and on
 the heatmap screens.
 
 An internal, clickable prototype that shows the **real MVP results** with the
-T-031 visual language. It is not public: pages carry `noindex`, there are no
+T-031 visual language. It is the **living design**: the static mock-ups in
+[mockups/](mockups/index.html) (T-031) keep fictitious data, and since T-037
+the peer-first ones are marked superseded by the result-first design. It is
+not public: pages carry `noindex`, there are no
 share buttons, and the Romanian copy is a draft for T-051.
 
 ## Open it

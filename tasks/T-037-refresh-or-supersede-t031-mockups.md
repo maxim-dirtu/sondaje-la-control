@@ -1,7 +1,7 @@
 ---
 id: T-037
 title: Refresh or supersede the T-031 mock-ups
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-035]
 owner: "agent:sonnet T-037"  # agent/session name or person, set when claimed
@@ -84,7 +84,35 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   "Storyboard / mock-ups". Recommended default: mark superseded (the
   prototype is the living design); the agent may refresh a page instead, with
   the reason in the Log.
+- 2026-12-01 (agent:sonnet T-037): followed the recommended default: no
+  mock-up refreshed, because the prototype is the living design and a
+  refreshed static copy would need maintenance. Added a Romanian + English
+  `.superseded-banner` (new style in `components.css`) to `pollster-card`,
+  `target-plot`, `heatmap`, `timeline`, `leaderboard`, and a "partly
+  superseded" variant to `methodology` (the opening sentence and sections 2
+  and 3). `components.html` and the T-032 pages stay: tokens, components and
+  sharing do not show a peer-first headline. `index.html` text rewritten
+  (status paragraph first; flow text gives both the T-031 path and the
+  prototype routes of ADR-0015). Storyboard and prototype.md got pointers;
+  T-031 Follow-ups got a line. `components.css` is also copied into the
+  prototype build; the new class is unused there, nothing else changes.
+- Next steps: none; run the final checks and set `status: review`.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+Marked the peer-first T-031 mock-ups as superseded (default option); nothing
+was refreshed. Delivered:
+- A Romanian + English `.superseded-banner` on `pollster-card`, `target-plot`,
+  `heatmap`, `timeline`, `leaderboard` (links to `docs/ux/prototype.md`, the
+  T-035 task and ADR-0016), and a "partly superseded" variant on `methodology`.
+  The fictitious-data banner stays on every page.
+- `index.html`: status paragraph first (superseded vs. still valid: tokens,
+  components, T-032 sharing), card eyebrows marked, flow text gives the T-031
+  path and the prototype routes (ADR-0015).
+- `components.css`: banner style. `storyboard.md`, `prototype.md` and the
+  T-031 Follow-ups: pointers.
+- Checks: link check over all mock-up pages (177 relative links, 0 broken);
+  `pollster-card.html` opened in a browser; `uv run pytest` (709 passed),
+  `ruff check`, `ruff format --check`, `sondaje validate` (0 errors, 91
+  existing warnings).
+- Limitations: the mock-ups keep their peer-first content (marked, not
+  redone); the Romanian banner copy is a draft for T-051.
