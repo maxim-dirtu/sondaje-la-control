@@ -1,7 +1,7 @@
 ---
 id: T-046
 title: Phase 4 in the first-analysis report, and herding and convergence on the prototype
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-045]
 owner: "T-046 agent (Sonnet)"
@@ -95,28 +95,44 @@ reason (`below_min_polls`, `no_sample_size`, ...). The report says how many of
 the units are evaluable and never fills a gap.
 
 ## Acceptance criteria
-- [ ] `uv run sondaje report --summary docs/reports/first-analysis.md`
+- [x] `uv run sondaje report --summary docs/reports/first-analysis.md`
       regenerates the report with the four new sections, each stating its
       limits first (3 elections; one evaluable house for M-3.3 and M-3.4) and
       its sensitivity result in neutral language; a test checks that each
       section is present and that the baseline of the grid reproduces the
       command's own table.
-- [ ] The herding ratios are part of the §7 grid (`deff`, `bandwidth_days`,
+- [x] The herding ratios are part of the §7 grid (`deff`, `bandwidth_days`,
       `herding_min_polls`, `campaign_days`), with the units that flip.
-- [ ] The timeline page fills both slots: the herding ratio and interval and
+- [x] The timeline page fills both slots: the herding ratio and interval and
       the convergence flag of the evaluated units, and "insufficient data"
       with the reason for the others; the pollster and finding pages show the
       convergence flag with the D-7 caveat (tested on fixtures: a stored flag
       changes the page).
-- [ ] No Romanian string in Python or templates; every added string passes
+- [x] No Romanian string in Python or templates; every added string passes
       the neutral-language tests of `tests/test_site.py`; all internal links
       resolve.
-- [ ] The decisions above are in the Log; `uv run pytest`,
+- [x] The decisions above are in the Log; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **`bayes --sensitivity` in the pipeline.** The prior-sensitivity table (about
+  85 s) is read by the report only when `build/bayes/prior_sensitivity_summary.csv`
+  exists and matches; a cold `pipeline` run (or a fresh clone) regenerates a
+  report without it. If the committed report must be reproducible from a clean
+  checkout in one command, either make the bayes sensitivity faster, or run
+  `bayes --sensitivity` as the pipeline's bayes step (+80 s).
+- **Report test cost.** `tests/test_report.py` now takes about 4 minutes (the
+  real-data fixture runs the pipeline commands once and the full report once; the
+  synthetic Phase 4 run takes about 14 s, twice more in the CLI test). If this
+  slows the suite too much, the CLI test can pass `phase4=False` through an option.
+- **Romanian copy for T-051.** The `[behaviour]` section of `locale/ro.toml` is
+  a draft: "semnal" / "fără semnal" / "date insuficiente", the D-7 caveat and
+  the reason texts need the T-051 review (neutral-language review in particular).
+- **METHODOLOGY (shared file, not edited):** `campaign-days-60` shows that the
+  campaign house effect sign (`che`) of 5 more (house, entity) pairs is unstable
+  at a 60-day campaign window; the M-3.2 text could name this sensitivity.
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -239,10 +255,52 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   and the pollster pages.
 
 ### Next steps (updated with each commit)
-1. Done: A (report) and B (site). Remaining: run `uv sync; uv run pytest; uv run
-   ruff check .; uv run ruff format --check .; uv run sondaje validate`, fill in
-   the Outcome, tick the criteria, set `status: review`.
+1. Done: A (report), B (site), checks run (`uv sync; uv run pytest` 779 passed;
+   `uv run ruff check .`; `uv run ruff format --check .`; `uv run sondaje
+   validate` 0 errors). Nothing left for this task; the coordinator pushes and
+   opens the PR after review.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+**Status: review.** The first-analysis report has four new sections and a
+herding part in its sensitivity grid; the prototype shows the herding and
+convergence flags where T-041 and T-042 left slots.
+
+- **(A) Report.** §9 bias model (`m̄`, `b`, scales, the S1–S11 prior sensitivity
+  read from `build/bayes/` when it matches), §10 herding, §11 convergence with
+  the 19-point calibration grid, §12 trust score (provisional, internal) with
+  its 11-variant sensitivity table; §7.8 herding across the grid with the
+  units that flip; new grid variations `deff` 1.0/2.0, `herding_min_polls` 3/8,
+  `campaign_days` 60/180; `herding.csv` and `herding_stability.csv` written.
+  Full `uv run sondaje report` on the real data: 41–49 s (about 15 s before).
+  Code: `src/sondaje/report.py`, new `src/sondaje/report_phase4.py`;
+  `pipeline.py` (the `tables` of `convergence` and `herding`; `--build-dir` for
+  the report step).
+- **(B) Prototype.** `site/data.py` loads the four tables;
+  `site/behaviour_view.py` (new) builds the blocks; timeline slots filled,
+  convergence block on the final-poll finding page, "Comportamentul în
+  campanie" section and filled "Tipare în campanie" stat on the pollster card,
+  two methodology sections, the home "not available yet" list removed; all
+  Romanian copy in `locale/ro.toml`; `docs/ux/prototype.md` updated.
+- **Real data (preliminary):** herding 5 of 62 units evaluable, none flagged;
+  convergence 6 of 70, two flagged (Sociopol, Nicușor Dan and "others",
+  `pres-2025-r1`); everything else shows "date insuficiente" with its reason.
+- **Key commits:** `T-046: Phase 4 in the first-analysis report ...`,
+  `T-046: herding and convergence flags on the timeline, finding and pollster
+  pages`.
+- **Checks:** `uv run pytest` 779 passed; `uv run ruff check .` and
+  `uv run ruff format --check .` clean; `uv run sondaje validate` 0 errors (91
+  existing warnings).
+- **Known limitations:** one evaluable house for each flag; the S1–S11 table
+  needs `bayes --sensitivity` to have been run (else §9 says so); the Romanian
+  copy is a draft (T-051); the two-candidate mirror note has no evaluable unit
+  to show on today's data.
+- **Open questions for the owner** (recommended default first):
+  1. The `campaign_days` = 60 variation in the §7 grid raises the count of
+     unstable campaign house-effect signs from 2 to 7 of 58 [keep: it is a real
+     sensitivity of M-3.2; or drop 60 and keep 90/180 if the headline count
+     should stay as in the earlier report].
+  2. The report reads the bayes prior sensitivity from `build/` instead of
+     running it (85 s) [keep; run `bayes --sensitivity` before regenerating the
+     committed report].
+  3. The word "semnal" for a flag on the prototype [keep for the internal
+     prototype; the public wording belongs to T-051].
