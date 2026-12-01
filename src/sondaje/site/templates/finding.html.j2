@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, party, switcher, takeaway %}
+{% from "_macros.html.j2" import behaviour_block, caveats, party, switcher, takeaway %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
 <div class="page-head">
@@ -30,6 +30,11 @@
       {% if equal %}<div class="stat"><dt>{{ t('finding.stat_equal') }}</dt><dd title="{{ equal_long }}">{{ equal }}</dd></div>{% endif %}
     </dl>
   </div>
+</section>
+
+<section class="card section-sm" id="comportament">
+  <h2 class="card__title">{{ t('behaviour.finding_title') }}</h2>
+  {{ behaviour_block(t, convergence) }}
 </section>
 
 <section class="section">

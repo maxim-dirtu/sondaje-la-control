@@ -69,8 +69,8 @@ PIPELINE: tuple[PipelineStep, ...] = (
     PipelineStep(
         "bayes", "bayes", ("bias", "house_election_error", "election_miss", "diagnostics")
     ),
-    PipelineStep("convergence", "convergence", ("flags",)),
-    PipelineStep("herding", "herding", ("ratios",)),
+    PipelineStep("convergence", "convergence", ("flags", "settings")),
+    PipelineStep("herding", "herding", ("ratios", "settings")),
     PipelineStep(
         "trust",
         "trust",

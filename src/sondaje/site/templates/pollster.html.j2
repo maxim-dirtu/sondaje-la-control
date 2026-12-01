@@ -77,6 +77,46 @@
   <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ pooled_route }}">{{ t('pollster.pooled_link') }}</a> · <a href="{{ routes.methodology('M-4.4') }}">{{ t('pollster.pooled_how') }}</a></p>
 </section>
 
+<section class="card section" id="comportament" aria-labelledby="h-behaviour">
+  <h2 class="card__title" id="h-behaviour">{{ behaviour.title }}</h2>
+  <p class="callout callout--preliminary">{{ behaviour.limits }}</p>
+  <p class="muted text-small">{{ behaviour.lead }}</p>
+  {% if behaviour.empty %}<p class="callout callout--insufficient">{{ behaviour.empty }}</p>{% endif %}
+  {% for e in behaviour.elections %}
+  <h3 class="chart-title section-sm"><a href="{{ e.route }}">{{ e.label }}</a></h3>
+  <p class="text-small">{{ e.counts }}</p>
+  {% if e.rows %}
+  <div class="table-wrap">
+  <table class="table table--behaviour">
+    <thead><tr><th>{{ t('behaviour.col_entity') }}</th><th>{{ t('behaviour.col_conv') }}</th><th>{{ t('behaviour.col_herd') }}</th></tr></thead>
+    <tbody>
+    {% for r in e.rows %}
+      <tr>
+        <td><a href="{{ r.route }}">{{ party(r.entity, r.swatch) }}</a></td>
+        {% for c in (r.convergence, r.herding) %}
+        <td data-state="{{ c.state }}"><span class="tag{% if c.state == 'flag' %} tag--flag{% elif c.state == 'na' %} tag--na{% endif %}">{{ c.tag }}</span>{% if c.text %} <span class="text-small">{{ c.text }}</span>{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="callout callout--insufficient">{{ e.none }}</p>
+  {% endif %}
+  {% for line in e.insufficient %}<p class="subtle text-small">{{ line }}</p>{% endfor %}
+  {% if e.others_note %}<p class="subtle text-small">{{ e.others_note }}</p>{% endif %}
+  {% if e.two_note %}<p class="subtle text-small">{{ e.two_note }}</p>{% endif %}
+  {% if e.caveat %}<p class="callout callout--caveat section-sm">{{ e.caveat }}</p>{% endif %}
+  {% endfor %}
+  {% if behaviour.rule %}
+  <aside class="callout callout--caveat section-sm">
+    <p>{{ behaviour.rule }}</p>
+  </aside>
+  {% endif %}
+  <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ routes.methodology('M-3.3') }}">{{ t('behaviour.link_conv') }}</a> · <a href="{{ routes.methodology('M-3.4') }}">{{ t('behaviour.link_herd') }}</a></p>
+</section>
+
 <section class="card section grade-block" id="nota" aria-labelledby="h-grade" data-grade="{{ grade_block.grade.letter }}" data-share="off">
   <div class="card__head">
     <h2 class="card__title" id="h-grade">{{ t('pollster.grade_title') }}</h2>
@@ -137,7 +177,7 @@
       <div class="stat"><dt>{{ t('pollster.stat_elections') }}</dt><dd>{{ stats.elections }} <small>{{ t('pollster.of', total=stats.total) }}</small></dd></div>
       <div class="stat"><dt>{{ t('pollster.stat_verified') }}</dt><dd>{{ stats.verified }} <small>{{ t('pollster.of', total=stats.canonical) }}</small></dd></div>
       <div class="stat"><dt>{{ t('pollster.stat_transparency') }}</dt><dd>{% if stats.transparency %}{{ stats.transparency }} <small>{{ t('pollster.stat_transparency_unit') }}</small>{% else %}<span class="tag tag--na">{{ t('common.not_available') }}</span>{% endif %}</dd></div>
-      <div class="stat"><dt>{{ t('pollster.stat_patterns') }}</dt><dd><span class="tag tag--na">{{ t('common.not_available') }}</span></dd></div>
+      <div class="stat"><dt>{{ t('pollster.stat_patterns') }}</dt><dd>{% if behaviour_stat.state == 'ok' %}<a href="#comportament">{{ behaviour_stat.text }}</a> <small>{{ behaviour_stat.small }}</small>{% else %}<span class="tag tag--na">{{ behaviour_stat.text }}</span>{% endif %}</dd></div>
     </dl>
   </div>
 

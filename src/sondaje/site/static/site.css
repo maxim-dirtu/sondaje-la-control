@@ -267,3 +267,14 @@
 .heatmap--pooled th[scope="col"] { min-width: 5.5rem; }
 .heatmap--pooled .heat small { display: block; }
 td.heat.num small { display: block; }
+
+/* ---------- T-046: herding and convergence flags ---------- */
+/* A flag is a tag with a solid border (a pattern in the polls); no colour says "good" or "bad". */
+.tag--flag { border-color: var(--color-text); color: var(--color-text); font-weight: var(--fw-semibold); }
+.behaviour-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.behaviour .facts { display: grid; gap: var(--space-1); margin: var(--space-2) 0; font-size: var(--fs-sm); }
+.behaviour .facts > div { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; }
+.behaviour .facts dt { color: var(--color-text-muted); }
+.behaviour .facts dd { margin: 0; text-align: right; }
+.behaviour--na { color: var(--color-text-muted); }
+.table--behaviour td { vertical-align: top; }

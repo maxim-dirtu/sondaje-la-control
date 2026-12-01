@@ -179,17 +179,69 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   `herding_min_polls` = 8.
 - 2026-12-02, **Wording of the report sections.** A flag is described as a pattern in
   the polls; the D-7 caveat and the "others" rule (Q-4) are in §11; grades are
-  labelled "provisional, internal" in §12; "worst", "unreliable" and
-  "suspicious" were added to `BANNED_WORDS` of the report (and "bad" is checked
-  as a word in the tests).
+  labelled "provisional, internal" in §12; `BANNED_JUDGEMENTS` ("worst",
+  "unreliable", "suspicious") is checked on the report text next to
+  `BANNED_WORDS` (they are not in `BANNED_WORDS`, which `tests/test_site.py`
+  also applies to the raw locale file, where `{worst}` is a placeholder), and
+  "bad" is checked as a word.
+- 2026-12-02, **D-3 (task decision 2) What the blocks show per unit; part B.**
+  `site/data.py` loads `herding/ratios.csv`, `herding/settings.csv`,
+  `convergence/flags.csv` and `convergence/settings.csv` (the `tables` of the
+  `herding` and `convergence` steps of `pipeline.py`; the settings give
+  `c1`, `c2`, `window_days`, `min_early_polls`, `herding_flag` and
+  `herding_min_polls`, so no threshold is typed in the site). The view models are
+  in a new mixin, `site/behaviour_view.py` (like `trust_view.py`).
+  *One block per check and unit* (macro `behaviour_block`): the limits first
+  (elections; houses with enough polls for that check), then a tag ("semnal",
+  "fără semnal" or "date insuficiente") and one sentence, then the facts (convergence:
+  evaluated early polls, early deviation with its 90% interval, final deviation,
+  `|final| / |early|`, `p_flag_if_constant`; herding: polls used of total, ratio
+  with its 90% interval, one-sided p), then the notes: the rule with its
+  thresholds marked "not validated", the D-7 caveat with the houses behind the
+  early and the final market (`early_ref_houses`, `final_ref_houses`), and for
+  herding the stored notices (`few_polls`, `market_noise_unknown`) and a note
+  when polls publish only the total sample size (`n_method_sample_size`; the
+  ratio is then biased upward). A herding flag carries the note that a low ratio
+  can come from weighting to fixed targets, smoothing or a stable electorate.
+  A unit without an estimate shows "date insuficiente: <stored reason in words>"
+  (reason codes mapped in `[behaviour]`, unknown codes shown as stored) and no
+  value; a unit not in the table says so (`no_row`).
+  *Where:* **timeline** (campaign finding page): the two existing slots now show
+  the tag, and under the chart (`#comportament`) both blocks; **final-poll
+  finding page**: the convergence block only (that is where the early and the
+  final deviations meet); **pollster card**: a new section `#comportament`
+  between the pooled bias and the grade ("Comportamentul în campanie": limits,
+  per election a table of the evaluated units with the two short results, each
+  linking to its timeline, the count of the other units by stored reason, the D-7
+  caveat and the thresholds' status), and the "Tipare în campanie" stat now shows
+  the flags among the evaluated units (or "date insuficiente"). *Methodology
+  page:* two new sections (M-3.3, M-3.4) with the stored thresholds, and the
+  "not available" section no longer lists the flags. *Home page:* the "not
+  available yet" callout is removed (the two flags were its only items), with its
+  locale keys. Grades are untouched.
+- 2026-12-02, **D-4 (task decision 3) The "others" bucket and the two-candidate
+  mirror (Q-4 of T-042).** Followed the proposed default: the convergence flag on
+  "others" is **shown** in the same block and in the pollster table, with the
+  note that it does not enter the grade because its content depends on how many
+  options a house names; the herding table does not evaluate "others", and the
+  block says so (reason `others_herding`, not a stored code). The two-candidate
+  mirror: when an election's common set has 2 entities (`comparison_sets`
+  `k_common`) and the house has an evaluated convergence unit there, the note
+  that the two flags are mirror images is shown; on the real data no such unit
+  is evaluable (round 2 has no early polls), so the note does not appear today
+  (it is exercised only by the text and the code path).
+- 2026-12-02, **Real data on the pages.** Sociopol in `pres-2025-r1`: 6 convergence
+  units evaluable, 2 flagged (Nicușor Dan, "others"); 5 herding units evaluable, 0
+  flagged. Every other (house, entity, election) shows "date insuficiente" with
+  its stored reason. The site page of a flagged unit has the D-7 caveat in the
+  same block; tests (`test_a_stored_flag_changes_the_pages_with_its_caveat`)
+  raise a flag in the stored tables and check the timeline, the final-poll finding
+  and the pollster pages.
 
 ### Next steps (updated with each commit)
-1. Part (B): load `herding/ratios.csv` and `convergence/flags.csv` in
-   `site/data.py`; timeline slots, pollster and finding pages, `locale/ro.toml`,
-   `docs/ux/prototype.md`, tests; remove `herding` and `convergence` from the
-   home page's unavailable list.
-2. Log the decisions 2 and 3 of the task (blocks per unit; "others"), the
-   Outcome, tick the criteria, set `status: review`.
+1. Done: A (report) and B (site). Remaining: run `uv sync; uv run pytest; uv run
+   ruff check .; uv run ruff format --check .; uv run sondaje validate`, fill in
+   the Outcome, tick the criteria, set `status: review`.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

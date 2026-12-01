@@ -23,6 +23,7 @@ from sondaje.pipeline import PIPELINE, run_pipeline
 from sondaje.prep import prepare
 from sondaje.report import (
     ALL_ELECTIONS,
+    BANNED_JUDGEMENTS,
     BANNED_WORDS,
     BASELINE,
     RULES,
@@ -235,7 +236,7 @@ def test_sign_stability_uses_a_dead_band() -> None:
 
 def _assert_neutral(text: str) -> None:
     lowered = text.lower()
-    for word in BANNED_WORDS:
+    for word in (*BANNED_WORDS, *BANNED_JUDGEMENTS):
         assert word not in lowered, word
     assert not re.search(r"\bbad\b", lowered)
 

@@ -102,17 +102,11 @@ RANK_METRICS: tuple[tuple[str, str], ...] = (
 )
 """Metrics the houses are ranked by (lower is closer to the result)."""
 
-BANNED_WORDS: tuple[str, ...] = (
-    "manipulat",
-    "rigged",
-    "fake",
-    "intentional",
-    "on purpose",
-    "worst",
-    "unreliable",
-    "suspicious",
-)
+BANNED_WORDS: tuple[str, ...] = ("manipulat", "rigged", "fake", "intentional", "on purpose")
 """Words the report must never contain (ADR-0003)."""
+BANNED_JUDGEMENTS: tuple[str, ...] = ("worst", "unreliable", "suspicious")
+"""Judgements of a house that a description of a pattern never makes (T-046); checked on the
+report text, not on code identifiers."""
 HERDING_TOLERANCE = 1e-9
 """Change of a herding ratio below which two runs count as equal."""
 

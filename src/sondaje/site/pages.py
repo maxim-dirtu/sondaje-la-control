@@ -15,6 +15,7 @@ import pandas as pd
 from markupsafe import Markup, escape
 
 from sondaje.site import routes, svg
+from sondaje.site.behaviour_view import BehaviourViews
 from sondaje.site.data import ALL_ELECTIONS, OTHERS, SiteData
 from sondaje.site.fmt import Locale
 from sondaje.site.result_first import ResultFirst
@@ -47,10 +48,6 @@ HEAT_RAMP: tuple[int, ...] = (2, 3, 5)
 three steps, so the steps stay far apart in lightness."""
 MIN_POLLS_LINE = 3
 """Below this many polls, the timeline shows dots only (storyboard §5)."""
-HOME_UNAVAILABLE: tuple[str, ...] = ("herding", "convergence")
-"""Measures not shown yet, listed as "not available yet" on the home page: the M-3.4 and M-3.3
-flags on the timeline and pollster pages (T-046). The grade, the cross-election model and the
-transparency checklist are shown since T-045 (``build/trust/``, ``build/bayes/``)."""
 
 
 @dataclass
@@ -182,7 +179,7 @@ class SourceLinks:
         return Markup("".join(out))
 
 
-class SiteBuilder(ResultFirst, TrustViews):
+class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
     """Builds the view model of every page of the prototype."""
 
     def __init__(
@@ -669,7 +666,6 @@ class SiteBuilder(ResultFirst, TrustViews):
                 ),
             ],
             findings=findings,
-            unavailable=[t(f"home.unavailable_{key}") for key in HOME_UNAVAILABLE],
             screens=[
                 {"title": t(f"nav.{key}"), "desc": t(f"home.{key}_desc"), "route": route}
                 for key, route in screens
@@ -1165,6 +1161,8 @@ class SiteBuilder(ResultFirst, TrustViews):
             bias_rows=self.house_bias_rows(pollster_id),
             bias_converged=self.bias_converged(),
             pooled_route=routes.heatmap("final"),
+            behaviour=self.behaviour_section(pollster_id),
+            behaviour_stat=self.behaviour_stat(pollster_id),
             which=which,
             campaign_note=campaign_note,
             stats={
@@ -1872,6 +1870,8 @@ class SiteBuilder(ResultFirst, TrustViews):
             else "",
             chart=chart,
             dots_only=n_points < MIN_POLLS_LINE,
+            convergence=self.convergence_block(election_id, pollster_id, entity_id),
+            herding=self.herding_block(election_id, pollster_id, entity_id),
             che=t.signed(effect["che"], 1) if _present(effect["che"]) else t("states.no_reference"),
             ci=t.interval(effect["ci90_low"], effect["ci90_high"]),
             final_he=self.pp(final_he.iloc[0]["he"])
@@ -1996,6 +1996,7 @@ class SiteBuilder(ResultFirst, TrustViews):
             + links.verification_tag(row["poll_id"]),
             chart=chart,
             he=self.pp(value),
+            convergence=self.convergence_block(election_id, pollster_id, entity_id),
             range=t.interval(stab["min"], stab["max"], 2) if stab is not None else t("common.na"),
             unstable=(
                 t("states.sign_unstable", where=stab["opposite_sign_in"])
@@ -2096,6 +2097,24 @@ class SiteBuilder(ResultFirst, TrustViews):
                 routes.methodology_anchor("M-3.2"),
                 "s_campaign",
                 {"days": self.days(data.config.campaign_days)},
+            ),
+            (
+                routes.methodology_anchor("M-3.3"),
+                "s_convergence",
+                {
+                    "window": self.days(self.convergence_setting("window_days") or 0),
+                    "min": self.convergence_setting("min_early_polls"),
+                    "c1": t.number(self.convergence_setting("c1") or None, 0),
+                    "c2": t.number(self.convergence_setting("c2") or None, 2),
+                },
+            ),
+            (
+                routes.methodology_anchor("M-3.4"),
+                "s_herding",
+                {
+                    "flag": t.number(self.herding_setting("herding_flag") or None, 2),
+                    "min": self.herding_setting("herding_min_polls"),
+                },
             ),
             (routes.methodology_anchor("M-4"), "s_sure", {"elections": len(data.election_ids)}),
             (

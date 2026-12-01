@@ -56,6 +56,23 @@
 <td class="heat {{ c.css }}" title="{{ c.title }}">{{ c.value }}{% if c.small %}<small>{{ c.small }}</small>{% endif %}{% if c.p %}<small>{{ c.p }}</small>{% endif %}{% if c.b %}<small class="heat__extra">{{ c.b }}</small>{% endif %}</td>
 {%- endmacro %}
 
+{# T-046: one stored herding or convergence result. A flag describes a pattern in the polls and
+   never says why; the caveats and the limits stay in the block, right under the headline. #}
+{% macro behaviour_block(t, b) -%}
+<article class="behaviour behaviour--{{ b.state }}" data-behaviour="{{ b.kind }}" data-state="{{ b.state }}" aria-labelledby="{{ b.id }}">
+  <h3 class="chart-title" id="{{ b.id }}">{{ b.title }} <span class="tag tag--method">{{ b.method }}</span></h3>
+  <p class="subtle text-small behaviour__limits">{{ b.limits }}</p>
+  <p><span class="tag {{ b.tag_class }}">{{ b.tag }}</span> {{ b.headline }}</p>
+  {% if b.facts %}
+  <dl class="facts">
+    {% for label, value in b.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  {% endif %}
+  {% for note in b.notes %}<p class="subtle text-small">{{ note }}</p>{% endfor %}
+  <p class="text-small links-row"><a href="{{ b.method_route }}">{{ b.link_label }}</a></p>
+</article>
+{%- endmacro %}
+
 {% macro caveats(t, preliminary) -%}
 <div class="grid-2 caveats">
   <aside class="callout callout--caveat">
