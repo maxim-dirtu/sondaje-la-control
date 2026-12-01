@@ -100,16 +100,18 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   conventions below (proposed text in the Log, 2026-11-30 "Proposed spec
   text"), and a row `herding_min_polls | 5 | M-3.4 | T-041` in the
   tunable-parameters table. Depends on the owner's answers to Q1–Q5.
+  → done (METHODOLOGY M-3.4 and the tunable rows).
 - **Prototype**: show `build/herding/ratios.csv` on the timeline page (the
   `timeline.stat_herding` slot), with the interval and the neutral note, after
-  T-033.
+  T-033. → T-046.
 - **Pooling across elections**: once a house has several elections with few
   polls each, a combined test (`Σ df·ratio ~ χ²(Σ df)` under the sampling
   model) would use them without pooling raw shares. Not useful with 3 elections.
+  → no task (PLAN, Unassigned follow-ups).
 - **T-025 sensitivity grid**: add the herding ratios to the grid (`deff`,
-  `bandwidth_days`, `herding_min_polls`, `campaign_days`).
+  `bandwidth_days`, `herding_min_polls`, `campaign_days`). → T-046.
 - **T-043 (M-5.1d)**: decide how the per-entity flags of one (house,
-  election) combine into a penalty (see Q3).
+  election) combine into a penalty (see Q3). → answered in T-043 (D-4).
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-3.4. PLAN

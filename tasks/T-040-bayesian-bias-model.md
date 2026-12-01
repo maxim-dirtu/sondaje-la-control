@@ -124,31 +124,40 @@ so. Estimates on ≤ 3 elections carry `preliminary = true`
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
 - Show the pooled values in the prototype (`/efecte-de-casa/…/`, scope `toate`).
+  → T-045.
 - **Owner decision on D-7** (the `τ_ε` non-sampling term added to M-4.4).
   If the owner prefers M-4.4 as first written, `--tau-eps-prior off` is the
   switch (and the default in `BayesSettings` changes to `None`).
+  → open: no answer is recorded; PLAN, Unassigned follow-ups.
 - **T-043 (M-5.1b):** `|mean_E m|` cancels misses of opposite sign across
   elections (AUR/Simion: −9 pp in r1, +7 pp in r2). Decide whether the bias
   component should also look at the per-election `m` (e.g. the mean of
   `|m_{h,E,j}|`), or keep "consistent direction" only, as M-5.1b now says.
+  → answered in T-043 (D-3: consistent direction kept; sensitivity B2).
 - **Per-entity scales:** `τ_b`, `τ_γ`, `τ_ε` are shared by all entities, so
   the errors of a 40% candidate and a 1% party are pooled on one scale. A
   scale proportional to `sqrt(r̄(1−r̄))` (like the M-3.5 band) would fit
   better; a METHODOLOGY change for a later task.
+  → unassigned (PLAN).
 - **Two-candidate rounds** count twice in the shared scales (each candidate's
   error is the mirror of the other's); a later version could keep one of
   the two in the likelihood of the scales.
+  → unassigned (PLAN).
 - **AGENTS.md §8 commands table:** add `uv run sondaje bayes`
   (`--sensitivity` for the prior grid). Shared file, not in this task's Scope.
+  → done (T-000, `chore/T-000-phase4-followups`).
 - **ADR-0005:** amend the M-4.4 line once the draft ADR
   `docs/decisions/draft-bayes-exact-engine.md` is numbered.
+  → unassigned coordinator chore (PLAN).
 - **METHODOLOGY, tunable table, `deff` row:** "literature / T-040" can read
   "literature; T-040 kept 1.5 (sensitivity 1.0, 2.0: no change of sign)".
   Not edited here (outside M-4.4 / M-5.1b).
+  → unassigned coordinator chore (PLAN).
 - **M-6 (T-060):** the adjusted poll subtracts `b̂`; with D-7 it should also
-  add `τ_ε` to the interval of a new poll.
+  add `τ_ε` to the interval of a new poll. → T-060.
 - **Report (T-025 style):** a section of `docs/reports/first-analysis.md` for
   the bias model and its sensitivity (`report.py` is outside this Scope).
+  → T-046.
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-4.4.

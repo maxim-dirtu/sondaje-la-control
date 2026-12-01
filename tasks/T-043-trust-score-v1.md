@@ -138,27 +138,33 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 - Show grades, certainty and explanations in the prototype and lift the
   cross-election restriction there (read `build/trust/`, schema in the
   `sondaje.metrics.trust` docstring; add `trust` to the site's `PIPELINE`).
+  → T-045 (the `PIPELINE` list itself: T-044).
 - M-5.4 out-of-sample validation of the weights, when more elections exist.
+  → no task; waits for more elections (PLAN, Unassigned follow-ups).
 - **METHODOLOGY (shared file, not in this Scope):** add the proposed
   "M-5.5 Conventions of the trust score (T-043)" text and the Tunable rows
   from the Log (2026-12-01, "Proposed spec text"); change the Tunable row
   `Trust weights … T-043` to "M-5.1 defaults kept; not validated (M-5.4)".
+  → done in PR #47.
 - **AGENTS.md §8 commands table** (shared file): add `uv run sondaje trust`
   (reads `build/`; run `errors`, `relative`, `bayes`, `convergence`,
   `herding`, `campaign-accuracy` first; `--no-sensitivity`).
-- **Owner decisions OI-1 … OI-3** (Outcome).
+  → done (T-000, `chore/T-000-phase4-followups`).
+- **Owner decisions OI-1 … OI-3** (Outcome). → decided 2026-12-01 (Log).
 - **Tie band for percentiles (v2):** with 3 houses, raw differences far
   below their uncertainty (bias inputs 3.27 / 3.45 / 3.83 pp) move a house
   by 50 percentile points. A tie band from the inputs' uncertainty (for
   example the posterior SD of `m̄`) would need a METHODOLOGY change (OI-2).
+  → no: the owner kept the mid-rank (OI-2).
 - **Affiliations (§6.5) in M-5.1d:** decide whether a recorded `client`
   relation with a party or candidate that is not already a recorded poll
   adds a penalty (OI-3); v1 lists them only.
+  → no: the owner decided to show them, not score them (OI-3).
 - **First-analysis report:** a trust-score section with the sensitivity
-  table (`report.py` is outside this Scope).
+  table (`report.py` is outside this Scope). → T-046.
 - **Pipeline helper:** `sondaje trust` needs six upstream commands; a single
   `sondaje pipeline` (or the site's `run_pipeline`) running them in order
-  would avoid stale inputs.
+  would avoid stale inputs. → T-044.
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-5.1 to M-5.4

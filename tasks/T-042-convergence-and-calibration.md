@@ -102,16 +102,21 @@ Results on ≤ 3 elections carry `preliminary = true`.
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
 - Re-run the calibration when more elections are backfilled (T-061).
+  → T-061.
 - METHODOLOGY M-3.3: add the conventions of this task (proposed text in the
   Log, D-8) once the owner has answered the open questions; add `c1`, `c2`
   "not validated" and the new options (`final_measure`, `min_early_polls`,
   `require_early_interval`, `early_regimes`) to the tunable-parameters table.
+  → done (METHODOLOGY M-3.3, `c1`, `c2`, `require_early_interval` rows); the
+  rows `final_measure`, `min_early_polls`, `early_regimes` are not in the
+  tunable table yet (PLAN, Unassigned follow-ups).
 - T-043 (M-5.1d): decide how the flag becomes a penalty, in particular for
   the "others" bucket (Q-4) and for the mirror effect with few houses (D-7).
+  → answered in T-043 (D-4).
 - Prototype: show `build/convergence/flags.csv` on the pollster and finding
-  pages (after T-033), with the D-7 caveat next to every flag.
+  pages (after T-033), with the D-7 caveat next to every flag. → T-046.
 - First-analysis report (T-025 module): add a convergence section and the
-  calibration grid.
+  calibration grid. → T-046.
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-3.3.
