@@ -1,7 +1,7 @@
 ---
 id: T-045
 title: Grades and pooled bias in the prototype
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-044, T-043, T-040]
 owner: T-045 agent (Opus)
