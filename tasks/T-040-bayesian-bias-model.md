@@ -320,12 +320,116 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
     for `j`, `b` is reported with `b_status = not_identified` and empty `b`
     columns (only `m` is meaningful).
   - **Credible interval:** equal-tailed 90% (5% and 95% quantiles).
+- 2026-12-01 (agent:opus T-040): **D-3 grid, as implemented.** The scales
+  are integrated on a grid `τ = tau_max · u²` with `u` at the midpoints of
+  64 equal cells (denser near 0, where the mass is), not the 200 × 200
+  uniform grid planned above: with the third scale of D-7 the grid is 3-D
+  (64³ cells, processed in chunks). The grid check (32 cells per axis) moves
+  no reported value by more than 0.001 pp on the real data. Run time: about
+  8 s for `sondaje bayes`, about 70 s with `--sensitivity`.
+- 2026-12-01 (agent:opus T-040): **D-7 (new, after the first fit): a
+  non-sampling error term `τ_ε`.** *Finding:* the first fit of M-4.4 as
+  written (`ε_i ~ N(0, σ_i²)`, sampling error only) does not fit the
+  entities polled in several elections. With `σ_i` of 0.3–2.4 pp, the model
+  must explain every difference between a house's errors in two elections
+  through `b` and `γ` alone, so it pulls single values far from the data:
+  CURS on USR in `parl-2024-cd` observed +0.69 pp (`σ` = 1.19) but fitted
+  `m` = +4.29 pp (90% [+3.08, +5.50]); AtlasIntel on AUR in `parl-2024-cd`
+  observed +5.13 (`σ` = 1.03), fitted +2.11. On AUR (10 units) the squared
+  standardized residuals sum to about 33, on USR (6 units) to about 19, far
+  above what 3–5 residual degrees of freedom allow. The intervals of that
+  fit are therefore too narrow. This matches the polling literature: the
+  total error of a poll is about twice its sampling error (Shirani-Mehr,
+  Rothschild, Goel & Gelman, 2018, *JASA* 113(522), "Disentangling bias and
+  variance in election polls"). *Options:* (a) keep M-4.4 literally and
+  report over-confident intervals; (b) inflate `deff` until the residuals
+  fit (mixes two different things, and `deff` is shared with M-3.5 and
+  M-4.1); (c) add one variance component, `ε_i ~ N(0, σ_i² + τ_ε²)`, with
+  `τ_ε` estimated like `τ_b` and `τ_γ` (same `HalfNormal(5)` prior,
+  shared by all entities). *Choice:* (c). *Reason:* it is the standard fix,
+  it nests M-4.4 (`τ_ε = 0`), the data decide its size, and it keeps the
+  model linear-Gaussian (D-3 unchanged). `τ_ε` is the part of a single
+  poll's error that neither repeats for the house across elections nor is
+  shared by the other houses (method choices of one wave, late movement after
+  fieldwork, `n` overstated by `n_method = sample_size`). It is not bias, so
+  `m = b + γ` excludes it: `m` is the house's **expected** error at `E`, the
+  part a reader can expect to see again. *Result:* `τ_ε` posterior median
+  2.61 pp (90% [1.75, 3.56]), clearly above 0. M-4.4 as first written stays
+  available (`--tau-eps-prior off`) and is variant S9 of the sensitivity
+  run. **This changes the model the owner approved in Q7 (one added variance
+  term; `m`, `b`, `γ` keep their meaning); it is an open question for the
+  owner, see Outcome.** The variants S9–S11 (`τ_ε` off, `HalfNormal(2.5)`,
+  `HalfNormal(10)`) were added after the first output was seen; S1–S8 are
+  the grid fixed in advance.
+- 2026-12-01 (agent:opus T-040): **results on the MVP data** (baseline, 47
+  units, 14 entities, 4 houses, 3 elections; all fit checks pass; every
+  estimate `preliminary`).
+  - *Scales:* `τ_b` median 1.21 pp (90% [0.13, 2.64]), `τ_γ` 3.46
+    ([2.40, 4.95]), `τ_ε` 2.61 ([1.75, 3.56]); prior median 3.37 for each.
+    The data say that the miss shared by all houses and the poll-level noise
+    are both larger than any persistent house term. Consequence: a house's
+    deviation from the others in a single election is read mostly as noise,
+    so `b` is small everywhere and `m` follows the common miss.
+  - *`m` intervals that exclude 0* (9 of 35 (house, entity) rows):
+    AtlasIntel–USR +3.3 [+1.0, +5.7]; CURS–USR +2.8 [+0.5, +5.0];
+    Sociopol–USR +2.4 [+0.1, +4.6]; CURS–PSD +3.9 [+0.6, +7.5] (1 unit);
+    Sociopol–PSD +3.6 [+0.4, +6.9] (1 unit); CURS–Nicușor Dan −3.2
+    [−5.6, −0.9]; Sociopol–Nicușor Dan −3.3 [−5.8, −0.9];
+    Verifield–AUR (Simion) +6.3 [+3.1, +9.8] (1 unit); Verifield–Nicușor
+    Dan −6.2 [−9.6, −3.0] (1 unit). Each of them rests mainly on a miss
+    all houses shared (USR in both 2024 and 2025 r1, PSD in 2024, the r2
+    Simion/Dan miss); no house's `b` interval excludes 0. The Verifield rows
+    are its single final poll in `pres-2025-r2`, a two-candidate round (the
+    AUR and Nicușor Dan rows are mirror images).
+  - *Mean over elections:* `m` of AUR mixes Simion's −9 pp (r1) and
+    +7 pp (r2) common misses; they cancel in the mean, so none of the three
+    houses polled in all three elections has an AUR `m` that excludes 0,
+    although every house missed Simion by several pp
+    in both rounds. The mean measures a **consistent** direction; the
+    per-election table (`house_election_error.csv`) shows the large misses.
+    Flagged for T-043 (Follow-ups).
+  - *Prior sensitivity* (`prior_sensitivity_summary.csv`): S1–S8 and
+    S10–S11 change **none** of the 9 `m` flags and none of the 0 `b` flags;
+    the largest change of a posterior mean is 0.23 pp (`m`, S5 and S7) and
+    0.19 pp (`b`, S5); `τ` medians move by ≤ 0.25 pp. The results are not
+    sensitive to the priors or to `deff`. They **are** sensitive to D-7:
+    with `τ_ε = 0` (S9) 20 `m` intervals and 6 `b` intervals exclude 0
+    (AtlasIntel–Antonescu, AtlasIntel–PSD, AtlasIntel–Ponta, CURS–PNL,
+    CURS–PSD, Sociopol–Ponta), and means move by up to 3.5 pp.
+  - *Cross-check of `γ` with M-3.5* (`common_miss.csv`, joined in
+    `election_miss.csv` as `m35_mean_final_e`, `m35_common_verdict`): the
+    same final polls, so `obs_mean_e` equals `mean_final_e` on all 13 rows
+    M-3.5 evaluates; `γ` has the same sign on all 13, shrunk towards 0 by
+    roughly a quarter (e.g. Simion r1 −9.12 → −7.08, r2 +7.25 → +5.65, PSD
+    2024 +4.21 → +2.96). The intervals differ: M-3.5's `se` is sampling only,
+    so it calls SOS and UDMR in 2024 `all_below` (−1.05 and −1.60 pp,
+    intervals excluding 0) while `γ` (−0.83 [−3.46, +1.81], −1.23
+    [−3.87, +1.41]) includes 0, because `τ_ε` says that a 1–2 pp spread
+    between houses is ordinary. The 5 rows M-3.5 leaves `insufficient_data`
+    (fewer than 3 houses) get a `γ` here, with `few_units` where one house
+    polled the entity.
+  - *Cross-check of per-election `m` with M-3.5 `house_summary.mean_w`*
+    (17 (house, election, entity) units that M-3.5 evaluates): same sign in
+    14, correlation 0.77. The 3 sign differences (CURS–AUR 2024, Sociopol–
+    Antonescu r1, AtlasIntel–Ponta r1) are units where the house's own polls
+    were on the other side of the common miss: M-3.5 describes that house's
+    campaign; `m` pools it towards the common miss because `τ_b` is small.
+  - *Spot-check:* Verifield–AUR, `pres-2025-r2`: one unit, poll
+    `verifield-pres-2025-r2-20250506` (Simion 38.9, Dan 31.3 of all
+    respondents, n = 944 → `s` = 0.5541, `n` = 662.7); `r` = 0.4484
+    (domestic); `e` = +10.56 pp, `σ` = 100·√(0.4484·0.5516/662.7)·√1.5 =
+    2.37 pp. The other houses in r2: AtlasIntel +3.14, CURS +7.16, Sociopol
+    +8.16. Output: `γ` = +5.65 [+2.99, +8.27], `b` = +0.67 [−1.23, +3.43],
+    `m` = +6.32 [+3.10, +9.81]: same sign as the observed error, shrunk by
+    about 4 pp towards the common miss.
 
 ### Next steps
 1. ~~Log decisions 1–6 and the prior-sensitivity grid.~~ Done.
-2. Implement `src/sondaje/stats/bayes.py`, tests, CLI registration.
-3. Run on real data, cross-check `γ` with `common_miss.csv`, sensitivity.
-4. METHODOLOGY M-4.4 and M-5.1b text, Outcome, status `review`.
+2. ~~Implement `src/sondaje/stats/bayes.py`, tests, CLI registration.~~ Done.
+3. ~~Run on real data, cross-check `γ` with `common_miss.csv`, sensitivity.~~
+   Done (Log above).
+4. METHODOLOGY M-4.4 and M-5.1b text (+ Tunable rows), draft ADR for the
+   engine, Follow-ups, Outcome, status `review`.
 
 ## Outcome
 Filled in when the task moves to `review`.
