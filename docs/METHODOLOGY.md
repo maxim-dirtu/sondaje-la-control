@@ -722,6 +722,39 @@ recorded client, whoever named it.
 The weights must be validated out-of-sample: score computed on elections before
 `E`, compared with accuracy at `E`. Until then, the defaults above apply.
 
+### M-5.5 Conventions of the trust score (T-043)
+Implemented by `sondaje.metrics.trust`, command `sondaje trust`, outputs in
+`build/trust/`. The options and reasons are in the T-043 Log (D-1 to D-11).
+The inputs are read from the upstream tables; nothing is recomputed.
+- **Elections covered `N`:** elections with a final poll (M-1.3, ADR-0010),
+  for the shrinkage, the grade, the certainty and M-5.1e.
+- **Percentile:** among the houses with `N ≥ 3` whose component has a value;
+  mid-rank, `100 · (#worse + ½·#tied) / (H − 1)`, ties within 1e-9. A house
+  below 3 elections keeps its raw values, without a percentile.
+- **M-5.1a:** the mean of `RA` (M-2.6) over the house's elections, weighted by
+  `2^(−age/4 years)`, age to the most recent election in the data; each round
+  is an election (M-1.6).
+- **M-5.1b:** the (house, entity) rows of M-4.4 with one or more units;
+  "others" is not modelled. The mean over elections measures a consistent
+  direction: misses of opposite sign cancel, and the size of each miss is in
+  M-5.1a.
+- **M-5.1c:** the headline polls published before election day, in or out of
+  any window; the house value is the mean over its polls of the share of the
+  7 items, × 100.
+- **M-5.1d:** the sum of three rates: the share of the house's evaluated
+  (house, election) units with a M-3.3 flag on a named entity; the same for
+  M-3.4, where a flag counts only when its 90% interval lies below 1; and the
+  share of its polls (as M-5.1c) commissioned by a party or a candidate (any
+  `sponsor_source`). A flag check enters only when every house rated has an
+  evaluated unit; otherwise it is left out for every house and its flags are
+  shown. Affiliations (DATA_MODEL §6.5) are shown, not scored.
+- **Missing input:** a component without its inputs has no value and the
+  house no score (`insufficient_data`); weights are never renormalised. No
+  grade modifiers in this version.
+- **Ranking:** differences smaller than their uncertainty still rank (no tie
+  band); with 3 rated houses the grades are internal and provisional
+  (ADR-0007, owner decision 2026-12-01).
+
 ---
 
 ## M-6 Adjusted poll (planned)
@@ -776,7 +809,10 @@ T-020 task Log.
 | priors of `τ_b`, `τ_γ`, `τ_ε` | HalfNormal(5 pp) each, truncated at `tau_max` = 30 pp | M-4.4 | T-040 (sensitivity: half-normal 2.5 and 10, half-Cauchy 2.5, uniform, `τ_ε = 0`) |
 | `min_units` (bias model) | 1 (`few_units` at 1) | M-4.4 | T-040 |
 | bias-model grid and fit checks | 64 cells per axis; edge mass ≤ 0.01; grid change ≤ 0.05 pp | M-4.4 | T-040 |
-| Trust weights | see M-5.1 | M-5.1 | T-043 |
+| Trust weights | see M-5.1 | M-5.1 | M-5.1 defaults kept; not validated (M-5.4) |
+| `recency_half_life_years` | 4 | M-5.5 | T-043 (sensitivity 2, 8, equal: no grade changes) |
+| `behaviour_basis` | common | M-5.5 | T-043 (sensitivity `evaluated`, `strict`); owner decision 2026-12-01 |
+| percentile pool | houses with `N ≥ 3` | M-5.5 | T-043 (sensitivity: all houses) |
 
 ## References
 - Arzheimer, K. & Evans, J. (2014). *A new multinomial accuracy measure for
