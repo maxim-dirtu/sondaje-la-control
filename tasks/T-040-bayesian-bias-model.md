@@ -221,9 +221,108 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   this task). **Status `todo`.** The owner runs T-036 first.
 - 2026-12-01 (agent:opus T-040): picked up; worktree
   `E:\Projects\sondaje-wt\T-040`, branch `task/T-040-bayesian-bias-model`.
+- 2026-12-01 (agent:opus T-040): **decisions 1–6, logged before
+  implementing.** Inputs as observed on `main` (T-024 `z_scores`, final
+  polls): 10 final polls, 3 elections, 4 houses; 14 named entities after
+  `nominated` attribution; the large common misses are on Simion (≈ −9 pp in
+  `pres-2025-r1`, ≈ +7 pp in `pres-2025-r2`).
+  - **D-1 Which errors enter.** *Options:* (a) the final poll of each
+    (house, election) (M-1.3, M-1.6); (b) every in-window poll; (c) every
+    campaign poll (`poll_deviations.csv`, M-3.5). *Choice:* (a). *Reason:*
+    M-1.6 makes the (house, election) pair the independence unit; polls of one
+    house in one election share its method, so (b) and (c) would need a
+    house × election random effect that M-4.4 does not have, and treating them
+    as independent would make the intervals too narrow. (a) is also the input
+    of M-2.5 and M-4.2/M-4.3, so the results stay comparable with T-022/T-024.
+    The campaign-long view against the result is M-3.5 (T-034); it is used
+    here as a cross-check only. *Limitation:* a final poll fielded weeks before
+    the vote (CURS `parl-2024-cd`, 26 days; `pres-2025-r1`, 24 days) also
+    carries the movement of opinion after its fieldwork; `days_before` is
+    shown next to every unit. Extra polls of a (house, election) never add a
+    unit (two final polls for one (house, election) is an input error).
+  - **D-2 Priors on `τ_b`, `τ_γ`.** *Options:* half-normal, half-Cauchy,
+    uniform on a bounded range; equal or different scales. *Choice:* both
+    `HalfNormal(5 pp)`, truncated at `tau_max = 30 pp` (an error SD above
+    30 pp on a vote share is not plausible). *Reason:* weakly informative on
+    the pp scale of party errors (prior median ≈ 3.4 pp, 95% below ≈ 9.8 pp),
+    and the **same** scale for both terms, so the prior does not decide in
+    advance whether a deviation is a house's or the election's; with 3
+    elections that split is prior-sensitive (re-check entry above), which is
+    why `m = b + γ` is the primary output. `τ_b` and `τ_γ` are **shared across
+    entities** (as M-4.4 writes them, without `j`): per-entity variances
+    cannot be estimated from 1–3 elections. *Known simplification:* larger
+    parties have larger errors, so a shared `τ` over-shrinks the largest and
+    under-shrinks the smallest (follow-up). **Sensitivity grid, fixed now,
+    before looking at the output** (one change at a time from the baseline):
+    S1 `τ_b ~ HalfNormal(2.5)`; S2 `τ_b ~ HalfNormal(10)`;
+    S3 `τ_γ ~ HalfNormal(2.5)`; S4 `τ_γ ~ HalfNormal(10)`; S5 both
+    `HalfCauchy(2.5)`; S6 both `Uniform(0, 30)`; S7 `deff = 1.0`;
+    S8 `deff = 2.0`. Reported per variant: the (house, entity) rows whose `m`
+    90% interval excludes 0 (and how many differ from the baseline), the same
+    for `b`, the largest change of a posterior mean of `m` and `b`, and the
+    posterior medians of `τ_b`, `τ_γ`.
+  - **D-3 Engine.** *Options:* (a) PyMC + ArviZ (ADR-0005), MCMC; (b) the
+    exact posterior of the Gaussian model. *Choice:* (b), no new dependency.
+    *Reason:* with known `σ_i` the model is linear-Gaussian: given
+    `(τ_b, τ_γ)` the marginal likelihood `e_j ~ N(0, τ_b² Z_b Z_bᵀ +
+    τ_γ² Z_γ Z_γᵀ + diag σ²)` and the conditional posterior of `(b, γ)` are
+    closed-form, and only the two scale parameters need integration, done on a
+    midpoint grid over `[0, tau_max]²` (200 × 200 points). Every reported
+    quantity (`b`, `γ`, `m`, the mean of `m` over elections) is a linear
+    combination, so its posterior is an exact Gaussian mixture: mean,
+    equal-tailed 90% interval (root-finding on the mixture CDF) and sign
+    probabilities without sampling noise and without a seed. PyMC would add a
+    large compiled dependency (and a Windows compiler toolchain for speed) for
+    a model this small; the result is deterministic here. *Fit checks*
+    (instead of `R-hat`/divergences): (i) the posterior mass in the top 10% of
+    the grid range of `τ_b` or `τ_γ` must be ≤ 0.01 (otherwise the truncation
+    at `tau_max` matters); (ii) re-running on a grid of half the resolution
+    must change no reported mean or interval bound by more than 0.05 pp. A
+    failed check sets every row to `not_converged` with empty estimates.
+    ADR-0005 names PyMC for M-4.4; a draft ADR records the deviation
+    (`docs/decisions/draft-bayes-exact-engine.md`).
+  - **D-4 `deff` and `n`.** *Choice:* keep `deff = 1.5` (the same
+    `MethodologyConfig.deff` used by M-3.2, M-3.5 and M-4.1, so `σ_i` is the
+    M-4.1 `se` of T-024's `z_scores`, never recomputed); S7/S8 vary it.
+    Polls with `n_method = sample_size` (CURS and Sociopol final polls) enter
+    as they are, flagged `n_method_sample_size`: their `σ_i` is understated
+    (M-1.1 OI-5). *Options rejected:* excluding them would drop two of the
+    four houses; inflating their `σ_i` by an invented factor is an estimate
+    the data do not support. Effect expected to be small: the observed
+    errors (up to 12.7 pp) are far larger than `σ_i` (0.3–2.4 pp), so the
+    posterior is driven by `τ`, not by `σ_i`. A unit without `σ_i` (no `n`,
+    or `r` of 0 or 1) does not enter (`no_sample_size`,
+    `result_share_0_or_1`); none on the MVP data.
+  - **D-5 Entities.** *Choice:* the named entities of each final poll, each
+    with its own M-2.1 row (not the M-2.8 common set: per entity the row is
+    the same, and the common set only changes "others" and would drop the
+    entities a third house does not name, e.g. FD). Identity across elections
+    by `attribution = nominated` (M-4.5, T-024's `lean_units`). The common
+    "others" is **left out** (its content differs between houses and
+    elections, as M-3.5 and M-4.5). In a two-candidate round both candidates
+    enter, each in its own entity (no double counting inside an entity), with
+    the notice `two_candidate_mirror`; the mirror does count twice in the
+    shared `τ`, a stated limitation. `b` is **per entity** (M-4.4 as
+    written): a house's lean on one party says nothing about the sign of its
+    lean on another; only the scales `τ_b`, `τ_γ` are pooled across entities.
+  - **D-6 Minimum data.** *Choice:* an estimate needs `min_units = 1` usable
+    (house, election) unit; with exactly 1 the row has `status = few_units`
+    (the shrunk estimate with its wide interval), with 0 it is
+    `insufficient_data` and empty. Every estimate on ≤ 3 elections has
+    `preliminary = true` (ADR-0007), so all of them in the MVP. A grade needs
+    3 elections (M-5.2), but an estimate with its interval is honest at any
+    `n`: the interval shows how little one unit says. Rows exist only for the
+    (house, entity) pairs the house actually polled in a final poll; nothing
+    is predicted for elections or entities a house did not poll (Verifield:
+    `pres-2025-r2` only). Where the house is the only one polling `j` in an
+    election, `b` and `γ` are split there by the prior only (notice
+    `no_peer_in_election`); when this holds for all of the house's elections
+    for `j`, `b` is reported with `b_status = not_identified` and empty `b`
+    columns (only `m` is meaningful).
+  - **Credible interval:** equal-tailed 90% (5% and 95% quantiles).
 
 ### Next steps
-1. Log decisions 1–6 and the prior-sensitivity grid.
+1. ~~Log decisions 1–6 and the prior-sensitivity grid.~~ Done.
 2. Implement `src/sondaje/stats/bayes.py`, tests, CLI registration.
 3. Run on real data, cross-check `γ` with `common_miss.csv`, sensitivity.
 4. METHODOLOGY M-4.4 and M-5.1b text, Outcome, status `review`.
