@@ -1,0 +1,81 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import bias_cell, caveats, party, takeaway %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('heatmap.eyebrow') }}</p>
+  <h1>{{ t('pooled.title') }}</h1>
+  <p class="question">{{ t('pooled.question') }}</p>
+  {{ takeaway(t, summary.text, summary.meta, summary.tags) }}
+</div>
+<nav class="segmented segmented--links" aria-label="{{ t('heatmap.eyebrow') }}">
+  {% for name, href, current in views %}<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>
+{% if not converged %}
+<p class="callout callout--insufficient section">{{ t('pooled.not_converged') }}</p>
+{% else %}
+<div class="card section-sm">
+  <div class="heat-legend" role="group" aria-label="{{ t('heatmap.legend_title') }}">
+    <div class="heat-legend__scale">
+      <span class="heat-legend__end t-under-text">&larr; {{ t('pooled.legend_under') }}</span>
+      <span class="heat-legend__steps">
+        <span class="heat-legend__step h-u5">{{ heat_steps.high }}</span><span class="heat-legend__step h-u3">{{ heat_steps.mid }}</span><span class="heat-legend__step h-u2">{{ heat_steps.low }}</span><span class="heat-legend__step heat-legend__step--ns">&asymp;</span><span class="heat-legend__step h-o2">{{ heat_steps.low }}</span><span class="heat-legend__step h-o3">{{ heat_steps.mid }}</span><span class="heat-legend__step h-o5">{{ heat_steps.high }}</span>
+      </span>
+      <span class="heat-legend__end t-over-text">{{ t('pooled.legend_over') }} &rarr;</span>
+    </div>
+    <p class="heat-legend__note">{{ t('pooled.legend_read') }}</p>
+    <div class="legend">
+      <span class="legend__item"><span class="legend__swatch" style="border-color:var(--color-border);background:var(--color-surface)"></span>{{ t('heatmap.legend_ns') }}</span>
+      <span class="legend__item"><span class="legend__swatch" style="border:1.5px dashed var(--color-text-muted)"></span>{{ t('pooled.few_units') }}</span>
+      <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('pooled.legend_none') }}</span>
+    </div>
+  </div>
+</div>
+<section class="card section" aria-labelledby="h-pooled-grid">
+  <h2 class="card__title" id="h-pooled-grid">{{ t('pooled.grid_title') }}</h2>
+  <p class="muted text-small">{{ t('pooled.caption') }}</p>
+  <div class="table-wrap section-sm">
+  <table class="heatmap heatmap--pooled">
+    <thead><tr><th></th>{% for e in grid.entities %}<th scope="col">{{ party(e.label, e.swatch) }}{% if e.via %}<br><span class="subtle text-small">{{ t('pooled.via_short', entities=e.via) }}</span>{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in grid.rows %}
+      <tr>
+        <th scope="row"><a href="{{ r.route }}#toate-alegerile">{{ r.house }}</a></th>
+        {% if r.cells is none %}
+        <td class="heat is-insufficient" colspan="{{ grid.entities | length }}">{{ r.reason }}</td>
+        {% else %}
+        {% for c in r.cells %}{{ bias_cell(c) }}{% endfor %}
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('pooled.gamma_title') }}</summary>
+    <div class="disclosure__body">
+      <p>{{ t('pooled.gamma_caption') }}</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>{{ t('pooled.col_election') }}</th><th>{{ t('pooled.col_entity') }}</th><th class="num">{{ t('pooled.col_gamma') }}</th><th class="num">{{ t('pooled.col_houses') }}</th></tr></thead>
+        <tbody>
+        {% for r in gamma_rows %}
+          <tr><td>{{ r.election }}</td><td>{{ r.entity }}{% if r.note %}<br><span class="subtle text-small">{{ r.note }}</span>{% endif %}</td><td class="num">{{ r.gamma }}<br><span class="subtle text-small">{{ r.interval }}</span></td><td class="num">{{ r.houses }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('pooled.read_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('pooled.read_body') }}</p><p><a href="{{ routes.methodology('M-4.4') }}">{{ t('nav.methodology') }}</a></p></div>
+  </details>
+  <details class="disclosure">
+    <summary>{{ t('pooled.per_election_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('pooled.per_election_body') }}</p>
+    <p class="links-row">{% for label, href in elections %}<a href="{{ href }}">{{ label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p></div>
+  </details>
+</section>
+{% endif %}
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

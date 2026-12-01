@@ -252,3 +252,18 @@
 .chart .unit.v-unclear { fill: var(--color-surface); stroke: var(--color-border-strong); }
 .peer-headline .finding { margin-top: var(--space-3); }
 .peers > .card { margin-top: var(--space-3); }
+
+/* ---------- T-045: the provisional grade and the pooled bias ---------- */
+/* Grades are internal and provisional: the dashed letter of .grade.is-low, an "uz intern" tag. */
+.tag--internal { border-style: dashed; color: var(--color-notice-text); border-color: var(--color-notice-border); background: var(--color-notice-bg); }
+.tag--grade { border-style: dashed; border-color: var(--color-text-muted); color: var(--color-text); font-weight: var(--fw-semibold); }
+.grade-inline { display: inline-block; }
+.grade .grade__letter { flex: none; }
+.grade-block .card__head { align-items: center; }
+.explain { margin: 0; padding-left: 1.2rem; display: grid; gap: var(--space-2); font-size: var(--fs-sm); }
+.explain__summary { font-weight: var(--fw-semibold); list-style: none; margin-left: -1.2rem; }
+.explain__context { color: var(--color-text-muted); }
+.table--components td { vertical-align: top; }
+.heatmap--pooled th[scope="col"] { min-width: 5.5rem; }
+.heatmap--pooled .heat small { display: block; }
+td.heat.num small { display: block; }

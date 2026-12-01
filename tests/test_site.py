@@ -9,6 +9,8 @@ tests run the pipeline and the site on the real data once per session.
 import dataclasses
 import datetime as dt
 import re
+import shutil
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pandas as pd
@@ -19,7 +21,7 @@ from sondaje.cli import main
 from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
 from sondaje.site.build import build_site, environment
-from sondaje.site.data import PIPELINE, load_site_data, run_pipeline
+from sondaje.site.data import PIPELINE, PipelineError, load_site_data, run_pipeline
 from sondaje.site.fmt import Locale
 from sondaje.site.pages import EQUAL_WEIGHT_SHOW_PP, SiteBuilder
 from sondaje.site.result_first import SOFT_VERDICT_PP, side
@@ -28,6 +30,11 @@ from sondaje.site.sources import ROLE_INVENTORY, ROLE_NOTES, ROLE_PRIMARY, Sourc
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SITE_SRC = REPO_ROOT / "src" / "sondaje" / "site"
 BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ", "intenționat", "plătit")
+BANNED_GRADE = re.compile(
+    r"\b(worst|bad|unreliable|cel mai prost|prost|proastă|cel mai rău|cea mai rea|nefiabil\w*"
+    r"|de neîncredere|neserios\w*)\b"
+)
+"""T-045 (ADR-0003): a grade names what a number measures, never a judgement of the house."""
 
 # --- routes ---------------------------------------------------------------------------------
 
@@ -136,6 +143,11 @@ def test_locale_uses_neutral_language(ro: Locale) -> None:
     copy = "\n".join(line for line in text.splitlines() if not line.startswith("#")).lower()
     for word in (*BANNED_WORDS, *BANNED_RO):
         assert word not in copy, word
+    words = re.sub(r"\{[^}]*\}", " ", copy)  # placeholders are code identifiers, not copy
+    assert not BANNED_GRADE.search(words), BANNED_GRADE.search(words)
+    # Every T-045 string (grade, components, reasons, explanation, pooled bias) is covered.
+    for section in ("grade", "component", "reason", "explain", "pooled"):
+        assert isinstance(ro.raw(section), dict) and ro.raw(section), section
 
 
 # --- source links ---------------------------------------------------------------------------
@@ -379,6 +391,7 @@ def test_pages_use_neutral_language_and_no_fiction_banner(built) -> None:
         lowered = re.sub(r"<[^>]+>", " ", text).lower()
         for word in (*BANNED_WORDS, *BANNED_RO):
             assert word not in lowered, (path, word)
+        assert not BANNED_GRADE.search(lowered), (path, BANNED_GRADE.search(lowered))
         assert ro("site.fiction_banner") not in text, path
 
 
@@ -419,15 +432,23 @@ def test_post_vote_poll_is_shown_with_a_notice(built, site_data) -> None:
 
 
 def test_grades_follow_m52(built, site_data) -> None:
+    """The badge shows the stored grade (T-045), "fără notă încă" below 3 elections (M-5.2)."""
     _, site_dir = built
     ro = Locale.load()
-    for pid in site_data.pollster_ids:
-        html = _page(site_dir, routes.pollster(pid))
-        n = site_data.elections_with_final_poll(pid) or 0
-        if n < 3:
-            assert ro("states.no_grade") in html, pid
+    scores = site_data.trust_scores
+    assert set(scores["pollster_id"]) == set(site_data.pollster_ids)
+    for _, row in scores.iterrows():
+        html = _page(site_dir, routes.pollster(row["pollster_id"]))
+        head = html.split('class="card__head"', 1)[1].split("</article>", 1)[0]
+        assert ro(f"states.certainty_{row['certainty']}") in head, row["pollster_id"]
+        if row["grade_status"] == "graded":
+            assert row["n_elections"] >= 3
+            assert ro("grade.label", grade=row["grade"]) in head, row["pollster_id"]
         else:
-            assert ro("states.grade_pending") in html, pid
+            assert row["n_elections"] < 3
+            assert ro("states.no_grade") in head, row["pollster_id"]
+    verifield = scores.set_index("pollster_id").loc["verifield"]
+    assert verifield["grade_status"] == "no_grade_yet"
 
 
 def test_campaign_house_card_says_which_elections_count(built) -> None:
@@ -914,3 +935,229 @@ def test_cli_reports_a_missing_build(tmp_path: Path, capsys: pytest.CaptureFixtu
     ]
     assert main(argv) == 1
     assert "missing pipeline output" in capsys.readouterr().err
+
+
+# --- T-045: grades and the pooled bias ------------------------------------------------------
+
+
+class _GradeBlocks(HTMLParser):
+    """Collect the text of every element that carries ``data-grade`` (nested ones included)."""
+
+    VOID = frozenset({"br", "img", "input", "meta", "link", "hr", "wbr", "source", "col"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[tuple[str, int | None]] = []
+        self.blocks: list[dict] = []
+        self.letters_outside = 0
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        values = dict(attrs)
+        classes = (values.get("class") or "").split()
+        inside = any(block is not None for _, block in self.stack)
+        if {"grade__letter", "tag--grade"} & set(classes) and not inside:
+            self.letters_outside += 1
+        if tag in self.VOID:
+            return
+        index = None
+        if "data-grade" in values:
+            index = len(self.blocks)
+            self.blocks.append(
+                {"grade": values["data-grade"], "share": values.get("data-share"), "text": []}
+            )
+        self.stack.append((tag, index))
+
+    def handle_endtag(self, tag: str) -> None:
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data: str) -> None:
+        for _, block in self.stack:
+            if block is not None:
+                self.blocks[block]["text"].append(data)
+
+
+def test_no_grade_without_provisional_and_its_certainty(built, site_data) -> None:
+    """ADR-0010, OI-2: a grade letter always comes with "provizorie" and its certainty level,
+    inside a block that cannot be shared (``data-share="off"``)."""
+    _, site_dir = built
+    ro = Locale.load()
+    assert site_data.trust_scores["provisional"].astype(str).eq("True").all()
+    certainty = [ro(f"states.certainty_{c}") for c in ("low", "medium", "high")]
+    letters = 0
+    for path, text in _pages(site_dir):
+        parser = _GradeBlocks()
+        parser.feed(text)
+        assert parser.letters_outside == 0, path
+        for block in parser.blocks:
+            assert block["share"] == "off", path
+            if block["grade"] in ("A", "B", "C", "D", "F"):
+                letters += 1
+                body = " ".join(block["text"])
+                assert ro("states.provisional") in body, (path, body[:200])
+                assert any(c in body for c in certainty), (path, body[:200])
+    assert letters > 0
+
+
+def test_pollster_card_explains_the_stored_grade(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    for _, row in site_data.trust_scores.iterrows():
+        html = _page(site_dir, routes.pollster(row["pollster_id"]))
+        block = html.split('id="nota"', 1)[1].split("</section>", 1)[0]
+        n = ro.count(int(row["n_elections"]), "common.elections_one", "common.elections_many")
+        certainty = ro(f"states.certainty_{row['certainty']}")
+        if row["grade_status"] == "graded":
+            summary = ro(
+                "explain.graded",
+                grade=row["grade"],
+                score=ro.number(row["score"], 2),
+                max=ro.number(row["max_score"], 0),
+                n=n,
+                certainty=certainty,
+                pool=int(row["pool_size"]),
+            )
+        else:
+            summary = ro(
+                "explain.no_grade_yet",
+                name=row["short_name"],
+                n=n,
+                min=3,
+                certainty=certainty,
+            )
+        assert summary in block, row["pollster_id"]
+        assert ro("grade.internal_long") in block
+        components = site_data.trust_components[
+            (site_data.trust_components["pollster_id"] == row["pollster_id"])
+            & (site_data.trust_components["level"] == "component")
+        ]
+        for _, comp in components.iterrows():
+            assert ro(f"component.{comp['component']}") in block
+            if comp["status"] == "ok":
+                pct = ro.number(comp["percentile"], 0)
+                assert ro("component.percentile_value", pct=pct, pool=3) in block
+
+
+def test_grade_and_pooled_bias_follow_changed_stored_values(built, site_data) -> None:
+    """The site only reads build/trust and build/bayes: change a grade, a certainty and an m."""
+    ro = Locale.load()
+    scores = site_data.trust_scores.copy()
+    i = scores.index[scores["pollster_id"] == "atlasintel"][0]
+    assert scores.loc[i, "grade"] != "B" and scores.loc[i, "certainty"] != "low"
+    scores.loc[i, "grade"] = "B"
+    scores.loc[i, "certainty"] = "low"
+    bias = site_data.bias.copy()
+    j = bias.index[(bias["pollster_id"] == "curs") & (bias["lean_id"] == "psd")][0]
+    bias.loc[j, "m_mean"] = 13.57
+    changed = dataclasses.replace(site_data, trust_scores=scores, bias=bias)
+    before, after = SiteBuilder(site_data, ro), SiteBuilder(changed, ro)
+    for page, value in (
+        (lambda b: b.pollster("atlasintel"), ro("grade.label", grade="B")),
+        (lambda b: b.leaderboard(), ro("grade.short", grade="B")),
+        (lambda b: b.pooled_bias(), "+13,6"),
+        (lambda b: b.pollster("curs"), "+13,6"),
+    ):
+        assert value not in _render(page(before))
+        assert value in _render(page(after))
+    head = _render(after.pollster("atlasintel")).split('class="card__head"', 1)[1]
+    head = head.split("</article>", 1)[0]
+    assert ro("states.certainty_low") in head
+
+
+def test_stored_status_without_a_number_reads_unavailable(built, site_data) -> None:
+    """Insufficient data shows "indisponibil" and the stored reason, never a number."""
+    ro = Locale.load()
+    bias = site_data.bias.copy()
+    j = bias.index[(bias["pollster_id"] == "curs") & (bias["lean_id"] == "psd")][0]
+    estimates = [c for c in bias.columns if c.startswith(("m_", "b_", "p_")) and c != "b_status"]
+    bias.loc[j, estimates] = float("nan")
+    bias["reason"] = bias["reason"].astype(object)
+    bias.loc[j, ["status", "reason"]] = ["insufficient_data", "below_min_units"]
+    comps = site_data.trust_components.copy()
+    k = comps.index[
+        (comps["pollster_id"] == "curs")
+        & (comps["component"] == "transparency")
+        & (comps["level"] == "component")
+    ][0]
+    comps.loc[k, ["raw_value", "percentile", "points"]] = float("nan")
+    comps.loc[k, ["status", "reason"]] = ["insufficient_data", "no_polls"]
+    scores = site_data.trust_scores.copy()
+    i = scores.index[scores["pollster_id"] == "curs"][0]
+    scores.loc[i, ["grade", "score", "raw_score"]] = float("nan")
+    scores.loc[i, ["grade_status", "status", "reason"]] = [
+        "insufficient_data",
+        "insufficient_data",
+        "component_insufficient:transparency",
+    ]
+    changed = dataclasses.replace(site_data, bias=bias, trust_components=comps, trust_scores=scores)
+    builder = SiteBuilder(changed, ro)
+    pooled = _render(builder.pooled_bias())
+    row = pooled.split(">CURS</a></th>", 1)[1].split("</tr>", 1)[0]
+    assert ro("common.not_available_short") in row
+    assert ro("reason.below_min_units") in row
+    card = _render(builder.pollster("curs"))
+    block = card.split('id="nota"', 1)[1].split("</section>", 1)[0]
+    assert ro("grade.insufficient") in block
+    assert 'data-grade=""' in block and 'data-grade="F"' not in card
+    assert ro("component.status_insufficient_data", reason=ro("reason.no_polls")) in block
+
+
+def test_pooled_final_page_shows_every_bias_row(built, site_data) -> None:
+    """Decision 4: m-bar with its interval, P(sign) and b; coloured only when clear of zero."""
+    _, site_dir = built
+    ro = Locale.load()
+    html = _page(site_dir, routes.heatmap("final"))
+    grid = html.split('class="heatmap heatmap--pooled"', 1)[1].split("</table>", 1)[0]
+    bias = site_data.bias
+    assert bias["status"].isin(["ok", "few_units"]).all()
+    for _, row in bias.iterrows():
+        house = site_data.registry.pollster_name(row["pollster_id"])
+        tr = grid.split(f">{house}</a></th>", 1)[1].split("</tr>", 1)[0]
+        assert ro.signed(row["m_mean"], 1) in tr
+        assert ro.interval(row["m_ci90_low"], row["m_ci90_high"]) in tr
+        p = row["p_m_positive"] if row["m_mean"] > 0 else row["p_m_negative"]
+        assert ro.number(p, 2) in tr
+        if not pd.isna(row["b_mean"]):
+            assert ro("pooled.cell_b", value=ro.signed(row["b_mean"], 1)) in tr
+    clear = sum(
+        SiteBuilder.ci_clear(lo, hi)
+        for lo, hi in zip(bias["m_ci90_low"], bias["m_ci90_high"], strict=True)
+    )
+    assert len(re.findall(r'class="heat h-[ou]\d', grid)) == clear
+    assert ro("pooled.conclusion_none", total=len(bias)) not in html
+    # Decision 5: the campaign has no pooled value; its page says why.
+    campaign = _page(site_dir, routes.heatmap("campaign"))
+    assert ro("heatmap.cross_election_campaign") in campaign
+
+
+def test_leaderboard_lists_grades_by_stored_score_then_unranked(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    html = _page(site_dir, routes.POLLSTERS)
+    assert ro("leaderboard.finding", elections=len(site_data.election_ids)) in html
+    section = html.split('id="nota"', 1)[1].split("</table>", 1)[0]
+    scores = site_data.trust_scores
+    graded = scores[scores["grade_status"] == "graded"].sort_values("score", ascending=False)
+    places = [section.index(f">{name}</a>") for name in graded["short_name"]]
+    assert places == sorted(places)
+    for name in scores.loc[scores["grade_status"] != "graded", "short_name"]:
+        at = section.index(f">{name}</a>")
+        assert at > max(places)
+        row = section[section.rfind("<tr", 0, at) :].split("</tr>", 1)[0]
+        assert ro("leaderboard.not_ranked") in row
+    home = _page(site_dir, routes.HOME)
+    for key in ("herding", "convergence"):
+        assert ro(f"home.unavailable_{key}") in home
+    for key in ("grade", "model", "transparency"):
+        assert not ro.has(f"home.unavailable_{key}")
+
+
+def test_missing_trust_output_stops_the_build(built, tmp_path: Path) -> None:
+    build_dir, _ = built
+    copy = tmp_path / "build"
+    shutil.copytree(build_dir, copy, ignore=shutil.ignore_patterns("site"))
+    (copy / "trust" / "scores.csv").unlink()
+    with pytest.raises(PipelineError, match=r"scores\.csv; run without --skip-pipeline"):
+        load_site_data(copy, REPO_ROOT / "data")

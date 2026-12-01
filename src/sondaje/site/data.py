@@ -4,8 +4,9 @@ The prototype reads only:
 
 - the CSV tables written to ``build/`` by the metric commands of :data:`sondaje.pipeline.PIPELINE`
   (the steps that list ``tables``: ``prep``, ``errors``, ``relative``, ``market``,
-  ``significance``, ``report`` and ``campaign-accuracy``);
-- the canonical registries (``data/registry/``) for names and colours;
+  ``significance``, ``report``, ``campaign-accuracy``, ``bayes`` and ``trust``);
+- the canonical registries (``data/registry/``) for names and colours, and the recorded
+  affiliations listed next to a grade;
 - the canonical provenance files (``polls.csv`` for ``verified`` and ``document_id``,
   ``archive_manifest.csv``, ``inventory.csv``, ``results.csv``) for the source links.
 
@@ -113,12 +114,25 @@ class SiteData:
     common_miss: pd.DataFrame
     verdicts: pd.DataFrame
     accuracy_settings: dict[str, str]
+    # build/bayes (M-4.4: the pooled bias against the result, T-040)
+    bias: pd.DataFrame
+    house_election_error: pd.DataFrame
+    election_miss: pd.DataFrame
+    bayes_diagnostics: dict[str, str]
+    # build/trust (M-5.1 to M-5.5: the provisional grade, T-043)
+    trust_scores: pd.DataFrame
+    trust_components: pd.DataFrame
+    trust_explanations: pd.DataFrame
+    trust_settings: dict[str, str]
+    trust_sensitivity: pd.DataFrame
     # data/ (provenance only)
     canonical_polls: pd.DataFrame
     poll_manifests: pd.DataFrame
     election_manifests: pd.DataFrame
     inventories: pd.DataFrame
     results: pd.DataFrame
+    affiliations: pd.DataFrame
+    """``data/registry/pollster_affiliations.csv``: listed next to a grade, never scored (M-5.5)."""
 
     # --- selections -------------------------------------------------------------------------
 
@@ -197,6 +211,23 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
     accuracy_settings = {
         str(k): str(v) for k, v in zip(settings["parameter"], settings["value"], strict=True)
     }
+    bayes, trust = tables["bayes"], tables["trust"]
+    diagnostics = bayes["diagnostics"]
+    bayes_diagnostics = {
+        str(k): str(v) for k, v in zip(diagnostics["name"], diagnostics["value"], strict=True)
+    }
+    trust_settings_table = trust["settings"]
+    trust_settings = {
+        str(k): str(v)
+        for k, v in zip(
+            trust_settings_table["parameter"], trust_settings_table["value"], strict=True
+        )
+    }
+    trust_components = trust["components"].copy()
+    trust_components["reason"] = trust_components["reason"].fillna("")
+    trust_explanations = trust["explanations"].sort_values(["pollster_id", "order"])
+    affiliations_path = data_dir / "registry" / "pollster_affiliations.csv"
+    affiliations = _read_text(affiliations_path) if affiliations_path.exists() else pd.DataFrame()
 
     polls = prep["polls"].copy()
     for column in ("published_after_vote", "eligible", "in_window", "final_poll", "headline"):
@@ -275,9 +306,19 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
         common_miss=accuracy["common_miss"],
         verdicts=accuracy["verdicts"],
         accuracy_settings=accuracy_settings,
+        bias=bayes["bias"],
+        house_election_error=bayes["house_election_error"],
+        election_miss=bayes["election_miss"],
+        bayes_diagnostics=bayes_diagnostics,
+        trust_scores=trust["scores"],
+        trust_components=trust_components,
+        trust_explanations=trust_explanations.reset_index(drop=True),
+        trust_settings=trust_settings,
+        trust_sensitivity=trust["sensitivity"],
         canonical_polls=canonical_polls,
         poll_manifests=poll_manifests,
         election_manifests=election_manifests,
         inventories=inventories,
         results=results,
+        affiliations=affiliations,
     )
