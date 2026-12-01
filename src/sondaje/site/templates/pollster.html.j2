@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, grade, party, poll_table, result_grid, takeaway, verdict_list %}
+{% from "_macros.html.j2" import caveats, grade, grade_components, party, poll_table, result_grid, takeaway, verdict_list %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.POLLSTERS }}">{{ t('nav.pollsters') }}</a> / {{ name }}</p>
 <div class="page-head">
@@ -45,6 +45,64 @@
 </section>
 {% endfor %}
 
+<section class="card section" id="toate-alegerile" aria-labelledby="h-pooled">
+  <h2 class="card__title" id="h-pooled">{{ t('pollster.pooled_title') }}</h2>
+  <p class="muted text-small">{{ t('pollster.pooled_caption') }}</p>
+  {% if not bias_converged %}
+  <p class="callout callout--insufficient">{{ t('pooled.not_converged') }}</p>
+  {% elif bias_rows %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('pollster.pooled_col_entity') }}</th>
+      <th class="num">{{ t('pollster.pooled_col_n') }}</th>
+      <th class="num">{{ t('pollster.pooled_col_m') }}</th>
+      <th class="num">{{ t('pollster.pooled_col_b') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in bias_rows %}
+      <tr>
+        <td>{{ party(r.entity, r.swatch) }}{% if r.few %}<br><span class="tag tag--few">{{ t('pooled.few_units') }}</span>{% endif %}</td>
+        <td class="num">{{ r.n }}</td>
+        <td class="num heat {{ r.cell.css }}" title="{{ r.cell.title }}">{{ r.cell.value }}{% if r.cell.small %}<small>{{ r.cell.small }}</small>{% endif %}{% if r.cell.p %}<small>{{ r.cell.p }}</small>{% endif %}</td>
+        <td class="num subtle">{{ r.b }}<br><span class="text-small">{{ r.b_interval }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="callout callout--insufficient">{{ t('pollster.pooled_none') }}</p>
+  {% endif %}
+  <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ pooled_route }}">{{ t('pollster.pooled_link') }}</a> · <a href="{{ routes.methodology('M-4.4') }}">{{ t('pollster.pooled_how') }}</a></p>
+</section>
+
+<section class="card section grade-block" id="nota" aria-labelledby="h-grade" data-grade="{{ grade_block.grade.letter }}" data-share="off">
+  <div class="card__head">
+    <h2 class="card__title" id="h-grade">{{ t('pollster.grade_title') }}</h2>
+    {{ grade(grade_block.grade, small=True) }}
+  </div>
+  <aside class="callout callout--preliminary section-sm">
+    <p class="callout__title">{{ t('grade.internal_title') }}</p>
+    <p>{{ grade_block.grade.internal_long }}</p>
+  </aside>
+  {% if grade_block.lines %}
+  <ul class="explain section-sm">
+    {% for line in grade_block.lines %}<li class="explain__{{ line.kind }}">{{ line.text }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="callout callout--insufficient section-sm">{{ grade_block.grade.reason }}</p>
+  {% endif %}
+  {% if grade_block.grade.sensitivity %}<p class="finding-meta">{{ grade_block.grade.sensitivity }}</p>{% endif %}
+  {% if grade_block.components %}
+  <details class="disclosure section-sm">
+    <summary>{{ t('pollster.grade_how') }}</summary>
+    <div class="disclosure__body">{{ grade_components(t, grade_block.components) }}</div>
+  </details>
+  {% endif %}
+  <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ routes.POLLSTERS }}#nota">{{ t('pollster.grade_overview_link') }}</a> · <a href="{{ routes.methodology('M-5.2') }}">{{ t('pollster.grade_method_link') }}</a></p>
+</section>
+
 <section class="section" aria-labelledby="h-secondary">
 <h2 class="section-title" id="h-secondary">{{ t('pollster.secondary_title') }}</h2>
 <p class="muted text-small">{{ t('pollster.secondary_caption') }}</p>
@@ -78,7 +136,7 @@
       <div class="stat"><dt>{{ t('pollster.stat_polls') }}</dt><dd>{{ stats.polls }}</dd></div>
       <div class="stat"><dt>{{ t('pollster.stat_elections') }}</dt><dd>{{ stats.elections }} <small>{{ t('pollster.of', total=stats.total) }}</small></dd></div>
       <div class="stat"><dt>{{ t('pollster.stat_verified') }}</dt><dd>{{ stats.verified }} <small>{{ t('pollster.of', total=stats.canonical) }}</small></dd></div>
-      <div class="stat"><dt>{{ t('pollster.stat_transparency') }}</dt><dd><span class="tag tag--na">{{ t('common.not_available') }}</span></dd></div>
+      <div class="stat"><dt>{{ t('pollster.stat_transparency') }}</dt><dd>{% if stats.transparency %}{{ stats.transparency }} <small>{{ t('pollster.stat_transparency_unit') }}</small>{% else %}<span class="tag tag--na">{{ t('common.not_available') }}</span>{% endif %}</dd></div>
       <div class="stat"><dt>{{ t('pollster.stat_patterns') }}</dt><dd><span class="tag tag--na">{{ t('common.not_available') }}</span></dd></div>
     </dl>
   </div>

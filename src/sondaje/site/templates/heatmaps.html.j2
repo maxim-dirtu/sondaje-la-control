@@ -5,12 +5,13 @@
   <p class="eyebrow">{{ t('heatmap.eyebrow') }}</p>
   <h1>{{ t('heatmap.title') }}</h1>
   <p class="question">{{ t('heatmap.question') }}</p>
-  {{ takeaway(t, conclusion, t('heatmap.cross_election'), ['na']) }}
+  {{ takeaway(t, conclusion, t('heatmap.cross_election_' ~ view), ['na']) }}
 </div>
 <nav class="segmented segmented--links" aria-label="{{ t('heatmap.eyebrow') }}">
   {% for name, href, current in views %}<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
 </nav>
 <div class="card section-sm">{{ heat_legend(t, view, heat_steps) }}</div>
+<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ routes.POLLSTERS }}">{{ t('heatmap.verdicts_link') }}</a> · <a href="{{ routes.heatmap('final') }}">{{ t('heatmap.pooled_final_link') }}</a></p>
 {% for g in grids %}
 <section class="card section" id="{{ g.election_id }}" aria-labelledby="h-{{ g.election_id }}">
   <h2 class="card__title" id="h-{{ g.election_id }}"><a href="{{ g.route }}">{{ g.label }}</a></h2>

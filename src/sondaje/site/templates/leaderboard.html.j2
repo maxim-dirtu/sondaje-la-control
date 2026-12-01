@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, grade_inline, takeaway %}
+{% from "_macros.html.j2" import caveats, grade_components, grade_inline, takeaway %}
 {% block content %}
 <div class="page-head">
   <p class="eyebrow">{{ t('leaderboard.eyebrow') }}</p>
@@ -72,6 +72,50 @@
   </details>
 </section>
 {% endfor %}
+
+<section class="card section grade-block" id="nota" aria-labelledby="h-overall" data-grade="overview" data-share="off">
+  <h2 id="h-overall">{{ t('leaderboard.overall_title') }}</h2>
+  <aside class="callout callout--preliminary section-sm">
+    <p class="callout__title">{{ t('grade.internal_title') }}</p>
+    <p>{{ t('grade.internal_long') }}</p>
+  </aside>
+  {% if overview.has_grades %}
+  <p class="finding section-sm">{{ t('leaderboard.overall_lead', pool=overview.pool) }}</p>
+  {% else %}
+  <p class="callout callout--insufficient section-sm">{{ t('leaderboard.overall_none') }}</p>
+  {% endif %}
+  <div class="table-wrap section-sm">
+  <table class="table">
+    <thead><tr>
+      <th class="num">{{ t('leaderboard.col_place') }}</th>
+      <th>{{ t('leaderboard.col_house') }}</th>
+      <th>{{ t('leaderboard.col_grade') }}</th>
+      <th class="num">{{ t('leaderboard.col_score') }}</th>
+      <th class="num">{{ t('leaderboard.col_elections') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in overview.rows %}
+      <tr{% if r.grade.state != 'graded' %} class="row-insufficient"{% endif %}>
+        <td class="num">{{ r.place }}</td>
+        <td><a href="{{ r.route }}#nota">{{ r.house }}</a></td>
+        <td>{{ grade_inline(r.grade, r.grade.sensitivity) }}{% if r.grade.state != 'graded' %}<br><span class="subtle text-small">{{ r.grade.reason }}</span>{% endif %}</td>
+        <td class="num">{{ r.score }}</td>
+        <td class="num">{{ r.n }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <details class="disclosure section-sm">
+    <summary>{{ t('leaderboard.how_title') }}</summary>
+    <div class="disclosure__body">
+    {% for r in overview.rows %}
+      <h3 class="chart-title section-sm"><a href="{{ r.route }}#nota">{{ r.house }}</a></h3>
+      {{ grade_components(t, r.components) }}
+    {% endfor %}
+    </div>
+  </details>
+</section>
 
 <section class="section">
   <details class="disclosure">

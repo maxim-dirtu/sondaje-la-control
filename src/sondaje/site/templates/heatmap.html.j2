@@ -30,7 +30,7 @@
     <div class="disclosure__body"><p>{{ t('heatmap.why_others_body') }}</p></div>
   </details>
 </section>
-<p class="callout section">{{ t('heatmap.cross_election') }}</p>
-<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ election_route }}">{{ t('pollster.link_election', election=label) }}</a></p>
+<p class="callout section">{{ t('heatmap.cross_election_' ~ view) }}</p>
+<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ election_route }}">{{ t('pollster.link_election', election=label) }}</a>{% if view == 'final' %} · <a href="{{ routes.heatmap('final') }}">{{ t('heatmap.pooled_final_link') }}</a>{% endif %}</p>
 <div class="section">{{ caveats(t, preliminary) }}</div>
 {% endblock %}

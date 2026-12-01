@@ -26,6 +26,7 @@ from sondaje.site.sources import (
     ROLE_RESULTS,
     SourceIndex,
 )
+from sondaje.site.trust_view import TrustViews
 
 # --- Display rules (thresholds applied to pipeline values, never metrics) --------------------
 
@@ -38,10 +39,6 @@ ALPHA = 0.05
 Z_95 = 1.96
 """Half-width, in standard errors, of a poll's 95% sampling band (M-4.1; the report counts
 errors with |z| > 1.96)."""
-GRADE_MIN_ELECTIONS = 3
-"""No grade below 3 elections with a final poll (M-5.2, ADR-0010)."""
-CERTAINTY_MEDIUM, CERTAINTY_HIGH = 3, 6
-"""Certainty level from the number of elections covered (M-5.2)."""
 HEAT_STEPS: tuple[float, ...] = (2.0, 5.0)
 """Heatmap colour steps by absolute value, in pp: under 2, 2 to 5, 5 and over (T-033, three
 steps per side instead of five; visual-language.md §5)."""
@@ -50,9 +47,10 @@ HEAT_RAMP: tuple[int, ...] = (2, 3, 5)
 three steps, so the steps stay far apart in lightness."""
 MIN_POLLS_LINE = 3
 """Below this many polls, the timeline shows dots only (storyboard §5)."""
-HOME_UNAVAILABLE: tuple[str, ...] = ("grade", "model", "herding", "convergence", "transparency")
-"""Measures not in build/ yet, listed as "not available yet" on the home page (T-040…T-043,
-M-5.3)."""
+HOME_UNAVAILABLE: tuple[str, ...] = ("herding", "convergence")
+"""Measures not shown yet, listed as "not available yet" on the home page: the M-3.4 and M-3.3
+flags on the timeline and pollster pages (T-046). The grade, the cross-election model and the
+transparency checklist are shown since T-045 (``build/trust/``, ``build/bayes/``)."""
 
 
 @dataclass
@@ -184,7 +182,7 @@ class SourceLinks:
         return Markup("".join(out))
 
 
-class SiteBuilder(ResultFirst):
+class SiteBuilder(ResultFirst, TrustViews):
     """Builds the view model of every page of the prototype."""
 
     def __init__(
@@ -280,36 +278,6 @@ class SiteBuilder(ResultFirst):
                 ("sources", routes.SOURCES),
                 ("methodology", routes.METHODOLOGY),
             ],
-        }
-
-    def grade_state(self, pollster_id: str) -> dict[str, Any]:
-        """Grade badge state (M-5.2, ADR-0010): no grade below 3 elections; else provisional."""
-        n = self.data.elections_with_final_poll(pollster_id) or 0
-        if n < CERTAINTY_MEDIUM:
-            certainty = "low"
-        elif n < CERTAINTY_HIGH:
-            certainty = "medium"
-        else:
-            certainty = "high"
-        name = self.house_label(pollster_id)
-        if n < GRADE_MIN_ELECTIONS:
-            return {
-                "state": "unrated",
-                "label": self.t("states.no_grade"),
-                "short": self.t("states.no_grade"),
-                "reason": self.t("states.no_grade_reason", name=name, n=n),
-                "certainty": certainty,
-                "certainty_label": self.t(f"states.certainty_{certainty}"),
-                "n": n,
-            }
-        return {
-            "state": "pending",
-            "label": self.t("states.grade_pending"),
-            "short": self.t("states.grade_pending_short"),
-            "reason": self.t("states.grade_pending_reason"),
-            "certainty": certainty,
-            "certainty_label": self.t(f"states.certainty_{certainty}"),
-            "n": n,
         }
 
     def poll_status(self, poll: pd.Series) -> str:
@@ -628,7 +596,7 @@ class SiteBuilder(ResultFirst):
             yield self.election(election_id)
         yield self.redirect(routes.HOUSE_EFFECTS, routes.heatmap(routes.DEFAULT_MEASURE))
         for measure in routes.MEASURES:
-            yield self.heatmap_pooled(measure)
+            yield self.pooled_bias() if measure == "final" else self.heatmap_pooled(measure)
             for election_id in data.election_ids:
                 yield self.heatmap(election_id, measure)
         for _, row in data.campaign_effects.iterrows():
@@ -905,6 +873,7 @@ class SiteBuilder(ResultFirst):
             finding=t("leaderboard.finding", elections=len(data.election_ids)),
             cards=cards,
             blocks=blocks,
+            overview=self.grade_overview(),
         )
 
     def _lead(self, pollster_id: str) -> str:
@@ -1192,6 +1161,10 @@ class SiteBuilder(ResultFirst):
             headline=self.headline(pollster_id),
             lead_meta=lead_meta,
             grade_info=self.grade_state(pollster_id),
+            grade_block=self.grade_block(pollster_id),
+            bias_rows=self.house_bias_rows(pollster_id),
+            bias_converged=self.bias_converged(),
+            pooled_route=routes.heatmap("final"),
             which=which,
             campaign_note=campaign_note,
             stats={
@@ -1200,6 +1173,7 @@ class SiteBuilder(ResultFirst):
                 "total": len(data.election_ids),
                 "verified": verified_count,
                 "canonical": len(canonical),
+                "transparency": self.transparency_value(pollster_id),
             },
             sections=sections,
             tests=test_rows,
@@ -1444,10 +1418,12 @@ class SiteBuilder(ResultFirst):
     # Heatmap -------------------------------------------------------------------------------
 
     def heatmap_pooled(self, measure: str) -> Page:
-        """``/efecte-de-casa/{measure}/``: the pooled value is not in build/ yet (M-4.4, T-040).
+        """``/efecte-de-casa/campanie/``: no pooled value for the campaign (T-045 Decision 5).
 
-        The page says so, then shows the heatmap of each election one below the other. It does
-        not combine them, so nothing is compared across elections.
+        The M-4.4 model uses the final poll of each (house, election), not the campaign, so the
+        page says so, points to the M-3.5 verdicts, and shows the heatmap of each election one
+        below the other without combining them. The ``final`` measure has its pooled page
+        (:meth:`pooled_bias`).
         """
         links = SourceLinks(self.index, self.t)
         t = self.t
@@ -1471,6 +1447,30 @@ class SiteBuilder(ResultFirst):
             view=measure,
             conclusion=t(f"heatmap.pooled_conclusion_{measure}", n=len(grids)),
             views=self._views(measure, None),
+        )
+
+    def pooled_bias(self) -> Page:
+        """``/efecte-de-casa/finale/``: the pooled ``m̄`` of M-4.4 per (house, entity), as stored
+        in ``build/bayes/bias.csv`` (T-040), with ``b`` and ``gamma`` as context (T-045 Decision 4).
+        """
+        links = SourceLinks(self.index, self.t)
+        t, data = self.t, self.data
+        summary = self.pooled_bias_summary()
+        converged = self.bias_converged()
+        return self._page(
+            routes.heatmap("final"),
+            "pooled.html.j2",
+            "heatmap",
+            t("pooled.title"),
+            links,
+            summary=summary,
+            converged=converged,
+            grid=self.pooled_bias_grid() if converged else None,
+            gamma_rows=self.election_miss_rows() if converged else [],
+            views=self._views("final", None),
+            elections=[
+                (self.election_label(e), routes.heatmap("final", e)) for e in data.election_ids
+            ],
         )
 
     def _views(self, view: str, election_id: str | None) -> list[tuple[str, str, bool]]:
@@ -2098,7 +2098,23 @@ class SiteBuilder(ResultFirst):
                 {"days": self.days(data.config.campaign_days)},
             ),
             (routes.methodology_anchor("M-4"), "s_sure", {"elections": len(data.election_ids)}),
-            (routes.methodology_anchor("M-5.2"), "s_grade", {}),
+            (
+                routes.methodology_anchor("M-4.4"),
+                "s_model",
+                {"elections": len(data.election_ids)},
+            ),
+            (routes.methodology_anchor("M-5.1"), "s_components", self.weight_values()),
+            (routes.methodology_anchor("M-5.2"), "s_grade", self.grade_rule_values()),
+            (routes.methodology_anchor("M-5.3"), "s_transparency", {}),
+            (
+                routes.methodology_anchor("M-5.5"),
+                "s_conventions",
+                {
+                    "half_life": t.number(
+                        float(self.trust_setting("recency_half_life_years") or "nan"), 0
+                    )
+                },
+            ),
             ("verification", "s_verification", {}),
             (routes.methodology_anchor("M-1.7"), "s_after_vote", {}),
             ("not-available", "s_unavailable", {}),

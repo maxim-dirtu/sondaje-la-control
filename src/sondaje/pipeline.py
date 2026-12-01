@@ -63,10 +63,17 @@ PIPELINE: tuple[PipelineStep, ...] = (
         "campaign_accuracy",
         ("poll_deviations", "house_summary", "common_miss", "verdicts", "settings"),
     ),
-    PipelineStep("bayes", "bayes"),
+    PipelineStep(
+        "bayes", "bayes", ("bias", "house_election_error", "election_miss", "diagnostics")
+    ),
     PipelineStep("convergence", "convergence"),
     PipelineStep("herding", "herding"),
-    PipelineStep("trust", "trust", reads_build=True),
+    PipelineStep(
+        "trust",
+        "trust",
+        ("scores", "components", "explanations", "settings", "sensitivity"),
+        reads_build=True,
+    ),
 )
 """The commands that write to ``build/``, in run order, and the tables the site reads."""
 
