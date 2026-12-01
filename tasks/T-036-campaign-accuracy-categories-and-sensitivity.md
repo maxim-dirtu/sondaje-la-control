@@ -1,7 +1,7 @@
 ---
 id: T-036
 title: Campaign accuracy: stored poll categories, parameter sensitivity and AtlasIntel target scopes
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-034]
 owner: "agent:opus T-036"
@@ -133,31 +133,31 @@ whose geographic coverage the publication does not state is not given a scope
 by guess. A row with no `e` or no band has an empty `side`, never "close".
 
 ## Acceptance criteria
-- [ ] `poll_deviations.csv` has the category column(s); a test checks the band
+- [x] `poll_deviations.csv` has the category column(s); a test checks the band
       edges (`|e| = band` is `close`, just above is `above` or `below` by the
       sign), the empty `side` for rows that do not count, for "others" and for
       a missing band.
-- [ ] The site reads the stored column and no longer classifies cells itself
+- [x] The site reads the stored column and no longer classifies cells itself
       (`side()` and `close_band()` removed or reduced to reading the column);
       a test changes a stored `side` in a fixture and the page changes.
-- [ ] On the real data, the pollster pages and the home page are the same as
+- [x] On the real data, the pollster pages and the home page are the same as
       before the change (compare the `build/site/` output before and after, and
       log the check).
-- [ ] The sensitivity command writes its tables to `build/` (baseline, one row
+- [x] The sensitivity command writes its tables to `build/` (baseline, one row
       per variation, the flips) and the report has the new section; a test
       checks one hand-made flip (for example a unit that moves from
       `constant_above` to `unclear` when `consistency_min` goes to 1) and that
       baseline defaults reproduce `verdicts.csv`.
-- [ ] The Log states which per-house verdicts flip under which parameters and
+- [x] The Log states which per-house verdicts flip under which parameters and
       which are stable, in neutral language (a verdict describes a systematic
       deviation or a statistical lean, never a motive).
-- [ ] The Log has one entry per AtlasIntel poll checked: the scope in the data,
+- [x] The Log has one entry per AtlasIntel poll checked: the scope in the data,
       what the publication says (page or quote), the result of the check and
       the fix, if any. Any data change is double-checked against the original
       and keeps its provenance; a rule change is also in METHODOLOGY M-3.5.
-- [ ] METHODOLOGY changes are limited to M-3.5 and the tunable-parameters
+- [x] METHODOLOGY changes are limited to M-3.5 and the tunable-parameters
       table; the decisions above are in the Log.
-- [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+- [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
       and `uv run sondaje validate` pass.
 
 ## Follow-ups
@@ -355,6 +355,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
     the 28-day default, by a weighted share of 0.73 against 0.75, and becomes
     `constant_below` at both 14 and 56 days; that is the edge of the
     consistency rule, not evidence for another half-life).
+- 2026-12-01 (agent:opus T-036): **final checks.** `uv sync`; `uv run pytest`
+  692 passed; `uv run ruff check .` and `uv run ruff format --check .` clean;
+  `uv run sondaje validate` 0 errors (91 warnings, all pre-existing, no data
+  changed). `build/site` rebuilt after the last code change: still
+  byte-identical to the `main` build (141 files).
 
 ### Next steps
 - [x] (a) stored `side` / `band` / `band_source`, site reads it, tests,
@@ -365,8 +370,46 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
       `docs/reports/first-analysis.md`.
 - [x] Log the flips; effect of the 04-13 scope on the AtlasIntel verdicts.
 - [x] METHODOLOGY M-3.5 + tunable-parameters lines.
-- [ ] Full checks, Outcome, status review.
+- [x] Full checks, Outcome, status review.
+- Nothing left for this task; open points are under *Follow-ups*.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+**Done (status `review`).**
+
+- **(a) Stored per-poll category.** `poll_deviations.csv` gains `side`
+  (`above` / `below` / `close`), `band` and `band_source` (`unit` /
+  `common_miss`), set by `poll_sides()` / `poll_side()` in
+  `src/sondaje/metrics/accuracy_campaign.py` with the band rule the site used
+  (unit band, else common-miss band, else empty). Rows that do not count and
+  "others" have all three empty. The site (`src/sondaje/site/result_first.py`)
+  reads the column: `close_band()` removed, `side()` reduced to mapping a
+  stored row to a display class. Real-data site output byte-identical.
+  Schema line in the T-034 task file; `docs/ux/prototype.md` grid rule.
+- **(b) Sensitivity.** `src/sondaje/metrics/accuracy_sensitivity.py`, command
+  `uv run sondaje campaign-sensitivity` (writes 8 CSVs and
+  `campaign-sensitivity.md` to `build/campaign_sensitivity/`), reused by
+  `sondaje report` as §8 "Sensitivity of the campaign verdicts" of
+  `docs/reports/first-analysis.md` (regenerated). 13 of 17 baseline verdicts
+  are stable; CURS/AUR, CURS/USR, CURS/FD (`parl-2024-cd`) and
+  AtlasIntel/Antonescu (`pres-2025-r1`) depend on a parameter (Log). 9 of 13
+  common-miss categories are stable; the changes come from the band only.
+- **(c) AtlasIntel scopes.** All 8 polls (+2 scenarios) checked against the
+  archived originals; no data change. The 10–13 Apr 2025 poll has diaspora
+  subgroup values quoted in a later HotNews article (doc-020): owner decision
+  proposed under *Follow-ups*; it changes no verdict.
+- **Docs:** METHODOLOGY M-3.5 (per-poll side, sensitivity) and the M-3.5
+  tunable-parameters rows only.
+- **Tests:** `tests/test_metrics_accuracy_campaign.py` (band edges, unit and
+  common-miss band, rows that do not count, "others", no band, `regimes
+  all`), `tests/test_site.py` (stored side read; a changed stored side
+  changes the page), `tests/test_metrics_accuracy_sensitivity.py` (grid
+  one-at-a-time over the task values, a hand-made `constant_above` →
+  `unclear` flip at `consistency_min` 1, a new verdict is not a flip, the
+  baseline reproduces `verdicts.csv` on the fixtures and the real data, CLI,
+  neutral words), `tests/test_report.py` (§8 present).
+- **Key commits:** `c30ff11` (stored side, site, AtlasIntel check), `4fb7323`
+  (sensitivity command and report section), `de15fce` (METHODOLOGY, Log).
+- **Known limitations:** the T-034 defaults are unchanged (by scope); the
+  grid is one parameter at a time (no interactions); the common miss rests on
+  3 to 4 houses; the doc-010/-014/-015/-016/-018/-019 Web Archive snapshots
+  served a rendering whose SHA-256 differs from the manifest (text read only).
