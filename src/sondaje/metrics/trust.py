@@ -1456,7 +1456,7 @@ def explain(
                 "small difference in a raw value can move a house by 25 to 50 points.",
             )
         polls = pool_polls[pool_polls["pollster_id"] == house]
-        unverified = int((~polls["verified"].map(_true)).sum())
+        unverified = int((~polls["verified"].map(_true).astype(bool)).sum())
         if unverified:
             add(
                 "note",
