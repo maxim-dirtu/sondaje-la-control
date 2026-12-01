@@ -199,7 +199,7 @@ assigns an ID when one is needed):
   when houses have several elections with few polls each, not with three.
 - **M-5.4 weight validation** waits for more elections (T-061); there is no
   task until then, and the M-5.1 weights stay as defaults.
-- Open owner question Q8 (the `τ_ε` term of M-4.4).
+- Q8 (the `τ_ε` term of M-4.4) is answered: keep it (owner, PR #44).
 - Decided against, not tasks: a band for every poll row and the reclassification
   of AtlasIntel's 2025-04-13 poll (T-036); a tie band for percentiles and
   scoring affiliations (T-043).
@@ -248,4 +248,4 @@ pollsters, more elections, and less manual work.
 | Q5 | ~~Approve the MVP pollster selection~~ Answered 2026-11-22: ADR-0012 | none |
 | Q6 | How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none? To decide with T-050 | T-058 |
 | Q7 | ~~What does the Bayesian bias model (M-4.4) report as the result-anchored quantity?~~ Answered 2026-12-01: `m = b + γ` as the primary output, `b` as context (option 1, T-040 Log) | T-040, T-043 |
-| Q8 | Keep the non-sampling error term `τ_ε` (T-040 D-7) as part of the default M-4.4, or return to M-4.4 as first written (`--tau-eps-prior off`)? T-040 and T-043 are merged with `τ_ε` on, and no answer is recorded; the Log of T-040 says which results change | none (T-045 shows the model as it is) |
+| Q8 | ~~Keep the non-sampling error term `τ_ε` (T-040 D-7) in M-4.4?~~ Answered 2026-12-01: keep it (owner, PR #44; T-040 Log) | none |

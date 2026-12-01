@@ -472,6 +472,9 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   4,426,247 / 9,871,299 = 0.4484, e = +10.56 pp, n = 944 × 0.702 = 662.7,
   σ = 2.37 pp, m = b + γ = 0.67 + 5.65 = 6.32, matching
   `house_election_error.csv`. Status `done`; D-7 goes to the owner with the PR.
+- 2026-12-01 (coordinator): **owner decision D-7: keep `τ_ε`** (approved with
+  PR #44, recorded there in a comment; added here by T-000). M-4.4 as merged,
+  with the non-sampling term on by default, is the reference model.
 
 ## Outcome
 **Done (status `review`).** `sondaje bayes` fits the M-4.4 model on the
