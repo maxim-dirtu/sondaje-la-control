@@ -1,7 +1,7 @@
 ---
 id: T-040
 title: Hierarchical Bayesian bias model
-status: in-progress   # todo | in-progress | review | done | blocked | dropped
+status: review        # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-022]
 owner: "agent:opus T-040"
@@ -105,25 +105,50 @@ so. Estimates on ≤ 3 elections carry `preliminary = true`
 ([ADR-0007](../docs/decisions/0007-mvp-scope.md)).
 
 ## Acceptance criteria
-- [ ] `uv run sondaje bayes` writes the three tables to `build/bayes/` from the
+- [x] `uv run sondaje bayes` writes the three tables to `build/bayes/` from the
       real data, with the status rows above and no empty-but-unexplained cell.
-- [ ] Tests on synthetic data: known `b` and `γ` are recovered within the
+- [x] Tests on synthetic data: known `b` and `γ` are recovered within the
       credible interval; a single unit is shrunk towards 0; a shared
       election-level miss goes to `γ`, not to every `b`; a fixed seed (if
       sampling) reproduces the output.
-- [ ] Tests for each `status` value and for the M-1.6 unit (extra polls of one
+- [x] Tests for each `status` value and for the M-1.6 unit (extra polls of one
       (house, election) do not add units).
-- [ ] The posterior of a house with no reference or no final poll is not
+- [x] The posterior of a house with no reference or no final poll is not
       fabricated (Verifield: only the election it has).
-- [ ] Wording is neutral: "systematic deviation", "statistical lean", never a
+- [x] Wording is neutral: "systematic deviation", "statistical lean", never a
       motive; the docstrings cite M-4.4.
-- [ ] The decisions above are in the Log; `uv run pytest`,
+- [x] The decisions above are in the Log; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
 - Show the pooled values in the prototype (`/efecte-de-casa/…/`, scope `toate`).
+- **Owner decision on D-7** (the `τ_ε` non-sampling term added to M-4.4).
+  If the owner prefers M-4.4 as first written, `--tau-eps-prior off` is the
+  switch (and the default in `BayesSettings` changes to `None`).
+- **T-043 (M-5.1b):** `|mean_E m|` cancels misses of opposite sign across
+  elections (AUR/Simion: −9 pp in r1, +7 pp in r2). Decide whether the bias
+  component should also look at the per-election `m` (e.g. the mean of
+  `|m_{h,E,j}|`), or keep "consistent direction" only, as M-5.1b now says.
+- **Per-entity scales:** `τ_b`, `τ_γ`, `τ_ε` are shared by all entities, so
+  the errors of a 40% candidate and a 1% party are pooled on one scale. A
+  scale proportional to `sqrt(r̄(1−r̄))` (like the M-3.5 band) would fit
+  better; a METHODOLOGY change for a later task.
+- **Two-candidate rounds** count twice in the shared scales (each candidate's
+  error is the mirror of the other's); a later version could keep one of
+  the two in the likelihood of the scales.
+- **AGENTS.md §8 commands table:** add `uv run sondaje bayes`
+  (`--sensitivity` for the prior grid). Shared file, not in this task's Scope.
+- **ADR-0005:** amend the M-4.4 line once the draft ADR
+  `docs/decisions/draft-bayes-exact-engine.md` is numbered.
+- **METHODOLOGY, tunable table, `deff` row:** "literature / T-040" can read
+  "literature; T-040 kept 1.5 (sensitivity 1.0, 2.0: no change of sign)".
+  Not edited here (outside M-4.4 / M-5.1b).
+- **M-6 (T-060):** the adjusted poll subtracts `b̂`; with D-7 it should also
+  add `τ_ε` to the interval of a new poll.
+- **Report (T-025 style):** a section of `docs/reports/first-analysis.md` for
+  the bias model and its sensitivity (`report.py` is outside this Scope).
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-4.4.
@@ -428,8 +453,46 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 2. ~~Implement `src/sondaje/stats/bayes.py`, tests, CLI registration.~~ Done.
 3. ~~Run on real data, cross-check `γ` with `common_miss.csv`, sensitivity.~~
    Done (Log above).
-4. METHODOLOGY M-4.4 and M-5.1b text (+ Tunable rows), draft ADR for the
-   engine, Follow-ups, Outcome, status `review`.
+4. ~~METHODOLOGY M-4.4 and M-5.1b text (+ Tunable rows), draft ADR for the
+   engine, Follow-ups, Outcome, status `review`.~~ Done.
+5. Coordinator: review; owner decision on D-7.
 
 ## Outcome
-Filled in when the task moves to `review`.
+**Done (status `review`).** `sondaje bayes` fits the M-4.4 model on the
+final polls and writes `build/bayes/`: `bias.csv` (per house × entity: the
+result-anchored `m̄` as primary columns, `b` as secondary, statuses),
+`house_election_error.csv` (per house × election × entity `m`),
+`election_miss.csv` (`γ`, with the M-3.5 common miss joined as a
+cross-check), `diagnostics.csv` (scales, fit checks, settings) and
+`units.csv` (the inputs). `--sensitivity` adds the prior grid.
+
+- **Decisions** (Log): D-1 final polls only; D-2 `HalfNormal(5)` priors,
+  shared scales, grid S1–S8 fixed in advance; D-3 exact Gaussian posterior,
+  grid over the scales, no new dependency (draft ADR); D-4 `deff` 1.5 kept,
+  `n_method = sample_size` flagged; D-5 named entities, `nominated`
+  attribution, no "others", per-entity `b`; D-6 `min_units` = 1 with
+  `few_units`; **D-7 (new) a non-sampling error term `τ_ε`**, because the
+  sampling-only model does not fit the data.
+- **Results** (preliminary): 9 of 35 (house, entity) `m̄` intervals exclude
+  0, each mainly carried by a miss all houses shared (USR, PSD 2024,
+  Simion/Dan in r2); no `b` interval excludes 0 (`τ_b` ≈ 1.2 pp against
+  `τ_γ` ≈ 3.5 and `τ_ε` ≈ 2.6). Not sensitive to the priors or `deff`;
+  sensitive to D-7 (`τ_ε = 0`: 20 `m̄` and 6 `b` intervals exclude 0).
+- **Key commits:** `640cd05` (model and command), `5c52ed1` (tests),
+  `bcd7d87` (D-7, results, cross-checks), `4014c8b` (METHODOLOGY M-4.4,
+  M-5.1b, draft ADR).
+- **Files:** `src/sondaje/stats/bayes.py` (new), `src/sondaje/cli.py`
+  (registration), `tests/test_stats_bayes.py` (new, 17 tests),
+  `docs/METHODOLOGY.md` (M-4.4, M-5.1b row, three Tunable rows),
+  `docs/decisions/draft-bayes-exact-engine.md` (new).
+- **Checks:** `uv run pytest` 709 passed; `uv run ruff check .` and
+  `uv run ruff format --check .` clean; `uv run sondaje validate` 0 errors
+  (91 warnings; no file under `data/` changed).
+- **Known limitations:** shared scales across entities of very different
+  size; the two-candidate mirror counts twice in the scales; a final poll
+  fielded weeks before the vote carries the later movement of opinion (it
+  goes into `τ_ε`); with 1–3 elections per house every estimate is
+  preliminary and per-election `m` is pulled strongly towards the common
+  miss.
+- **Open question for the owner:** accept D-7 (`τ_ε`) as the default of
+  M-4.4, or keep M-4.4 as first written (`--tau-eps-prior off`).
