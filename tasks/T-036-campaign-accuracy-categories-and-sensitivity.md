@@ -1,7 +1,7 @@
 ---
 id: T-036
 title: Campaign accuracy: stored poll categories, parameter sensitivity and AtlasIntel target scopes
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-034]
 owner: "agent:opus T-036"
@@ -372,6 +372,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - [x] METHODOLOGY M-3.5 + tunable-parameters lines.
 - [x] Full checks, Outcome, status review.
 - Nothing left for this task; open points are under *Follow-ups*.
+- 2026-12-01 (coordinator review): `uv sync; uv run pytest` 692 passed; ruff
+  check and format clean; `sondaje validate` 0 errors (91 pre-existing
+  warnings). Hand spot-check: `curs-parl-2024-cd-20241016` / USR, s = 0.15,
+  r = 958,897 / 8,475,817 = 0.113133, e = +3.687 pp, band = 2.018 pp, side
+  `above`, matching `poll_deviations.csv`. Status `done`.
 
 ## Outcome
 **Done (status `review`).**
