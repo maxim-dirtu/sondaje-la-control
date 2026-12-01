@@ -368,6 +368,13 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   warnings). `uv run sondaje site --skip-pipeline` writes 138 pages. Visual
   check (local server): the card badge, the grade section and the pooled grid
   render as intended. **Next steps:** none; status `review`.
+- 2026-12-02 (coordinator): review done. Spot checks against the CSVs:
+  the Sociopol card (D, 46,25/75, medium) matches `trust/scores.csv`; the
+  Sociopol × PSD `m̄` (+3,6, +0,4 … +6,9) matches `bayes/bias.csv`.
+  **Owner decisions (PR #50):** (1) `transparency` is removed from the home
+  page's "not available yet" list; (2) the leaderboard headline stays "per
+  election", with the grade table as a section below it. The owner approved
+  PR #50.
 
 ## Outcome
 **Delivered.** The prototype reads `build/trust/` and `build/bayes/` (their
