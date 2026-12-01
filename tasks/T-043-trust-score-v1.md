@@ -1,14 +1,14 @@
 ---
 id: T-043
 title: Trust score v1
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-040, T-041, T-042, T-005]
-owner: null
-branch: null
+owner: "agent:opus T-043"
+branch: task/T-043-trust-score-v1
 methodology: [M-5.1, M-5.2, M-5.3]
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 ## Goal
