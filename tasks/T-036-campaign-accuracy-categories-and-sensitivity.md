@@ -1,11 +1,11 @@
 ---
 id: T-036
 title: Campaign accuracy: stored poll categories, parameter sensitivity and AtlasIntel target scopes
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 3
 depends_on: [T-034]
-owner: null             # agent/session name or person, set when claimed
-branch: null            # task/T-036-slug, set when claimed
+owner: "agent:opus T-036"
+branch: task/T-036-campaign-accuracy-followups
 methodology: [M-3.5]
 created: 2026-12-01
 updated: 2026-12-01
