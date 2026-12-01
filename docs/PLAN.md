@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-12-01 · **Current phase:** 3 (Internal prototype & UX: result-first follow-ups T-036 and T-037 after the merge of T-034 and T-035, ADR-0016), with Phase 4 tasks ready to start except T-040 (blocked on an owner decision on the anchoring of M-4.4). Phases 0–2 (M0–M2) and milestone M3 are reached.
+**Last updated:** 2026-12-01 · **Current phase:** 3 (Internal prototype & UX: result-first follow-ups T-036 and T-037 after the merge of T-034 and T-035, ADR-0016), with Phase 4 tasks ready to start (T-040 after T-036; M-4.4 anchoring decided: Q7). Phases 0–2 (M0–M2) and milestone M3 are reached.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -138,10 +138,11 @@ numbers and T-035 the screens. **T-034 and T-035 are merged (#40, #41,
 [T-036](../tasks/T-036-campaign-accuracy-categories-and-sensitivity.md) (stored
 per-poll categories, M-3.5 sensitivity, AtlasIntel target scopes) and
 [T-037](../tasks/T-037-refresh-or-supersede-t031-mockups.md) (the T-031
-mock-ups). The Bayesian model (T-040) stays **blocked**: M-4.4's bias term is
-net of the common miss, so it is peer-relative as written, and it needs an
-owner decision on what it reports as the result-anchored quantity (see the T-040
-Log). The trust score (T-043) must be result-anchored first.
+mock-ups). M-4.4's bias term `b` is net of the common miss, so it is
+peer-relative as written; the owner chose (Q7, 2026-12-01) to keep the model and
+report `m = b + γ`, the house's error against the result, as the primary output
+of the Bayesian model (T-040), with `b` as context. T-040 is `todo` and runs
+after T-036. The trust score (T-043) must be result-anchored first.
 
 **Milestone M3:** the owner can explore every metric visually, through the UX
 concept. **Reached 2026-11-30:** T-030, T-032 and T-033 are merged and the
@@ -151,7 +152,7 @@ refined it; its follow-ups are T-036 and T-037.
 ### Phase 4: Advanced models & trust score
 | ID | Task | Depends on |
 |---|---|---|
-| T-040 | Hierarchical Bayesian bias model (M-4.4). **Blocked on an owner decision on the anchoring of M-4.4** (2026-12-01): its bias term `b` is net of the common miss, so it is peer-relative as written (ADR-0016); the T-040 Log lists the options (recommended: also report `b + γ`, the house's error against the result) | T-022 |
+| T-040 | Hierarchical Bayesian bias model (M-4.4). Primary output `m = b + γ`, the house's error against the result; `b` (net of the common miss) is secondary (owner decision Q7, ADR-0016) | T-022 |
 | T-041 | Herding detection (M-3.4) | T-020 |
 | T-042 | Convergence flag + calibration (M-3.3) | T-023 |
 | T-043 | Trust score v1 (M-5). Result-anchored first; peer metrics are secondary inputs ([ADR-0016](decisions/0016-official-result-as-primary-reference.md)) | T-040, T-041, T-042, T-005 |
@@ -207,4 +208,4 @@ pollsters, more elections, and less manual work.
 | Q4 | Publish pollster grades by name from day one, or only after the right-of-reply period? | T-053 |
 | Q5 | ~~Approve the MVP pollster selection~~ Answered 2026-11-22: ADR-0012 | none |
 | Q6 | How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none? To decide with T-050 | T-058 |
-| Q7 | What does the Bayesian bias model (M-4.4) report as the result-anchored quantity: `b + γ` next to `b` (recommended), `b` without `γ`, or a model of the total error? Options and consequences in the T-040 Log | T-040, T-043 |
+| Q7 | ~~What does the Bayesian bias model (M-4.4) report as the result-anchored quantity?~~ Answered 2026-12-01: `m = b + γ` as the primary output, `b` as context (option 1, T-040 Log) | T-040, T-043 |

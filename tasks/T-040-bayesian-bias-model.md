@@ -1,7 +1,7 @@
 ---
 id: T-040
 title: Hierarchical Bayesian bias model
-status: blocked       # todo | in-progress | review | done | blocked | dropped
+status: todo          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-022]
 owner: null
@@ -52,11 +52,26 @@ of each sign.
   posterior mean, 90% interval, `p_positive`, `p_negative`, `status`),
   `election_miss.csv` (posterior of `γ` per election × entity), and
   `diagnostics.csv` (`τ_b`, `τ_γ` posteriors, sampler or fit checks, settings).
+- **Result-anchored primary output (owner decision Q7, option 1, 2026-12-01):**
+  `m_{h,E,j} = b_{h,j} + γ_{E,j}`, the house's expected signed error against
+  the official result. `bias.csv` gets the `m` summary (mean over the house's
+  elections, 90% interval, `p_m_positive`, `p_m_negative`) as the primary
+  columns, with `b` as the secondary "net of the common miss" columns; a
+  per-election table `house_election_error.csv` (house × election × entity:
+  `m` posterior mean, 90% interval, sign probabilities, status). Tests: a miss
+  shared by all houses shows in every `m` and not in `b`. Cross-check `γ`
+  against `build/campaign_accuracy/common_miss.csv` (M-3.5) and log the
+  comparison.
+- **`docs/METHODOLOGY.md`, sections M-4.4 and M-5.1b only** (shared file,
+  allowed for this task): add `m` to the reported quantities of M-4.4 and say
+  that `b` is net of the common miss; in M-5.1b take
+  `max_j |mean_E m_{h,E,j}| × P(sign)` as the bias input of T-043, with `b` as
+  secondary context.
 - Each function cites `Implements METHODOLOGY M-4.4` in its docstring.
 
 **Out:** the adjusted poll (M-6, T-060), the trust score (T-043), showing the
 results in the prototype (a follow-up after T-033), and METHODOLOGY edits
-(propose text under *Follow-ups*).
+outside M-4.4 and M-5.1b (propose text under *Follow-ups*).
 
 ## Decisions the task must make and log
 M-4.4 leaves these open; list options and reasons in the Log, and propose the
@@ -199,6 +214,11 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
     the coordinator sets `status: todo`, updates the Scope (the `m` columns in
     `bias.csv`, a per-election table) and the acceptance criteria, and
     proposes the METHODOLOGY text as a task of its own or in this one.
+- 2026-12-01 (coordinator): **owner decision Q7: option 1** (approved with
+  PR #42). The model of M-4.4 is unchanged; `m = b + γ` is the primary,
+  result-anchored output and `b` the secondary one. Scope updated (the `m`
+  columns, `house_election_error.csv`, METHODOLOGY M-4.4 and M-5.1b text in
+  this task). **Status `todo`.** The owner runs T-036 first.
 
 ## Outcome
 Filled in when the task moves to `review`.
