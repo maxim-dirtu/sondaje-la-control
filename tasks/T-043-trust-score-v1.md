@@ -136,8 +136,29 @@ before the task moves to `review`, if it changes who gets which grade):
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
 - Show grades, certainty and explanations in the prototype and lift the
-  cross-election restriction there.
+  cross-election restriction there (read `build/trust/`, schema in the
+  `sondaje.metrics.trust` docstring; add `trust` to the site's `PIPELINE`).
 - M-5.4 out-of-sample validation of the weights, when more elections exist.
+- **METHODOLOGY (shared file, not in this Scope):** add the proposed
+  "M-5.5 Conventions of the trust score (T-043)" text and the Tunable rows
+  from the Log (2026-12-01, "Proposed spec text"); change the Tunable row
+  `Trust weights … T-043` to "M-5.1 defaults kept; not validated (M-5.4)".
+- **AGENTS.md §8 commands table** (shared file): add `uv run sondaje trust`
+  (reads `build/`; run `errors`, `relative`, `bayes`, `convergence`,
+  `herding`, `campaign-accuracy` first; `--no-sensitivity`).
+- **Owner decisions OI-1 … OI-3** (Outcome).
+- **Tie band for percentiles (v2):** with 3 houses, raw differences far
+  below their uncertainty (bias inputs 3.27 / 3.45 / 3.83 pp) move a house
+  by 50 percentile points. A tie band from the inputs' uncertainty (for
+  example the posterior SD of `m̄`) would need a METHODOLOGY change (OI-2).
+- **Affiliations (§6.5) in M-5.1d:** decide whether a recorded `client`
+  relation with a party or candidate that is not already a recorded poll
+  adds a penalty (OI-3); v1 lists them only.
+- **First-analysis report:** a trust-score section with the sensitivity
+  table (`report.py` is outside this Scope).
+- **Pipeline helper:** `sondaje trust` needs six upstream commands; a single
+  `sondaje pipeline` (or the site's `run_pipeline`) running them in order
+  would avoid stale inputs.
 
 ## Log
 - 2026-11-30 (coordinator): task file written from METHODOLOGY M-5.1 to M-5.4
@@ -321,6 +342,111 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
     common miss) instead of `m`; H1 behaviour on evaluated units only;
     H2 behaviour strict; P1 pool = every house with a value; W1 equal
     weights (0.2 each).
+- 2026-12-01 (agent:opus T-043): **implementation notes.** Module
+  `src/sondaje/metrics/trust.py` (Scope allowed `metrics/trust.py`), command
+  `sondaje trust` (`--build-dir`, `--data-dir`, `--output`,
+  `--no-sensitivity`). Weights and `N0` come from
+  `MethodologyConfig.trust_weights` / `n0` (already in `config.py`, not
+  changed) through `TrustSettings.from_config`, which checks that the
+  weights cover the 5 components and sum to 1. Two choices made while
+  writing the explanation, before reading any trust output: the
+  strongest / weakest component is the one with the largest positive /
+  negative contribution `weight × (percentile − 50)` to the raw score (the
+  component that moved the grade most), with a `no_component_above_middle`
+  / `_below_middle` note when none does; the "provisional" and "max score"
+  notes are written for graded houses only. `entities.csv` is also read
+  (names in the explanation). Run time: about 1 s, 10 s with the
+  sensitivity grid.
+- 2026-12-01 (agent:opus T-043): **results on the MVP data** (`uv run sondaje
+  trust`; all provisional, certainty medium, maximum 75, pool of 3 houses).
+
+  | House | a: accuracy `ra` | b: bias | c: transparency | d: behaviour | e: N | raw | score | grade |
+  |---|---|---|---|---|---|---|---|---|
+  | AtlasIntel | −1.96 pp → 100 | 3.27 pp (USR) → 100 | 75.0% → 50 | 0 → 50 | 3 → 50 | 82.5 | 66.25 | C |
+  | Sociopol | −0.10 pp → 50 | 3.45 pp (PSD) → 50 | 73.3% → 0 | 0 → 50 | 3 → 50 | 42.5 | 46.25 | D |
+  | CURS | +0.34 pp → 0 | 3.83 pp (PSD) → 0 | 85.7% → 100 | 0 → 50 | 3 → 50 | 25.0 | 37.5 | F |
+  | Verifield | +3.40 pp | 6.31 pp (AUR/Simion) | 57.1% | 0.80 | 1 | – | – | no grade yet |
+
+  - *Accuracy:* AtlasIntel's final polls were closer to the result than the
+    other houses' median in all three elections (−0.50, −0.25, −5.02 pp);
+    CURS's two final polls fielded 24–26 days before the vote were further
+    from it (+0.95, +1.13 pp; −1.00 in round 2).
+  - *Bias:* every driver is mainly a miss all houses shared
+    (`bias_mainly_shared_miss` for all four houses): AtlasIntel USR
+    +3.30 pp (shared +2.53, own +0.78); CURS PSD 2024 +3.92 (shared
+    +2.96, own +0.96); Sociopol PSD 2024 +3.56 (shared +2.96, own +0.60).
+    The three inputs differ by 0.18–0.56 pp, far less than their 90%
+    intervals (≈ ±2.4 to ±3.4 pp), but the mid-rank turns them into 100 /
+    50 / 0, i.e. ±15 points of raw score.
+  - *Transparency:* CURS publishes every item except the client (0 of 9:
+    not disclosed); AtlasIntel never describes its weighting (0 of 8) and
+    names the client in 4 of 8; Sociopol describes the weighting in 4 of 15
+    and names the client itself in 3 of 15 (9 are named only by the media,
+    which scores 0; 3 are not disclosed).
+  - *Behaviour:* M-3.3 and M-3.4 are evaluable only for Sociopol
+    (`pres-2025-r1`), so both are `not_in_basis` (D-4); the Sociopol
+    convergence flag (Nicușor Dan) is listed as context. No rated house
+    has a party- or candidate-commissioned poll, so all three tie at 50.
+    Verifield: 4 of 5 polls commissioned by a party or candidate (named by
+    the media).
+  - *Sensitivity* (`build/trust/sensitivity.csv`, grid fixed above):
+    R1–R3 (recency), A1 (`mae_common`) and H1 (behaviour on evaluated units)
+    change no grade (H1 lowers Sociopol 46.25 → 43.75). Grades change with
+    the bias input and the pool: B1 (≥ 2 units): AtlasIntel C → D, CURS
+    F → D; B2 (mean `|m|`, no cancellation) and B3 (`b`): CURS F → D,
+    Sociopol D → F; P1 (Verifield in the pool): CURS F → D, Sociopol D → C;
+    W1 (equal weights): CURS F → D; H2 (strict behaviour): no house has a
+    score. AtlasIntel is C in 9 of the 10 variants that give a score; CURS
+    and Sociopol move between F, D and C. **The grades of CURS and Sociopol
+    are not robust**; the ranking of AtlasIntel first is.
+  - *Spot-check (AtlasIntel, by hand):* accuracy
+    `(0.9234·(−0.5014) + 0.9934·(−0.2467) + 1·(−5.0223)) / 2.9168 = −1.9646`
+    (`relative_accuracy.csv`, units `atlasintel:parl-2024-cd`, `…:pres-2025-r1`,
+    `…:pres-2025-r2`; weights `2^(−age/4)`, ages 0.46, 0.04, 0 years);
+    bias `3.3009 × 0.98953 = 3.2663` (`bias.csv` atlasintel × usr);
+    transparency `(8+8+8+6+0+8+4)/56 = 75%` (8 polls); behaviour 0; N 3.
+    Raw `0.35·100 + 0.30·100 + 0.15·50 + 0.10·50 + 0.10·50 = 82.5`; score
+    `(3·82.5 + 3·50)/6 = 66.25` → C. Matches `scores.csv`.
+- 2026-12-01 (agent:opus T-043): **proposed spec text** (for the
+  coordinator; METHODOLOGY is not in this Scope). New section after M-5.4:
+
+  > ### M-5.5 Conventions of the trust score (T-043)
+  > Implemented by `sondaje.metrics.trust`, command `sondaje trust`, outputs
+  > in `build/trust/`. The options and reasons are in the T-043 Log (D-1 to
+  > D-11). The inputs are read from the upstream tables; nothing is
+  > recomputed.
+  > - **Elections covered `N`:** elections with a final poll (M-1.3,
+  >   ADR-0010), for the shrinkage, the grade, the certainty and M-5.1e.
+  > - **Percentile:** among the houses with `N ≥ 3` whose component has a
+  >   value; mid-rank, `100 · (#worse + ½·#tied) / (H − 1)`, ties within
+  >   1e-9. A house below 3 elections keeps its raw values, without a
+  >   percentile.
+  > - **M-5.1a:** the mean of `RA` (M-2.6) over the house's elections,
+  >   weighted by `2^(−age/4 years)`, age to the most recent election in the
+  >   data; each round is an election (M-1.6).
+  > - **M-5.1b:** the (house, entity) rows of M-4.4 with one or more units;
+  >   "others" is not modelled. The mean over elections measures a
+  >   consistent direction: misses of opposite sign cancel, and the size of
+  >   each miss is in M-5.1a.
+  > - **M-5.1c:** the headline polls published before election day, in or
+  >   out of any window; the house value is the mean over its polls of the
+  >   share of the 7 items, × 100.
+  > - **M-5.1d:** the sum of three rates: the share of the house's
+  >   evaluated (house, election) units with a M-3.3 flag on a named entity;
+  >   the same for M-3.4, where a flag counts only when its 90% interval lies
+  >   below 1; and the share of its polls (as M-5.1c) commissioned by a party
+  >   or a candidate (any `sponsor_source`). A flag check enters only when
+  >   every house rated has an evaluated unit; otherwise it is left out for
+  >   every house and its flags are shown. Affiliations (DATA_MODEL §6.5)
+  >   are shown, not scored.
+  > - **Missing input:** a component without its inputs has no value and
+  >   the house no score (`insufficient_data`); weights are never
+  >   renormalised. No grade modifiers in this version.
+
+  Tunable rows: `recency_half_life_years` | 4 | M-5.5 | T-043 (sensitivity
+  2, 8, equal: no grade changes); `behaviour_basis` | common | M-5.5 |
+  T-043 (sensitivity `evaluated`, `strict`); percentile pool | houses with
+  `N ≥ 3` | M-5.5 | T-043 (sensitivity: all houses).
 
 ### Next steps
 1. ~~Log decisions D-1 … D-11 and the sensitivity grid.~~ Done.
