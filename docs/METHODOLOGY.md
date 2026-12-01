@@ -575,12 +575,69 @@ One-sample t-test of `he_{h,j,E}` across elections `E` (unit: M-1.6).
 
 ### M-4.4 Hierarchical Bayesian model (target model)
 ```
-e_{i,j}   = b_{h[i],j} + γ_{E[i],j} + ε_i,     ε_i ~ N(0, σ_i²),  σ_i from M-4.1
+e_{i,j}   = b_{h[i],j} + γ_{E[i],j} + ε_i,     ε_i ~ N(0, σ_i² + τ_ε²),  σ_i from M-4.1
 b_{h,j}   ~ N(0, τ_b²)          house bias, partially pooled
 γ_{E,j}   ~ N(0, τ_γ²)          shared election-level miss
 ```
-Report the posterior mean of `b`, its 90% credible interval, and
-`P(b > 0)` / `P(b < 0)`.
+`τ_ε` is the non-sampling error of a single poll: the part of its error that
+neither repeats for the house across elections nor is shared by the other
+houses (T-040 D-7; `τ_ε = 0` is the first version of this model, kept as a
+sensitivity option).
+
+**Reported quantities.**
+- **Primary, against the result** ([ADR-0016](decisions/0016-official-result-as-primary-reference.md)):
+  `m_{h,E,j} = b_{h,j} + γ_{E,j}`, the house's expected signed error against
+  the official result at election `E` (`τ_ε` excluded: it does not repeat).
+  Per (house, entity), the mean over the house's elections,
+  `m̄_{h,j} = b_{h,j} + mean_{E ∈ E_h} γ_{E,j}`, with its posterior mean,
+  90% credible interval, and `P(m̄ > 0)` / `P(m̄ < 0)`; per (house, election,
+  entity), `m_{h,E,j}` likewise. The mean over elections measures a
+  consistent direction: misses of opposite sign in different elections
+  cancel in it, and the per-election values show them.
+- **Secondary context:** `b_{h,j}` (posterior mean, 90% interval,
+  `P(b > 0)` / `P(b < 0)`), the house's deviation **net of the common
+  miss** (peer-relative, like M-2.5): if every house is 5 pp above the
+  result, `γ ≈ +5` and every `b ≈ 0`. `γ_{E,j}`, the miss all houses share,
+  with its interval and sign probabilities.
+
+**Conventions (T-040).** Implemented by `sondaje.stats.bayes`, command
+`sondaje bayes`, outputs in `build/bayes/` (`bias.csv`,
+`house_election_error.csv`, `election_miss.csv`, `diagnostics.csv`). The
+options and reasons are in the T-040 Log (D-1 to D-7).
+- **Units.** The final poll of each (house, election) (M-1.3, M-1.6), each
+  named entity with its own M-2.1 row and `σ_i` = the M-4.1 `se`
+  (`deff` 1.5; `n_method = sample_size` enters as it is, flagged). Entity
+  identity across elections as M-4.5 (`attribution = nominated`); the
+  common "others" is left out; both candidates of a two-candidate round
+  enter, flagged `two_candidate_mirror`. Extra polls of a (house, election)
+  never add a unit.
+- **Scales.** `τ_b`, `τ_γ`, `τ_ε` are shared by every entity, each with a
+  `HalfNormal(5 pp)` prior truncated at `tau_max` = 30 pp. `b` stays per
+  entity.
+- **Engine.** Exact: given the scales, `b` and `γ` are integrated
+  analytically; the scales are integrated on a grid (64 cells per axis,
+  `τ = tau_max·u²`). Every reported value is a mixture of normals, so the
+  interval (equal-tailed) and the sign probabilities carry no sampling noise.
+  Fit checks: at most 1% of the posterior of any scale above
+  `0.9·tau_max`, and no reported value moving by more than 0.05 pp on a grid
+  of half the resolution; otherwise every row is `not_converged` with empty
+  estimates.
+- **Statuses.** A (house, entity) needs one usable unit (`min_units` = 1):
+  `few_units` with exactly one (the shrunk estimate and its wide interval),
+  `insufficient_data` (empty) with none. Rows exist only for what the house
+  polled; nothing is predicted for an election it did not poll. Where the
+  house is the only one polling `j` in an election, `b` and `γ` are split
+  there by the prior only (`no_peer_in_election`); when that holds in all its
+  elections, `b` is `not_identified` (empty) and only `m` is reported. Every
+  estimate on ≤ 3 elections is `preliminary` (ADR-0007).
+- **Sensitivity** (`sondaje bayes --sensitivity`): the priors of each scale
+  (half-normal 2.5 and 10, half-Cauchy 2.5, uniform), `deff` 1.0 and 2.0,
+  and `τ_ε = 0`. On the MVP data no `m` or `b` interval changes side of 0
+  with the priors or `deff` (means move by ≤ 0.23 pp); with `τ_ε = 0`,
+  20 instead of 9 `m` intervals and 6 instead of 0 `b` intervals exclude 0.
+- **Reading.** An interval that excludes 0 indicates a systematic deviation
+  (a statistical lean) against the result; it says nothing about a motive
+  ([ADR-0003](decisions/0003-neutral-language.md)).
 
 ### M-4.5 Conventions of the frequentist tests (T-024, T-025)
 Choices M-4.1 to M-4.3 leave open. Implemented by `sondaje.stats.significance`.
@@ -635,7 +692,7 @@ Each component is converted to a 0–100 percentile among the houses rated.
 | ID | Component | Default weight | Source |
 |---|---|---|---|
 | M-5.1a | Relative accuracy | 35% | M-2.6, recency-weighted across elections |
-| M-5.1b | Systematic bias | 30% | max_j \|b_{h,j}\| × P(sign), from M-4.4 |
+| M-5.1b | Systematic bias | 30% | max_j \|mean_E m_{h,E,j}\| × P(sign), the result-anchored `m̄` of M-4.4 (`P(sign)` = `P(m̄ > 0)` or `P(m̄ < 0)`, the side of the mean); `b` (net of the common miss) and `γ` only as secondary context ("all houses missed together") |
 | M-5.1c | Transparency | 15% | Checklist in M-5.3 |
 | M-5.1d | Behaviour | 10% | Penalties from M-3.3, M-3.4, and party-commissioned polls |
 | M-5.1e | Track record | 10% | Number of elections covered |
@@ -716,6 +773,9 @@ T-020 task Log.
 | `common_min_houses` | 3 | M-3.5 | T-034 |
 | `accuracy_regimes` | final_ballot | M-3.5 | T-034; T-036 sensitivity `all`: 3 new verdicts, none changes |
 | `N0` | 3 | M-5.2 | T-043 |
+| priors of `τ_b`, `τ_γ`, `τ_ε` | HalfNormal(5 pp) each, truncated at `tau_max` = 30 pp | M-4.4 | T-040 (sensitivity: half-normal 2.5 and 10, half-Cauchy 2.5, uniform, `τ_ε = 0`) |
+| `min_units` (bias model) | 1 (`few_units` at 1) | M-4.4 | T-040 |
+| bias-model grid and fit checks | 64 cells per axis; edge mass ≤ 0.01; grid change ≤ 0.05 pp | M-4.4 | T-040 |
 | Trust weights | see M-5.1 | M-5.1 | T-043 |
 
 ## References
