@@ -1,14 +1,14 @@
 ---
 id: T-044
 title: Pipeline runner: one command that builds every table in order
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-043]
-owner: null
-branch: null
+owner: T-044 agent (Sonnet)
+branch: task/T-044-pipeline-runner
 methodology: []
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 ## Goal

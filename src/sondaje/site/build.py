@@ -101,8 +101,8 @@ def register(subparsers: "Subparsers") -> None:
         "site",
         help="Build the internal prototype dashboard from the pipeline output (T-030).",
         description=(
-            "Run the metric commands (prep, errors, market, relative, significance, report, "
-            "campaign-accuracy) into the build directory, then render the prototype dashboard as "
+            "Run the metric commands of `sondaje pipeline` into the build directory (unless "
+            "--skip-pipeline), then render the prototype dashboard as "
             "static HTML from their CSV output. The site computes no metric. With --serve, also "
             "serve it locally."
         ),
