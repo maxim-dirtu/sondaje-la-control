@@ -1,7 +1,7 @@
 ---
 id: T-040
 title: Hierarchical Bayesian bias model
-status: review        # todo | in-progress | review | done | blocked | dropped
+status: done          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-022]
 owner: "agent:opus T-040"
@@ -456,6 +456,13 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 4. ~~METHODOLOGY M-4.4 and M-5.1b text (+ Tunable rows), draft ADR for the
    engine, Follow-ups, Outcome, status `review`.~~ Done.
 5. Coordinator: review; owner decision on D-7.
+- 2026-12-01 (coordinator review): `uv sync; uv run pytest` 709 passed; ruff
+  check and format clean; `sondaje validate` 0 errors (91 pre-existing
+  warnings); `sondaje bayes` writes `build/bayes/`. Hand spot-check of
+  Verifield / Simion, pres-2025-r2: s = 38.9 / 70.2 = 0.5541, r (domestic) =
+  4,426,247 / 9,871,299 = 0.4484, e = +10.56 pp, n = 944 × 0.702 = 662.7,
+  σ = 2.37 pp, m = b + γ = 0.67 + 5.65 = 6.32, matching
+  `house_election_error.csv`. Status `done`; D-7 goes to the owner with the PR.
 
 ## Outcome
 **Done (status `review`).** `sondaje bayes` fits the M-4.4 model on the
