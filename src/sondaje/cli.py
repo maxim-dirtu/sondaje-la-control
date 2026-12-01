@@ -33,6 +33,7 @@ from sondaje.metrics.errors import register as register_errors
 from sondaje.metrics.herding import register as register_herding
 from sondaje.metrics.market import register as register_market
 from sondaje.metrics.relative import register as register_relative
+from sondaje.metrics.trust import register as register_trust
 from sondaje.prep import register as register_prep
 from sondaje.report import register as register_report
 from sondaje.site.build import register as register_site
@@ -61,6 +62,7 @@ COMMANDS: list[Registrar] = [
     register_herding,
     register_campaign_accuracy,
     register_campaign_sensitivity,
+    register_trust,
     register_report,
     register_site,
 ]
