@@ -140,6 +140,7 @@ command from the repository root (or your worktree root).
 | Apply formatting | `uv run ruff format .` |
 | CLI help | `uv run sondaje --help` |
 | Build the prototype site from the pipeline output (`build/site/`) | `uv run sondaje site`; add `--serve` to serve it at http://127.0.0.1:8000/ |
+| **Run every metric command that writes to `build/`, in dependency order** (`prep`, `errors`, `relative`, `market`, `significance`, `report`, `campaign-accuracy`, `bayes`, `convergence`, `herding`, `trust`), each with its `--output`; stops at the first failure and shows its output. Use it instead of running the commands one by one. About 35 s in total. `campaign-sensitivity` and `bayes --sensitivity` are not part of it | `uv run sondaje pipeline` (`--build-dir build`; `--site` also builds `build/site/`; `--verbose` shows every command's output) |
 | Validate all data in `data/` | `uv run sondaje validate` (add `--against main` to also check that registries are append-only; `--strict` makes warnings fail) |
 | Download and write the official results of one election (AEP/BEC; `data/raw/` is reused unless `--refresh`) | `uv run sondaje ingest-results <election_id>` |
 | Prepare the data (M-1) | `uv run sondaje prep` (`--output build/prep` writes the CSVs) |
@@ -152,7 +153,7 @@ command from the repository root (or your worktree root).
 | Hierarchical Bayesian bias model (M-4.4; primary `m`, secondary `b`) | `uv run sondaje bayes` (`--output build/bayes`; `--sensitivity` adds the prior grid; `--tau-eps-prior off` for sampling error only) |
 | Campaign accuracy against the official result (M-3.5) | `uv run sondaje campaign-accuracy` (`--output build/campaign_accuracy`; `--regimes`, `--half-life-days` for sensitivity) |
 | Sensitivity of the campaign verdicts to the M-3.5 parameters | `uv run sondaje campaign-sensitivity` (`--output build/campaign_sensitivity`) |
-| Trust score v1 (M-5.1 to M-5.5): components, provisional grade, certainty, explanation. **Reads `build/`, not only `data/`**: run `errors`, `relative`, `bayes`, `convergence`, `herding` and `campaign-accuracy` first (`errors` and `relative` write nothing without `--output build/errors` and `--output build/relative`), otherwise it stops and names the missing file | `uv run sondaje trust` (`--build-dir build`, `--output build/trust`; `--no-sensitivity` skips the 11 variants) |
+| Trust score v1 (M-5.1 to M-5.5): components, provisional grade, certainty, explanation. **Reads `build/`, not only `data/`**: `uv run sondaje pipeline` runs the six commands it needs first (`errors`, `relative`, `bayes`, `convergence`, `herding`, `campaign-accuracy`); run on its own, those must have run with their `build/` output, otherwise it stops and names the missing file | `uv run sondaje trust` (`--build-dir build`, `--output build/trust`; `--no-sensitivity` skips the 11 variants) |
 | Analysis report with parameter sensitivity | `uv run sondaje report` (`--summary docs/reports/first-analysis.md` regenerates the committed summary) |
 | Archive a poll publication (download, SHA-256, Web Archive snapshot, manifest + inventory) | `uv run sondaje archive --pollster <id> <url>` |
 | Draft poll results from a text PDF / an HTML page (always reviewed before use) | `uv run sondaje extract-pdf ...` / `uv run sondaje extract-html ...` |

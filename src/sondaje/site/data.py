@@ -2,8 +2,9 @@
 
 The prototype reads only:
 
-- the CSV tables written by the metric commands (``sondaje prep``, ``errors``, ``market``,
-  ``relative``, ``significance``, ``report`` and ``campaign-accuracy``) to ``build/``;
+- the CSV tables written to ``build/`` by the metric commands of :data:`sondaje.pipeline.PIPELINE`
+  (the steps that list ``tables``: ``prep``, ``errors``, ``relative``, ``market``,
+  ``significance``, ``report`` and ``campaign-accuracy``);
 - the canonical registries (``data/registry/``) for names and colours;
 - the canonical provenance files (``polls.csv`` for ``verified`` and ``document_id``,
   ``archive_manifest.csv``, ``inventory.csv``, ``results.csv``) for the source links.
@@ -12,8 +13,6 @@ It never computes a metric: every figure shown comes from a column of a build ta
 loaders below only select, join and sort rows.
 """
 
-import contextlib
-import io
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +20,9 @@ from pathlib import Path
 import pandas as pd
 
 from sondaje.config import MethodologyConfig
+from sondaje.pipeline import PIPELINE, PipelineError, PipelineStep, run_pipeline
+
+__all__ = ["PIPELINE", "PipelineError", "PipelineStep", "run_pipeline"]
 
 BASELINE = "baseline"
 EQUAL_WEIGHTING = "weighting-equal"
@@ -28,58 +30,6 @@ EQUAL_WEIGHTING = "weighting-equal"
 ALL_ELECTIONS = "all"
 OTHERS = "_others"
 """The common "others" bucket of M-2.8 and M-3 (no registry entity)."""
-
-
-@dataclass(frozen=True)
-class PipelineStep:
-    command: str
-    subdir: str
-    tables: tuple[str, ...]
-
-
-PIPELINE: tuple[PipelineStep, ...] = (
-    PipelineStep("prep", "prep", ("polls", "rows")),
-    PipelineStep("errors", "errors", ("final_polls", "entity_errors")),
-    PipelineStep("market", "m3", ("campaign", "market", "deviations", "effects")),
-    PipelineStep("relative", "relative", ("house_effects", "relative_accuracy", "comparison_sets")),
-    PipelineStep("significance", "significance", ("z_scores", "tests")),
-    PipelineStep(
-        "report",
-        "report",
-        (
-            "rankings",
-            "house_effects",
-            "rank_stability",
-            "he_stability",
-            "che_stability",
-            "coverage",
-            "inventory",
-        ),
-    ),
-    PipelineStep(
-        "campaign-accuracy",
-        "campaign_accuracy",
-        ("poll_deviations", "house_summary", "common_miss", "verdicts", "settings"),
-    ),
-)
-"""The commands whose output the prototype reads, in run order, and the tables it uses."""
-
-
-class PipelineError(RuntimeError):
-    pass
-
-
-def run_pipeline(data_dir: Path, build_dir: Path, steps: Sequence[PipelineStep] = PIPELINE) -> None:
-    """Run every metric command with its defaults, writing to ``build_dir/<subdir>``."""
-    from sondaje.cli import main
-
-    for step in steps:
-        argv = [step.command, "--data-dir", str(data_dir), "--output", str(build_dir / step.subdir)]
-        sink = io.StringIO()
-        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
-            code = main(argv)
-        if code != 0:
-            raise PipelineError(f"'sondaje {' '.join(argv)}' failed:\n{sink.getvalue()}")
 
 
 def _read(path: Path) -> pd.DataFrame:

@@ -731,11 +731,16 @@ def test_grid_colour_follows_a_changed_stored_side(built, site_data) -> None:
     assert after.count(above) == before.count(above) - 1
 
 
-def test_site_pipeline_runs_campaign_accuracy(built) -> None:
+def test_site_pipeline_writes_every_step_directory(built) -> None:
+    """The ``built`` fixture runs the whole T-044 pipeline: every step wrote its directory."""
     build_dir, _ = built
     assert any(step.command == "campaign-accuracy" for step in PIPELINE)
+    for step in PIPELINE:
+        assert any((build_dir / step.subdir).glob("*.csv")), step.subdir
     for name in ("poll_deviations", "house_summary", "common_miss", "verdicts", "settings"):
         assert (build_dir / "campaign_accuracy" / f"{name}.csv").exists()
+    for name in ("components", "scores", "explanations", "settings", "sensitivity"):
+        assert (build_dir / "trust" / f"{name}.csv").exists()
 
 
 def test_pollster_page_leads_with_the_grid_verdicts_and_final_poll(built, site_data) -> None:
