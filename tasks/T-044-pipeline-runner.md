@@ -1,7 +1,7 @@
 ---
 id: T-044
 title: Pipeline runner: one command that builds every table in order
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-043]
 owner: T-044 agent (Sonnet)
@@ -115,26 +115,30 @@ Not applicable (no metric is computed). A command that reports
 stops the pipeline.
 
 ## Acceptance criteria
-- [ ] `uv run sondaje pipeline` on the real data writes `build/prep`,
+- [x] `uv run sondaje pipeline` on the real data writes `build/prep`,
       `errors`, `relative`, `m3`, `significance`, `report`,
       `campaign_accuracy`, `bayes`, `convergence`, `herding` and `trust`, in
       that order, and exits 0; the Log has the total run time.
-- [ ] With the `build/` directory deleted first, `uv run sondaje trust`
+- [x] With the `build/` directory deleted first, `uv run sondaje trust`
       directly after `uv run sondaje pipeline` succeeds, and `uv run sondaje
       site --skip-pipeline` builds the site from it.
-- [ ] A failing step stops the run: the later steps are not called, the exit
+- [x] A failing step stops the run: the later steps are not called, the exit
       code is 1 and the failing command's output is shown (tested).
-- [ ] There is one list of commands: `sondaje site` and `sondaje pipeline`
+- [x] There is one list of commands: `sondaje site` and `sondaje pipeline`
       both use it (tested), and `build/site/` on the real data is the same
       before and after the change (compared and logged).
-- [ ] The guard test of Decision 3 exists.
-- [ ] AGENTS.md §8 and `docs/ux/prototype.md` are updated as in Scope.
-- [ ] The decisions above are in the Log; `uv run pytest`,
+- [x] The guard test of Decision 3 exists.
+- [x] AGENTS.md §8 and `docs/ux/prototype.md` are updated as in Scope.
+- [x] The decisions above are in the Log; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+
+- (for T-045) `PipelineStep.tables` of `bayes`, `convergence`, `herding` and `trust` is empty: the site reads none of them yet. T-045 lists the tables there and `load_site_data` picks them up (it loops over `PIPELINE`).
+- Optional, later: make `--output` default to `build/<subdir>` in `prep`, `errors`, `relative`, `market`, `significance` (the runner would then no longer need to pass it; out of scope here).
+- Optional, later: `--steps` / `--skip` and a CI job that runs `sondaje pipeline` (not needed at 40 s).
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -142,7 +146,74 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   helper" (and the AGENTS.md note that `trust` needs six commands first). The
   order was derived from the imports and inputs of the commands (Context); the
   agent re-checks it before coding.
+- 2026-12-02: order re-checked in the code: only `trust` (`load_inputs`)
+  and the site (`load_site_data`) read `build/`; every metric command reads
+  `data/`. The proposed order holds (`relative` before `market`; the
+  old site list had them the other way round, which changes nothing).
+- 2026-12-02 **Decision 1 (where the list lives).** `src/sondaje/pipeline.py`
+  owns `PIPELINE`, `PipelineStep`, `PipelineError` and `run_pipeline`;
+  `site/data.py` imports and re-exports them (`__all__`), so no import
+  changes. `sondaje site` still runs the pipeline unless `--skip-pipeline`,
+  now the full list of 11 (so `trust` and the three Phase-4 tables are never
+  stale for T-045; +~20 s over the old 7). Steps of the new commands have no
+  `tables` (the site reads none yet). `trust` already had `--build-dir`
+  (the Scope line was already true); the runner passes it (`reads_build`).
+  `build/site/` before vs after: all 141 files byte-identical (SHA-256) for
+  `sondaje site` (full run), for `pipeline` then `site --skip-pipeline`
+  and for `pipeline --site`.
+- 2026-12-02 **Decision 2 (output).** Hidden on success, the captured output
+  is part of the `PipelineError` message on failure (printed to stderr as
+  `error: ...`); `--verbose` shows every command's output live. An
+  exception or an argparse `SystemExit` in a step counts as a failure
+  (traceback captured). `sondaje site` keeps its silent behaviour
+  (`progress=None`).
+- 2026-12-02 **Decision 3 (guard).** The test learns which commands write to
+  `build/` from the parser: every subcommand with an `--output` option
+  (`--out` / `--out-dir` of the extraction commands write drafts, not
+  `build/`). Each must be a step or in `NOT_IN_PIPELINE` (`campaign-sensitivity`,
+  `site`, each with its reason); a new command with `--output` fails the
+  test until it is decided in `pipeline.py`. `validate` and ingestion
+  have no `--output`, so they need no entry.
+- 2026-12-02 **Decision 4 (`report`).** Kept, no `--skip` / `--steps`:
+  the whole run is ~35-40 s (`report` 12 s, `convergence` 9 s, `bayes`
+  7 s), so no option is justified.
+- 2026-12-02 **Decision 5 (`bayes`, `trust`).** Defaults only: no
+  `--sensitivity` for `bayes`; `trust` runs its 11 variants
+  (`trust` takes 1 to 2 s, so `--no-sensitivity` is not needed).
+- 2026-12-02 **Run time** (`uv run sondaje pipeline`, real data, empty
+  `build/`, Windows, sequential): 33.3 s in total (prep 0.1, errors 0.1,
+  relative 0.1, market 0.5, significance 0.2, report 12.7, campaign-accuracy
+  0.3, bayes 7.0, convergence 9.8, herding 0.2, trust 2.4); 35.5 s wall
+  including `uv run` start-up. `pipeline --site`: 39.8 s (site 9.0 s).
+- 2026-12-02 Acceptance check: `build/` deleted, `uv run sondaje pipeline`,
+  then `uv run sondaje trust` (exit 0) and `uv run sondaje site
+  --skip-pipeline` (138 pages) succeeded. Tests: `uv run pytest` 756 passed,
+  `ruff check` and `ruff format --check` clean, `sondaje validate`
+  0 errors (91 warnings, pre-existing: entity colours).
+- The session fixture `built` of `tests/test_site.py` runs the full
+  pipeline on the real data (it is also the "writes every directory" test).
+
+### Next steps
+None: the task is in review. If the coordinator asks for changes: `--steps`
+/ `--skip`, or the Follow-ups above.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+Delivered `sondaje pipeline` (`src/sondaje/pipeline.py`): the single ordered
+list of the 11 metric commands that write to `build/` (`prep`, `errors`,
+`relative`, `market`, `significance`, `report`, `campaign-accuracy`, `bayes`,
+`convergence`, `herding`, `trust`), each run with an explicit `--output`
+(`trust` also `--build-dir`), progress line per step, stop at the first
+failure with its output and exit code 1, total time, `--verbose`, `--site`
+(adds a last `site --skip-pipeline` step). `sondaje site` and the pipeline
+command share that list (`site/data.py` re-exports it). `build/site/` on the
+real data is byte-identical before and after. Tests in `tests/test_pipeline.py`
+(order, stop on failure, trust after its six inputs derived from
+`BUILD_INPUTS`, guard against a forgotten command, shared list) and an
+extended check in `tests/test_site.py`. AGENTS.md §8 (new row, `trust` note)
+and `docs/ux/prototype.md` updated. Full run: ~33 s.
+Key commits: see `git log task/T-044-pipeline-runner` (all start with `T-044:`).
+Limitations: sequential, no caching; the site reads no Phase-4 table yet
+(T-045); `NOT_IN_PIPELINE` is a hand-kept allow-list (the guard test enforces
+that it stays complete).
+
+

@@ -29,8 +29,9 @@ uv run sondaje site --serve
 ```
 
 Then open **http://127.0.0.1:8000/**. The command runs the pipeline
-(`prep`, `errors`, `market`, `relative`, `significance`, `report`,
-`campaign-accuracy`) into
+(`uv run sondaje pipeline`: `prep`, `errors`, `relative`, `market`,
+`significance`, `report`, `campaign-accuracy`, `bayes`, `convergence`,
+`herding`, `trust`; one list in `src/sondaje/pipeline.py`) into
 `build/`, writes the static site to `build/site/`, and serves it until
 Ctrl+C. Useful options: `--skip-pipeline` (reuse the CSV tables already in
 `build/`), `--port 8030`, `--output DIR`. Without `--serve` it only builds.

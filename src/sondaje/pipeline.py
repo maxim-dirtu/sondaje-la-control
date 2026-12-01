@@ -80,6 +80,7 @@ NOT_IN_PIPELINE: dict[str, str] = {
 """Commands with an ``--output`` option that the pipeline deliberately does not run (the guard
 test in ``tests/test_pipeline.py`` fails for any other command that writes to ``build/``)."""
 
+
 class PipelineError(RuntimeError):
     pass
 
@@ -119,15 +120,17 @@ def run_pipeline(
     *,
     progress: TextIO | None = None,
     verbose: bool = False,
-    invoke: Invoke = _invoke_cli,
+    invoke: Invoke | None = None,
 ) -> float:
     """Run ``steps`` in order with their defaults, writing to ``build_dir/<subdir>``.
 
     Each command's output is captured and shown only on failure (or live with ``verbose``).
     Raises :class:`PipelineError` at the first step that fails; later steps do not run. With
     ``progress``, one line per step and a final line with the total time are written there.
+    ``invoke`` runs one command line and returns its exit code (default: the CLI; for tests).
     Return the total time in seconds.
     """
+    invoke = invoke or _invoke_cli
     total = len(steps)
     width = len(str(total))
     started = time.perf_counter()
@@ -188,7 +191,9 @@ def register(subparsers: "Subparsers") -> None:
 def run(args: argparse.Namespace) -> int:
     steps = (*PIPELINE, SITE_STEP) if args.site else PIPELINE
     try:
-        run_pipeline(args.data_dir, args.build_dir, steps, progress=sys.stdout, verbose=args.verbose)
+        run_pipeline(
+            args.data_dir, args.build_dir, steps, progress=sys.stdout, verbose=args.verbose
+        )
     except PipelineError as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 1
