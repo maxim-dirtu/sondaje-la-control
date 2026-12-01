@@ -49,6 +49,8 @@ good reference for clarity and tone.
 - [x] The owner has reviewed the concept and recorded feedback in the Log.
 
 ## Follow-ups
+- **T-037:** the peer-first mock-ups are marked superseded by the result-first
+  design (ADR-0016, T-035); the prototype is the living design.
 - **T-043 / M-5.2 (grade ceiling in the MVP):** with `N0 = 3` and at most 3
   elections, the shrunk score cannot exceed 75 (A is unreachable; B needs a raw
   score >= 90). Decide whether letter grades are shown during the MVP or only
