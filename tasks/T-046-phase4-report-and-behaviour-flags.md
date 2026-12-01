@@ -1,14 +1,14 @@
 ---
 id: T-046
 title: Phase 4 in the first-analysis report, and herding and convergence on the prototype
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-045]
-owner: null
-branch: null
+owner: "T-046 agent (Sonnet)"
+branch: task/T-046-phase4-report-flags
 methodology: [M-3.3, M-3.4, M-4.4, M-5.1]
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 ## Goal
