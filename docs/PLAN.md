@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-12-01 · **Current phase:** 3 (Internal prototype & UX: result-first follow-ups T-036 and T-037 after the merge of T-034 and T-035, ADR-0016), with Phase 4 tasks ready to start (T-040 after T-036; M-4.4 anchoring decided: Q7). Phases 0–2 (M0–M2) and milestone M3 are reached.
+**Last updated:** 2026-12-01 · **Current phase:** 4 (Advanced models & trust score). Phase 4 core tasks T-040 to T-043 are merged (T-041 and T-042 in #37 and #38; T-040 in #44; T-043 in #46), as are the result-first follow-ups T-036 (#43) and T-037 (#45). The follow-up tasks T-044 to T-046 are ready to start. Phases 0–3 (M0–M3) are reached; M4 is reached for the data and not yet shown on the prototype (T-045).
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -49,7 +49,7 @@ the visuals; it does not give final verdicts.
 ## Phases & tasks
 
 Legend: tasks without dependencies inside the same phase can run **in parallel**.
-Task files exist for Phases 0–4 (T-030 to T-037 and T-040 to T-043 included).
+Task files exist for Phases 0–4 (T-030 to T-037 and T-040 to T-046 included).
 Later phases are refined into task files when they start.
 
 ### Phase 0: Foundations
@@ -110,6 +110,7 @@ Owner decisions on the T-025 findings, which carry over to T-030:
 - The market average keeps recency weighting. Where the equal-weight house
   effect differs by more than 2 pp, show it as well.
 - There is no ranking across elections until T-043: results are shown per election only.
+  T-043 is merged and ends this for the trust score only; the prototype shows it in T-045.
 - Aligning total-scope polls to domestic results in M-3 (D-4) is deferred
   until there is more data.
 
@@ -141,8 +142,8 @@ per-poll categories, M-3.5 sensitivity, AtlasIntel target scopes) and
 mock-ups). M-4.4's bias term `b` is net of the common miss, so it is
 peer-relative as written; the owner chose (Q7, 2026-12-01) to keep the model and
 report `m = b + γ`, the house's error against the result, as the primary output
-of the Bayesian model (T-040), with `b` as context. T-040 is `todo` and runs
-after T-036. The trust score (T-043) must be result-anchored first.
+of the Bayesian model (T-040), with `b` as context. T-040 and the result-anchored
+trust score (T-043) are merged (Phase 4).
 
 **Milestone M3:** the owner can explore every metric visually, through the UX
 concept. **Reached 2026-11-30:** T-030, T-032 and T-033 are merged and the
@@ -156,14 +157,52 @@ refined it; its follow-ups are T-036 and T-037.
 | T-041 | Herding detection (M-3.4) | T-020 |
 | T-042 | Convergence flag + calibration (M-3.3) | T-023 |
 | T-043 | Trust score v1 (M-5). Result-anchored first; peer metrics are secondary inputs ([ADR-0016](decisions/0016-official-result-as-primary-reference.md)) | T-040, T-041, T-042, T-005 |
+| T-044 | Pipeline runner: `sondaje pipeline` runs every command that writes to `build/` in dependency order (the `trust` command needs six others first) and stops at the first failure; the site uses the same list | T-043 |
+| T-045 | Grades and pooled bias in the prototype: the T-043 provisional grades, certainty and explanations, and the T-040 pooled `m` (`b` secondary); lifts the cross-election restriction for the trust score; grades labelled provisional and internal | T-044, T-043, T-040 |
+| T-046 | Phase 4 in the first-analysis report (bias model, convergence, herding, trust score, with sensitivity), and the herding and convergence flags on the prototype | T-045 |
 
-The four tasks write tables to `build/` through `sondaje` subcommands, so the
-prototype can read them. Each reports "insufficient data" explicitly where the
-3-election MVP dataset cannot support an estimate. Task files:
+The four core tasks write tables to `build/` through `sondaje` subcommands, so
+the prototype can read them. Each reports "insufficient data" explicitly where
+the 3-election MVP dataset cannot support an estimate. Task files:
 [T-040](../tasks/T-040-bayesian-bias-model.md),
 [T-041](../tasks/T-041-herding-detection.md),
 [T-042](../tasks/T-042-convergence-and-calibration.md),
-[T-043](../tasks/T-043-trust-score-v1.md).
+[T-043](../tasks/T-043-trust-score-v1.md); follow-ups:
+[T-044](../tasks/T-044-pipeline-runner.md),
+[T-045](../tasks/T-045-grades-and-pooled-bias-in-prototype.md),
+[T-046](../tasks/T-046-phase4-report-and-behaviour-flags.md).
+
+**Status (2026-12-01).** T-040 to T-043 are merged. On the MVP data every
+estimate is preliminary: Verifield has "no grade yet" (a final poll in one
+election), and AtlasIntel, Sociopol and CURS have provisional grades (certainty
+medium, maximum score 75, owner decisions OI-1 to OI-3 in the T-043 Log). The
+grades exist only in `build/trust/` and are not on the prototype yet (T-045).
+Convergence and herding are evaluable for one house only (Sociopol,
+`pres-2025-r1`). T-044 to T-046 collect the follow-ups of T-036 to T-043 that
+need work; the T-044 to T-046 chain is sequential because T-045 and T-046 both
+change the site pages and T-045 reads the list that T-044 owns. Phase 5 is not
+started.
+
+**Unassigned follow-ups** (from T-036 to T-043; no task yet, the coordinator
+assigns an ID when one is needed):
+- Coordinator chores, done in a `T-000` PR when the time comes: give the draft
+  ADRs a number when merging (`draft-bayes-exact-engine.md`, which also amends
+  the M-4.4 line of ADR-0005; `draft-static-site-from-build.md`); update the
+  `deff` tunable row of METHODOLOGY ("literature; T-040 kept 1.5, sensitivity
+  1.0 and 2.0: no change of sign"); add the M-3.3 tunable rows
+  `final_measure`, `min_early_polls`, `early_regimes`.
+- Model refinements that change METHODOLOGY, for a later version of M-4.4 and
+  only if the data call for them: a scale per entity size for `τ_b`, `τ_γ` and
+  `τ_ε` (proportional to `sqrt(r̄(1−r̄))`); counting a two-candidate round once
+  in the shared scales.
+- A herding test pooled across elections (`Σ df·ratio ~ χ²(Σ df)`): useful only
+  when houses have several elections with few polls each, not with three.
+- **M-5.4 weight validation** waits for more elections (T-061); there is no
+  task until then, and the M-5.1 weights stay as defaults.
+- Open owner question Q8 (the `τ_ε` term of M-4.4).
+- Decided against, not tasks: a band for every poll row and the reclassification
+  of AtlasIntel's 2025-04-13 poll (T-036); a tie band for percentiles and
+  scoring affiliations (T-043).
 
 **Milestone M4:** every pollster has a grade, a certainty level, and an
 explanation.
@@ -209,3 +248,4 @@ pollsters, more elections, and less manual work.
 | Q5 | ~~Approve the MVP pollster selection~~ Answered 2026-11-22: ADR-0012 | none |
 | Q6 | How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none? To decide with T-050 | T-058 |
 | Q7 | ~~What does the Bayesian bias model (M-4.4) report as the result-anchored quantity?~~ Answered 2026-12-01: `m = b + γ` as the primary output, `b` as context (option 1, T-040 Log) | T-040, T-043 |
+| Q8 | Keep the non-sampling error term `τ_ε` (T-040 D-7) as part of the default M-4.4, or return to M-4.4 as first written (`--tau-eps-prior off`)? T-040 and T-043 are merged with `τ_ε` on, and no answer is recorded; the Log of T-040 says which results change | none (T-045 shows the model as it is) |
