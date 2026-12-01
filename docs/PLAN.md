@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-11-30 · **Current phase:** 3 (Internal prototype & UX: result-first redesign, ADR-0016), with Phase 4 tasks ready to start (T-040 paused). Phases 0–2 (M0–M2) and milestone M3 are reached.
+**Last updated:** 2026-12-01 · **Current phase:** 3 (Internal prototype & UX: result-first follow-ups T-036 and T-037 after the merge of T-034 and T-035, ADR-0016), with Phase 4 tasks ready to start except T-040 (blocked on an owner decision on the anchoring of M-4.4). Phases 0–2 (M0–M2) and milestone M3 are reached.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -49,7 +49,7 @@ the visuals; it does not give final verdicts.
 ## Phases & tasks
 
 Legend: tasks without dependencies inside the same phase can run **in parallel**.
-Task files exist for Phases 0–4 (T-030 to T-035 and T-040 to T-043 included).
+Task files exist for Phases 0–4 (T-030 to T-037 and T-040 to T-043 included).
 Later phases are refined into task files when they start.
 
 ### Phase 0: Foundations
@@ -122,6 +122,8 @@ Owner decisions on the T-025 findings, which carry over to T-030:
 | T-033 | Visual summaries on the prototype, from the owner's feedback on T-030: a home page with 3–5 key findings, a headline number and one-line conclusion per pollster card, an accuracy chart per election, simpler heatmap colours, a plain-language conclusion on every screen, the heatmap default `campanie`, the Romanian routes of [ADR-0015](decisions/0015-romanian-url-keywords.md), and a 44 px ↗ touch target | T-030, T-032 |
 | T-034 | Result-anchored campaign accuracy: every campaign poll's signed deviation from the official result, a recency-weighted and direction-consistency summary per house, the common miss across houses, and a verdict category per house × election × entity; adds a METHODOLOGY section | T-020, T-021 |
 | T-035 | Result-first redesign of the prototype: pollster page with a grid of every poll against the result and one plain verdict per party, home findings including the common miss, election page over time; comparison with other houses moves to a secondary section | T-033, T-034 |
+| T-036 | Campaign accuracy follow-ups (M-3.5): the per-poll category (above / below / close) stored in `build/campaign_accuracy/` so the site only reads it; a parameter sensitivity report (which per-house verdicts flip); a check of AtlasIntel's target scopes in `pres-2025-r1` | T-034 |
+| T-037 | Refresh or supersede the T-031 mock-ups (recommended: mark the peer-first ones superseded, with a link to the prototype and `docs/ux/prototype.md`) | T-035 |
 
 T-030 and T-032 are merged (2026-11-29). The owner explored the T-030
 prototype and asked for more charts and faster conclusions, which is T-033.
@@ -131,19 +133,25 @@ prototype and asked for more charts and faster conclusions, which is T-033.
 compares each house with the *other houses* (it shows who differs from the
 group, not who is wrong). The official result becomes the primary reference and
 the comparison with other houses becomes secondary context. T-034 builds the
-numbers and T-035 the screens; T-035 may start in parallel from T-034's
-published schema and merges after T-034. The Bayesian model (T-040) is **paused**
-until then, and the trust score (T-043) must be result-anchored first.
+numbers and T-035 the screens. **T-034 and T-035 are merged (#40, #41,
+2026-11-30)** and the owner approved both; the follow-ups they left are now
+[T-036](../tasks/T-036-campaign-accuracy-categories-and-sensitivity.md) (stored
+per-poll categories, M-3.5 sensitivity, AtlasIntel target scopes) and
+[T-037](../tasks/T-037-refresh-or-supersede-t031-mockups.md) (the T-031
+mock-ups). The Bayesian model (T-040) stays **blocked**: M-4.4's bias term is
+net of the common miss, so it is peer-relative as written, and it needs an
+owner decision on what it reports as the result-anchored quantity (see the T-040
+Log). The trust score (T-043) must be result-anchored first.
 
 **Milestone M3:** the owner can explore every metric visually, through the UX
 concept. **Reached 2026-11-30:** T-030, T-032 and T-033 are merged and the
-owner reviewed the prototype. The result-first redesign (T-034, T-035) refines
-it before Phase 5.
+owner reviewed the prototype. The result-first redesign (T-034, T-035, merged)
+refined it; its follow-ups are T-036 and T-037.
 
 ### Phase 4: Advanced models & trust score
 | ID | Task | Depends on |
 |---|---|---|
-| T-040 | Hierarchical Bayesian bias model (M-4.4). **Paused by the owner (2026-11-30)** until the result-first redesign (ADR-0016, T-034) lands; its bias term is to be re-checked against the result | T-022 |
+| T-040 | Hierarchical Bayesian bias model (M-4.4). **Blocked on an owner decision on the anchoring of M-4.4** (2026-12-01): its bias term `b` is net of the common miss, so it is peer-relative as written (ADR-0016); the T-040 Log lists the options (recommended: also report `b + γ`, the house's error against the result) | T-022 |
 | T-041 | Herding detection (M-3.4) | T-020 |
 | T-042 | Convergence flag + calibration (M-3.3) | T-023 |
 | T-043 | Trust score v1 (M-5). Result-anchored first; peer metrics are secondary inputs ([ADR-0016](decisions/0016-official-result-as-primary-reference.md)) | T-040, T-041, T-042, T-005 |
@@ -199,3 +207,4 @@ pollsters, more elections, and less manual work.
 | Q4 | Publish pollster grades by name from day one, or only after the right-of-reply period? | T-053 |
 | Q5 | ~~Approve the MVP pollster selection~~ Answered 2026-11-22: ADR-0012 | none |
 | Q6 | How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none? To decide with T-050 | T-058 |
+| Q7 | What does the Bayesian bias model (M-4.4) report as the result-anchored quantity: `b + γ` next to `b` (recommended), `b` without `γ`, or a model of the total error? Options and consequences in the T-040 Log | T-040, T-043 |

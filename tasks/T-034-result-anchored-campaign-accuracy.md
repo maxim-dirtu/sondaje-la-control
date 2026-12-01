@@ -270,7 +270,7 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 - **Sensitivity of M-3.5** (T-025 style): half-life 14 and 56 days,
   `consistency_min` 2/3 and 1, `--regimes all`, `result_scope = domestic`;
   report how many verdicts change. The CLI already has `--half-life-days` and
-  `--regimes`.
+  `--regimes`. → T-036
 - **First-analysis report:** add an M-3.5 section to
   `docs/reports/first-analysis.md` (`sondaje report`), leading with the
   result-anchored verdicts and the common miss (ADR-0016).
@@ -278,7 +278,7 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   M-4.4 bias term can start from `house_summary.csv` (`mean_w`, `se`).
 - **AtlasIntel target scopes** in `pres-2025-r1`: some polls are compared with
   the domestic result and some with the total (notice `mixed_target_scopes`);
-  check against the publications that `target_scope` is right for each poll.
+  check against the publications that `target_scope` is right for each poll. → T-036
 - **Romanian copy** of the verdicts, reasons and notices for T-035 (locale
   file), from ADR-0016 point 3.
 
