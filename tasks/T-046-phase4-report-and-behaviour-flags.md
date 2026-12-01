@@ -128,6 +128,68 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   report: a convergence section and the calibration grid") and T-043
   ("First-analysis report: a trust-score section with the sensitivity
   table").
+- 2026-12-02 (agent T-046): started on `task/T-046-phase4-report-flags`
+  (part A, the report, first).
+- 2026-12-02, **D-1 Report layout and run time.** *Options:* (a) one "Phase 4"
+  section with subsections; (b) one section per method. *Choice:* (b), four
+  new sections after §8: §9 bias model (M-4.4), §10 herding (M-3.4), §11
+  convergence (M-3.3) with §11.1 the calibration grid, §12 trust score
+  (M-5.1) with §12.1 the sensitivity table; the herding ratios across the
+  grid are §7.8. Each starts with `**Limits.**` (3 elections; one evaluable
+  house for §10 and §11; units without an estimate counted by stored reason).
+  *Where the numbers come from:* in process, with the defaults of the commands
+  (`bayes`, `herding`, `convergence` and its calibration grid, `campaign-accuracy`
+  for the common miss and verdicts, `trust`); the trust inputs are the same
+  tables passed in memory and read back as strings, as `sondaje trust` reads
+  its CSV files, so the report depends on `data/` only. A test compares the
+  report's tables with the CSVs the commands write (herding `ratios`,
+  convergence `flags` and `calibration_grid`, bayes `bias`, trust `scores`,
+  `components`, `sensitivity`). *`bayes --sensitivity`* (about 85 s, more than
+  everything else together) is **not** run inside `report`: its summary table is
+  read from `<build>/bayes/prior_sensitivity_summary.csv` (new option
+  `--build-dir`, default `build`; the pipeline's report step passes its own
+  build dir) when the file exists **and its baseline row matches this run**
+  (counts of intervals that exclude 0, posterior medians of the scales);
+  otherwise §9 says "not part of this run", gives the command, and shows no
+  table. The committed report was generated with the file present. *Time of the
+  full `uv run sondaje report` on the real data:* about 41 s, of which the
+  sections 9 to 12 repeat what the pipeline times at about 8 s (`bayes`), 11 s
+  (`convergence` with its grid) and 1 s (`trust`); it was about 15 s before this
+  task, and the six new variations and the herding ratios in each run account
+  for the rest. The pipeline total goes from 37 s to about 65 s.
+  `sondaje.report_phase4` is a new module (computation and rendering of
+  sections 9 to 12 and §7.8), because `report.py` is already 1,700 lines.
+- 2026-12-02, **D-2 Herding in the §7 grid.** New variations (one parameter at a
+  time, defaults otherwise): `deff` 1.0 and 2.0 (`affects` M-3, M-4: it also moves
+  the M-3.2 standard errors and the M-4 tables), `herding_min_polls` 3 and 8,
+  `campaign_days` 60 and 180 (half and one and a half times the default). Every
+  run now also computes the herding ratios; §7.8 lists, per variation that
+  changes anything and for the four named parameters, the evaluated and flagged
+  counts, the units that gain or lose their evaluation, the flags that flip and
+  the largest change of a ratio; the other variations are named as unchanged.
+  New rule in §7.2 ("Herding": evaluation or flag differs). *Side effect:*
+  `campaign-days-60` also moves the campaign house effects `che`, so "campaign
+  house effect signs unstable" in the key figures goes from 2 of 58 to 7 of 58
+  (the five new ones are all listed under that variation). The
+  report now also writes `herding.csv` and `herding_stability.csv`.
+  *Result on the real data:* no flag at the baseline; flags appear only under
+  `max-gap-14` (1), `campaign-days-60` (1), `herding-min-polls-3` (3, 12 more
+  units evaluated), `regime-off` (4, "one curve" for the two ballot regimes,
+  which T-041 D-3 explains) and none under `deff`, `bandwidth_days` or
+  `herding_min_polls` = 8.
+- 2026-12-02, **Wording of the report sections.** A flag is described as a pattern in
+  the polls; the D-7 caveat and the "others" rule (Q-4) are in §11; grades are
+  labelled "provisional, internal" in §12; "worst", "unreliable" and
+  "suspicious" were added to `BANNED_WORDS` of the report (and "bad" is checked
+  as a word in the tests).
+
+### Next steps (updated with each commit)
+1. Part (B): load `herding/ratios.csv` and `convergence/flags.csv` in
+   `site/data.py`; timeline slots, pollster and finding pages, `locale/ro.toml`,
+   `docs/ux/prototype.md`, tests; remove `herding` and `convergence` from the
+   home page's unavailable list.
+2. Log the decisions 2 and 3 of the task (blocks per unit; "others"), the
+   Outcome, tick the criteria, set `status: review`.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

@@ -1,6 +1,6 @@
 # First analysis report: pollster accuracy and house effects (MVP data)
 
-> Generated from `data/` by `uv run sondaje report --summary docs/reports/first-analysis.md` (T-025). Do not edit by hand: change the data or the code and regenerate. The methodology is [METHODOLOGY.md](../METHODOLOGY.md) (M-1 to M-4); the full tables are written to `build/report/`.
+> Generated from `data/` by `uv run sondaje report --summary docs/reports/first-analysis.md` (T-025, T-046). Do not edit by hand: change the data or the code and regenerate. The methodology is [METHODOLOGY.md](../METHODOLOGY.md) (M-1 to M-5); the full tables are written to `build/report/`.
 
 ## 1. Limitations (read first)
 
@@ -12,6 +12,7 @@
 - **Significance is preliminary** ([ADR-0007](../decisions/0007-mvp-scope.md)). Each (house, election) is one unit (M-1.6), so no house has more than 3 units; 3 of 29 (house, entity) combinations reach the 3 units a test needs. With 3 units a two-sided sign test cannot give a p-value below 0.25, and a t-test has 2 degrees of freedom. Benjamini-Hochberg q-values are shown next to the p-values.
 - **Two-candidate rounds** (pres-2025-r2): the two candidates' errors, and so their house effects, are mirror images of each other.
 - **Descriptive results.** Rankings and house effects describe systematic deviations of published polls from the result and from the other houses. A difference between houses can be sampling noise, and none of the figures says anything about a motive ([ADR-0003](../decisions/0003-neutral-language.md)).
+- **Phase 4 (sections 9 to 12).** The bias model, herding, convergence and the trust score rest on the same 3 elections and are preliminary. Herding is evaluable for 5 of 62 units (1 house) and convergence for 6 of 70 (1 house); every other unit is `insufficient_data` with its reason, and nothing is imputed. The grades of section 12 are provisional and internal ([ADR-0007](../decisions/0007-mvp-scope.md), [ADR-0010](../decisions/0010-grades-and-card-framing.md)).
 
 ## Key figures
 
@@ -20,8 +21,11 @@
 - `pres-2025-r2`: on the common comparison set the final poll closest to the result was atlasintel (MAE 3.14 pp, 3 days out), the furthest verifield (MAE 10.56 pp, 12 days out).
 - Largest final-poll house effect: sociopol showed victor-ponta ~9.0 pp higher than the other houses did, relative to the result (`pres-2025-r1`, he = +9.03 pp).
 - Rankings by relative accuracy: 3 of 4 stable across the grid (per election and the cross-election mean).
-- Final-poll house effect signs: 2 of 41 unstable across the grid; campaign house effect signs: 2 of 58.
+- Final-poll house effect signs: 2 of 41 unstable across the grid; campaign house effect signs: 7 of 58.
 - 3 (house, entity) combinations tested (preliminary); smallest t-test q-value 0.46, smallest sign-test p-value 1.00 (floor 0.25 with 3 elections).
+- Bias model (M-4.4, preliminary): 9 of 35 `m` intervals and 0 of 35 `b` intervals exclude 0 (section 9).
+- Herding (M-3.4): 5 of 62 units evaluable, 0 flagged; convergence (M-3.3): 6 of 70 evaluable, 2 flagged (sections 10, 11).
+- Trust score (M-5.1, provisional and internal): 3 of 4 houses have a grade; the others have no grade yet (section 12).
 
 ## 2. Data coverage
 
@@ -212,12 +216,19 @@ One parameter at a time is changed from the defaults (not a full factorial). `af
 | rounds-combined | presidential rounds (M-1.6) | one unit (averaged) | M-4 only |
 | attribution-party | candidate attribution (M-4.2) | single supporting party (nominated or endorsed) | M-4 only |
 | attribution-entity | candidate attribution (M-4.2) | entity (no attribution) | M-4 only |
+| deff-1 | deff (M-4.1) | 1.0 | M-3, M-4 |
+| deff-2 | deff (M-4.1) | 2.0 | M-3, M-4 |
+| herding-min-polls-3 | herding_min_polls (M-3.4) | 3 | M-3.4 |
+| herding-min-polls-8 | herding_min_polls (M-3.4) | 8 | M-3.4 |
+| campaign-days-60 | campaign_days (M-3.2) | 60 | M-3 |
+| campaign-days-180 | campaign_days (M-3.2) | 180 | M-3 |
 
 ### 7.2 Instability rules
 
 - **Ranking.** The houses of an election (or of the cross-election mean) are ordered by one metric, lowest first. The ranking is *unstable* when at least one variation puts two houses that are present in both runs in the other order. A house that drops out of a variation (for example, no final poll inside a 21-day window) does not by itself make the ranking unstable.
 - **Sign.** A house effect (`he`, M-2.5; `che`, M-3.2) above +0.5 pp is positive, below -0.5 pp negative, and in between near zero (half of the 1 pp to which most polls are published). The sign is *unstable* when at least one variation gives a positive value and at least one a negative value. The common "others" is left out of this rule, because its content changes with the parameters (M-1.2, M-2.8).
 - **Test.** A cross-election test (M-4.2, M-4.3) is *unstable* when, in at least one variation, it is no longer tested (fewer than 3 elections) or its mean house effect changes sign under the rule above.
+- **Herding.** A herding ratio (M-3.4) is *unstable* when, in at least one variation, its unit is evaluated that was not evaluated in the baseline (or the reverse), or its flag (`ratio` below `herding_flag`) differs from the baseline. A unit that is not evaluated has no ratio, and no unit is given a value to fill the gap.
 
 ### 7.3 Size of the changes
 
@@ -250,6 +261,12 @@ Largest absolute change from the baseline of `RA` (M-2.6), `MAE` (M-2.2), `he` (
 | rounds-combined | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
 | attribution-party | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
 | attribution-entity | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| deff-1 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| deff-2 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| herding-min-polls-3 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| herding-min-polls-8 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
+| campaign-days-60 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 8.95 | pres-2025-r1/verifield/crin-antonescu | - |
+| campaign-days-180 | 0.00 | - | 0.00 | - | 0.000 | - | 0.00 | - | 0.00 | - | - |
 
 ### 7.4 Rankings across the grid
 
@@ -398,10 +415,15 @@ Final polls against the result (`he`, M-2.5) and against the other houses at the
 | parl-2024-cd | sociopol | aur | -2.13 | -2.40 | +1.30 | weighting-equal (+1.30) |
 | parl-2024-cd | sociopol | pnl | +1.36 | -1.70 | +1.60 | weighting-equal (-1.70) |
 
-**Campaign house effects `che` (M-3.2)**: 2 of 58 (election, house, entity) signs are unstable.
+**Campaign house effects `che` (M-3.2)**: 7 of 58 (election, house, entity) signs are unstable.
 
 | election | house | entity | baseline | min | max | opposite sign in |
 |---|---|---|---|---|---|---|
+| parl-2024-cd | verifield | udmr | -0.55 | -0.84 | +0.59 | campaign-days-60 (+0.59) |
+| pres-2025-r1 | atlasintel | george-simion | -1.94 | -3.31 | +0.60 | campaign-days-60 (+0.60) |
+| pres-2025-r1 | curs | nicusor-dan | +0.43 | -2.05 | +1.55 | campaign-days-60 (-2.05) |
+| pres-2025-r1 | verifield | crin-antonescu | +5.80 | -3.15 | +6.32 | campaign-days-60 (-3.15) |
+| pres-2025-r1 | verifield | nicusor-dan | -2.43 | -2.58 | +0.96 | campaign-days-60 (+0.96) |
 | pres-2025-r2 | sociopol | george-simion | +0.63 | -0.70 | +0.63 | campaign-domestic-only (-0.70) |
 | pres-2025-r2 | sociopol | nicusor-dan | -0.63 | -0.63 | +0.70 | campaign-domestic-only (+0.70) |
 
@@ -414,6 +436,30 @@ Every (house, entity) tested in at least one run. Presidential rounds as one uni
 | atlasintel | aur | tested | -2.37 | 0.457 | 0.464 | **unstable** | rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | window-21: parl-2024-cd, pres-2025-r1 \| early-finals-excluded: parl-2024-cd, pres-2025-r1 |
 | curs | aur | tested | -3.54 | 0.284 | 0.464 | **unstable** | window-21: 1 election(s) \| early-finals-excluded: 1 election(s) \| rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | - |
 | sociopol | aur | tested | +1.98 | 0.464 | 0.464 | **unstable** | rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | window-21: parl-2024-cd, pres-2025-r1 \| early-finals-excluded: parl-2024-cd, pres-2025-r1 |
+
+### 7.8 Herding ratios across the grid
+
+Herding ratios (M-3.4) recomputed for every variation. Rule: see section 7.2. At the baseline 5 of 62 units are evaluated and 0 flagged. `evaluated +` / `evaluated -`: units evaluated only in the variation / only in the baseline; `flag +` / `flag -`: units flagged only there; `max change` is the largest change of the ratio of a unit evaluated in both, in the unit named in `at`.
+
+| variation | evaluated | flagged | lowest ratio | evaluated + | evaluated - | flag + | flag - | max change | at |
+|---|---|---|---|---|---|---|---|---|---|
+| share-base-all-first | 5 | 0 | 0.68 | - | - | - | - | 0.010 | pres-2025-r1/sociopol/george-simion |
+| bandwidth-7 | 5 | 0 | 0.69 | - | - | - | - | 0.274 | pres-2025-r1/sociopol/elena-lasconi |
+| bandwidth-21 | 5 | 0 | 0.68 | - | - | - | - | 0.182 | pres-2025-r1/sociopol/elena-lasconi |
+| max-gap-14 | 5 | 1 | 0.46 | - | - | pres-2025-r1/sociopol/victor-ponta | - | 0.705 | pres-2025-r1/sociopol/george-simion |
+| max-gap-42 | 5 | 0 | 0.68 | - | - | - | - | 0.091 | pres-2025-r1/sociopol/george-simion |
+| regime-off | 10 | 4 | 0.10 | 5 units | - | pres-2025-r1/atlasintel/elena-lasconi, pres-2025-r1/atlasintel/victor-ponta, pres-2025-r1/sociopol/crin-antonescu, pres-2025-r1/sociopol/nicusor-dan | - | 2.978 | pres-2025-r1/sociopol/victor-ponta |
+| campaign-domestic-only | 5 | 0 | 0.67 | - | - | - | - | 0.070 | pres-2025-r1/sociopol/victor-ponta |
+| deff-1 | 5 | 0 | 0.86 | - | - | - | - | 1.710 | pres-2025-r1/sociopol/elena-lasconi |
+| deff-2 | 5 | 0 | 0.56 | - | - | - | - | 0.906 | pres-2025-r1/sociopol/elena-lasconi |
+| herding-min-polls-3 | 17 | 3 | 0.11 | 12 units | - | parl-2024-cd/curs/psd, parl-2024-cd/curs/sos, pres-2025-r1/atlasintel/elena-lasconi | - | 0.000 | - |
+| herding-min-polls-8 | 5 | 0 | 0.68 | - | - | - | - | 0.000 | - |
+| campaign-days-60 | 5 | 1 | 0.08 | - | - | pres-2025-r1/sociopol/victor-ponta | - | 1.109 | pres-2025-r1/sociopol/george-simion |
+| campaign-days-180 | 5 | 0 | 0.68 | - | - | - | - | 0.000 | - |
+
+The other 18 variations (window-21, window-35, tau-5, tau-10, threshold-0.5, threshold-2, lt-0, lt-1, zero-floor-0.005, weighting-equal, regime-5, regime-20, others-out-m3, result-domestic, early-finals-excluded, rounds-combined, attribution-party, attribution-entity) leave every herding ratio, every evaluation and every flag as in the baseline.
+
+Variations that flip a flag: max-gap-14 (pres-2025-r1/sociopol/victor-ponta added, - removed); regime-off (pres-2025-r1/atlasintel/elena-lasconi, pres-2025-r1/atlasintel/victor-ponta, pres-2025-r1/sociopol/crin-antonescu, pres-2025-r1/sociopol/nicusor-dan added, - removed); herding-min-polls-3 (parl-2024-cd/curs/psd, parl-2024-cd/curs/sos, pres-2025-r1/atlasintel/elena-lasconi added, - removed); campaign-days-60 (pres-2025-r1/sociopol/victor-ponta added, - removed).
 
 ## 8. Sensitivity of the campaign verdicts
 
@@ -510,6 +556,209 @@ The M-3.5 verdicts (`sondaje campaign-accuracy`, ADR-0016) at the T-034 defaults
 | pres-2025-r2 | george-simion | all_above | stable | - |
 | pres-2025-r2 | nicusor-dan | all_below | stable | - |
 
+## 9. Bias model (M-4.4, preliminary)
+
+**Limits.** 47 final polls (one per house and election, M-1.6) from 4 houses in 3 elections give 35 (house, entity) estimates; 26 rest on a single (house, election) unit (`few_units`) and are mostly the prior pulled toward the miss all houses shared. Every estimate is preliminary (3 elections or fewer, [ADR-0007](../decisions/0007-mvp-scope.md)). Entities are identified by the party that nominated the candidate (M-4.5). The scales `tau` are shared by all entities, whatever their size, and the two candidates of a presidential round are mirror images of each other (`two_candidate_mirror`), so both count in the scales. The reference is the official result ([ADR-0016](../decisions/0016-official-result-as-primary-reference.md)).
+
+`m` is the house's expected signed error against the official result, in pp (primary; positive: the entity was placed above its result). `b` is the part of it that is the house's own, net of the miss all houses shared; `gamma` is that common miss. Both describe a systematic deviation or statistical lean in the published final polls and say nothing about a motive ([ADR-0003](../decisions/0003-neutral-language.md)). The intervals are 90% credible intervals; `*` marks an interval that excludes 0.
+
+**Result.** 9 of 35 `m` intervals exclude 0 and 0 of 35 `b` intervals do. Where `m` excludes 0 and `b` does not, the deviation is the one all houses shared rather than one particular to a house. Posterior scales (pp): `tau_b` median 1.21 [0.13, 2.64]; `tau_gamma` median 3.46 [2.40, 4.95]; `tau_eps` median 2.61 [1.75, 3.56]. Fit checks pass.
+
+| house | entity | units | m (pp) | m 90% interval | P(m>0) | b (pp) | b 90% interval | status |
+|---|---|---|---|---|---|---|---|---|
+| atlasintel | aur | 3 | -0.2 | [-2.1, +1.7] | 0.44 | -0.3 | [-2.2, +1.4] | ok |
+| atlasintel | crin-antonescu | 1 | +1.9 | [-1.2, +5.1] | 0.84 | +0.8 | [-1.0, +3.6] | few_units |
+| atlasintel | drept | 1 | -0.1 | [-3.6, +3.4] | 0.48 | - | - | few_units |
+| atlasintel | fd | 1 | +0.5 | [-2.5, +3.5] | 0.61 | -0.0 | [-2.1, +2.1] | few_units |
+| atlasintel | nicusor-dan | 2 | -2.1 | [-4.4, +0.3] | 0.08 | +0.7 | [-1.0, +3.1] | ok |
+| atlasintel | pnl | 1 | +0.8 | [-2.2, +3.8] | 0.68 | -0.5 | [-2.9, +1.4] | few_units |
+| atlasintel | pot | 1 | -0.8 | [-4.3, +2.8] | 0.35 | - | - | few_units |
+| atlasintel | psd | 1 | +1.9 | [-1.5, +5.2] | 0.83 | -1.0 | [-4.1, +0.9] | few_units |
+| atlasintel | reper | 1 | +0.2 | [-3.3, +3.7] | 0.54 | - | - | few_units |
+| atlasintel | sens | 1 | -0.3 | [-3.8, +3.2] | 0.45 | - | - | few_units |
+| atlasintel | sos | 1 | -1.1 | [-3.9, +1.8] | 0.26 | -0.3 | [-2.5, +1.7] | few_units |
+| atlasintel | udmr | 1 | -1.2 | [-4.1, +1.6] | 0.23 | -0.0 | [-2.1, +2.1] | few_units |
+| atlasintel | usr | 2 | +3.3* | [+1.0, +5.7] | 0.99 | +0.8 | [-0.9, +3.3] | ok |
+| atlasintel | victor-ponta | 1 | +1.2 | [-1.9, +4.2] | 0.74 | -0.7 | [-3.4, +1.1] | few_units |
+| curs | aur | 3 | -0.8 | [-3.0, +1.3] | 0.29 | -0.9 | [-3.3, +0.7] | ok |
+| curs | crin-antonescu | 1 | +1.2 | [-1.8, +4.2] | 0.74 | +0.1 | [-2.0, +2.2] | few_units |
+| curs | fd | 1 | +0.6 | [-2.4, +3.6] | 0.63 | +0.1 | [-2.0, +2.3] | few_units |
+| curs | nicusor-dan | 2 | -3.2* | [-5.6, -0.9] | 0.01 | -0.4 | [-2.7, +1.3] | ok |
+| curs | pnl | 1 | +2.1 | [-1.0, +5.4] | 0.86 | +0.8 | [-1.0, +3.7] | few_units |
+| curs | psd | 1 | +3.9* | [+0.6, +7.5] | 0.98 | +1.0 | [-0.9, +4.1] | few_units |
+| curs | sos | 1 | -0.8 | [-3.6, +2.1] | 0.32 | +0.0 | [-2.0, +2.2] | few_units |
+| curs | udmr | 1 | -1.3 | [-4.2, +1.5] | 0.22 | -0.1 | [-2.3, +1.9] | few_units |
+| curs | usr | 2 | +2.8* | [+0.5, +5.0] | 0.98 | +0.2 | [-1.6, +2.3] | ok |
+| curs | victor-ponta | 1 | +1.9 | [-1.1, +4.8] | 0.85 | -0.0 | [-2.2, +2.1] | few_units |
+| sociopol | aur | 3 | +0.7 | [-1.3, +3.0] | 0.69 | +0.6 | [-1.0, +2.8] | ok |
+| sociopol | crin-antonescu | 1 | +0.5 | [-2.8, +3.5] | 0.61 | -0.7 | [-3.4, +1.2] | few_units |
+| sociopol | nicusor-dan | 2 | -3.3* | [-5.8, -0.9] | 0.01 | -0.5 | [-2.9, +1.2] | ok |
+| sociopol | pnl | 1 | +1.1 | [-1.8, +4.1] | 0.74 | -0.1 | [-2.3, +1.9] | few_units |
+| sociopol | psd | 1 | +3.6* | [+0.4, +6.9] | 0.97 | +0.6 | [-1.3, +3.3] | few_units |
+| sociopol | sos | 1 | -0.8 | [-3.6, +2.1] | 0.32 | +0.0 | [-2.0, +2.2] | few_units |
+| sociopol | udmr | 1 | -1.3 | [-4.2, +1.5] | 0.22 | -0.1 | [-2.3, +1.9] | few_units |
+| sociopol | usr | 2 | +2.4* | [+0.1, +4.6] | 0.96 | -0.1 | [-2.1, +1.8] | ok |
+| sociopol | victor-ponta | 1 | +3.0 | [-0.3, +6.6] | 0.93 | +1.1 | [-0.8, +4.3] | few_units |
+| verifield | aur | 1 | +6.3* | [+3.1, +9.8] | 1.00 | +0.7 | [-1.2, +3.4] | few_units |
+| verifield | nicusor-dan | 1 | -6.2* | [-9.6, -3.0] | 0.00 | -0.7 | [-3.6, +1.2] | few_units |
+
+`b` is empty where it is not identified (`not_identified`: no other house polled the entity in the election).
+
+**Sensitivity to the priors and to `deff` (T-040, S1 to S11).** Read from `build/bayes/prior_sensitivity_summary.csv` (written by `uv run sondaje bayes --sensitivity`; its baseline row matches).
+
+One change at a time from the baseline; `tau_*` are posterior medians (pp); `m excl. 0` / `b excl. 0` count the intervals that exclude 0 and, in brackets, how many of those flags differ from the baseline; the last two columns are the largest change of a posterior mean (pp).
+
+| variant | change | fit checks | tau_b | tau_gamma | tau_eps | m excl. 0 | b excl. 0 | max change of m | max change of b |
+|---|---|---|---|---|---|---|---|---|---|
+| baseline | baseline (D-2) | pass | 1.21 | 3.46 | 2.61 | 9 | 0 | 0.00 | 0.00 |
+| S1 | tau_b ~ halfnormal(2.5) | pass | 1.10 | 3.46 | 2.64 | 9 | 0 | 0.12 | 0.13 |
+| S2 | tau_b ~ halfnormal(10) | pass | 1.24 | 3.46 | 2.60 | 9 | 0 | 0.03 | 0.04 |
+| S3 | tau_gamma ~ halfnormal(2.5) | pass | 1.19 | 3.25 | 2.63 | 9 | 0 | 0.15 | 0.04 |
+| S4 | tau_gamma ~ halfnormal(10) | pass | 1.21 | 3.53 | 2.61 | 9 | 0 | 0.04 | 0.01 |
+| S5 | both halfcauchy(2.5) | pass | 1.03 | 3.33 | 2.67 | 9 | 0 | 0.23 | 0.19 |
+| S6 | both uniform(0, tau_max) | pass | 1.25 | 3.55 | 2.59 | 9 | 0 | 0.09 | 0.06 |
+| S7 | deff = 1.0 | pass | 1.27 | 3.51 | 2.72 | 9 | 0 | 0.23 | 0.10 |
+| S8 | deff = 2.0 | pass | 1.15 | 3.42 | 2.50 | 9 | 0 | 0.21 | 0.08 |
+| S9 | tau_eps = 0 (M-4.4 as first written) | pass | 2.67 | 3.69 | 0.00 | 20 (11 differ) | 6 (6 differ) | 3.54 | 3.44 |
+| S10 | tau_eps ~ halfnormal(2.5) | pass | 1.28 | 3.48 | 2.52 | 9 | 0 | 0.11 | 0.10 |
+| S11 | tau_eps ~ halfnormal(10) | pass | 1.19 | 3.46 | 2.63 | 9 | 0 | 0.03 | 0.02 |
+
+The variants that change which intervals exclude 0: S9 (tau_eps = 0 (M-4.4 as first written)): 20 `m` and 6 `b` intervals exclude 0, against 9 and 0. That variant is the model as M-4.4 first wrote it, with sampling error only. T-040 (D-7) found that the final-poll errors are larger than sampling error alone allows, so without the non-sampling term `tau_eps` the intervals are narrower than the data support. The default keeps `tau_eps` (T-040 D-7).
+
+The other 10 variants (S1, S2, S3, S4, S5, S6, S7, S8, S10, S11) move a posterior mean by at most 0.23 pp (`m`) and 0.19 pp (`b`).
+
+## 10. Herding (M-3.4)
+
+**Limits.** 62 (election, house, entity) units have campaign polls (M-3.2, up to 120 days before the vote; "others" is not evaluated). A unit needs at least 5 polls with a market of the other houses and a known sample size (one fewer per extra ballot regime); 5 reach it, in 1 house (Sociopol (`sociopol`)) and 1 election (`pres-2025-r1`): one evaluable house, so no comparison between houses is possible. 57 units are `insufficient_data` (`below_min_polls` 57); they have no ratio, and none is filled in. Where only the total sample size is published (`n_method = sample_size`), `n` is overstated, the expected variance is understated and the ratio is biased upward. The reference is the market of the other houses, which rests on 3 other houses at most (I-013).
+
+`ratio` is the observed variance of the house's campaign poll shares over the variance that sampling (with the design effect) and the movement of the other houses' market allow. The flag is `ratio < 0.5`; the 90% interval is reported next to it, not folded in. A low ratio is a statistical pattern (polls varying less than expected); it can come from weighting to fixed targets, smoothing or a stable electorate, and says nothing about a motive ([ADR-0003](../decisions/0003-neutral-language.md)).
+
+**Result.** 5 of 62 units evaluated, 0 flagged; the lowest ratio is 0.68 (`pres-2025-r1`, sociopol, nicusor-dan, 90% interval [0.37, 1.72]). A ratio above 1 means the polls varied more than expected, for example when the house's deviation from the market changed over the campaign.
+
+| election | house | entity | polls used/total | df | ratio | 90% interval | p low | q low | flag | notice | ratio over the grid | flagged in any variation |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pres-2025-r1 | sociopol | crin-antonescu | 12/12 | 10 | 1.06 | [0.58, 2.69] | 0.610 | 1.000 | no | - | 0.37 to 1.27 | yes |
+| pres-2025-r1 | sociopol | elena-lasconi | 12/12 | 10 | 3.86 | [2.11, 9.79] | 1.000 | 1.000 | no | - | 2.95 to 5.57 | no |
+| pres-2025-r1 | sociopol | george-simion | 11/12 | 9 | 1.69 | [0.90, 4.56] | 0.914 | 1.000 | no | - | 0.58 to 2.41 | no |
+| pres-2025-r1 | sociopol | nicusor-dan | 12/12 | 10 | 0.68 | [0.37, 1.72] | 0.253 | 1.000 | no | - | 0.10 to 0.86 | yes |
+| pres-2025-r1 | sociopol | victor-ponta | 11/12 | 9 | 0.92 | [0.49, 2.48] | 0.489 | 1.000 | no | - | 0.08 to 3.89 | yes |
+
+`p low` is the one-sided p-value for "less variation than expected" (chi-square, conservative with a trend) and `q low` its Benjamini-Hochberg q-value over the evaluated units (M-4.5). `ratio over the grid` is the range of the ratio over the variations of section 7.8 in which the unit is evaluated.
+
+**Sensitivity.** The herding ratios are part of the grid of section 7 (`deff`, `bandwidth_days`, `herding_min_polls`, `campaign_days` and the other parameters); the units that gain or lose an evaluation and the flags that flip are in section 7.8.
+
+## 11. Convergence (M-3.3)
+
+**Limits.** 70 (election, house, entity) units have campaign polls; 6 are evaluable, in 1 house (Sociopol (`sociopol`)) and 1 election (`pres-2025-r1`): one evaluable house. The early campaign is the polls more than 28 days before the vote, with at least 3 evaluated; the final quantity is the deviation of the house's final poll from the other houses' market. 64 units are `insufficient_data` (`few_polls` 27, `few_polls;final_poll_lacks_entity` 2, `few_polls;no_final_poll` 15, `no_early_polls` 16, `no_early_polls;final_no_reference` 4); several reasons are joined with `;`. Nothing is filled in. The thresholds `c1` = 2 pp and `c2` = 0.33 are METHODOLOGY defaults and are not validated: there is no ground truth for convergence, so the calibration below reports counts and does not fit a threshold. With 3 elections every result is preliminary.
+
+The flag is raised when `|che_early| >= c1`, `|he_final_vs_market| <= c2 * |che_early|` and the 90% interval of `che_early` excludes 0 (owner decision 2026-11-30). It describes a pattern in the polls, an early deviation from the other houses' market that narrowed near the vote, and says nothing about why: opinion may have moved, the market may have moved, or the house may have changed its method ([ADR-0003](../decisions/0003-neutral-language.md)).
+
+**Caveat (T-042 D-7).** With 3 or 4 houses, the market of a house is the average of the 2 or 3 others, so one house whose early deviation narrows also moves the market the other houses are compared with: a mirror pattern can appear in a house whose own polls did not change. `early_ref_houses` and `final_ref_houses` name the houses behind each market. A flag on "others" reflects how many options a house names; it stays in the output but does not count in the trust score (T-042 Q-4).
+
+**Result.** 6 of 70 units evaluable, 2 flagged: sociopol on others in `pres-2025-r1`, sociopol on nicusor-dan in `pres-2025-r1`.
+
+| election | house | entity | early polls | che early (pp) | 90% interval | final (pp) | ratio | p if constant | reference houses (early / final) | flag |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pres-2025-r1 | sociopol | others | 7 | -9.0 | [-11.8, -6.1] | -2.1 | 0.23 | 0.000 | atlasintel, curs, verifield / atlasintel, curs | **yes** |
+| pres-2025-r1 | sociopol | crin-antonescu | 7 | -9.8 | [-12.9, -6.6] | -3.7 | 0.38 | 0.000 | atlasintel, curs, verifield / atlasintel, curs | no |
+| pres-2025-r1 | sociopol | elena-lasconi | 7 | +4.3 | [+2.9, +5.8] | -2.6 | 0.60 | 0.002 | atlasintel, curs, verifield / atlasintel, curs | no |
+| pres-2025-r1 | sociopol | george-simion | 6 | +6.5 | [+3.0, +10.0] | +3.6 | 0.56 | 0.020 | atlasintel, curs, verifield / atlasintel, curs | no |
+| pres-2025-r1 | sociopol | nicusor-dan | 7 | -11.1 | [-14.3, -7.9] | -0.7 | 0.06 | 0.000 | atlasintel, curs, verifield / atlasintel, curs | **yes** |
+| pres-2025-r1 | sociopol | victor-ponta | 6 | +12.2 | [+8.7, +15.8] | +5.4 | 0.44 | 0.000 | atlasintel, curs, verifield / atlasintel, curs | no |
+
+`ratio` is `|final| / |che early|`; `p if constant` is the probability that the final poll's sampling noise alone would raise the flag if the house's deviation had stayed at `che early` until the vote.
+
+### 11.1 Calibration grid
+
+No threshold is fitted. The grid is 19 points: `c1` and `c2` over their documented values, then one change at a time from the defaults (the window, the final measure, the minimum of early polls, the interval condition and the ballot regime of the early polls). At the baseline 6 units are evaluable and 2 flagged; `expected if constant` is the number of flags that sampling noise alone would raise if every evaluable house's deviation had stayed constant.
+
+| variation | value | evaluable | flagged | expected if constant | flagged only here | flagged only in baseline |
+|---|---|---|---|---|---|---|
+| baseline | METHODOLOGY defaults | 6 | 2 | 0.022 | - | - |
+| c1-1_c2-0.2 | 1 pp, 0.2 | 6 | 1 | 0.007 | - | pres-2025-r1/sociopol/others |
+| c1-1_c2-0.33 | 1 pp, 0.33 | 6 | 2 | 0.022 | - | - |
+| c1-1_c2-0.5 | 1 pp, 0.5 | 6 | 4 | 0.082 | pres-2025-r1/sociopol/crin-antonescu, pres-2025-r1/sociopol/victor-ponta | - |
+| c1-2_c2-0.2 | 2 pp, 0.2 | 6 | 1 | 0.007 | - | pres-2025-r1/sociopol/others |
+| c1-2_c2-0.5 | 2 pp, 0.5 | 6 | 4 | 0.082 | pres-2025-r1/sociopol/crin-antonescu, pres-2025-r1/sociopol/victor-ponta | - |
+| c1-3_c2-0.2 | 3 pp, 0.2 | 6 | 1 | 0.007 | - | pres-2025-r1/sociopol/others |
+| c1-3_c2-0.33 | 3 pp, 0.33 | 6 | 2 | 0.022 | - | - |
+| c1-3_c2-0.5 | 3 pp, 0.5 | 6 | 4 | 0.082 | pres-2025-r1/sociopol/crin-antonescu, pres-2025-r1/sociopol/victor-ponta | - |
+| c1-4_c2-0.2 | 4 pp, 0.2 | 6 | 1 | 0.007 | - | pres-2025-r1/sociopol/others |
+| c1-4_c2-0.33 | 4 pp, 0.33 | 6 | 2 | 0.022 | - | - |
+| c1-4_c2-0.5 | 4 pp, 0.5 | 6 | 4 | 0.082 | pres-2025-r1/sociopol/crin-antonescu, pres-2025-r1/sociopol/victor-ponta | - |
+| window-21 | 21 | 6 | 2 | 0.033 | - | - |
+| window-35 | 35 | 6 | 2 | 0.013 | - | - |
+| final-final_window_mean | final_window_mean | 6 | 1 | 0.012 | - | pres-2025-r1/sociopol/nicusor-dan |
+| final-m25_he | m25_he | 5 | 1 | - | - | pres-2025-r1/sociopol/others |
+| min-early-2 | 2 | 24 | 3 | 0.250 | pres-2025-r1/atlasintel/nicusor-dan | - |
+| no-early-interval | false (interval of che_early not required to exclude 0) | 6 | 2 | 0.022 | - | - |
+| early-final-ballot | early polls of the final ballot only | 6 | 1 | 0.209 | - | pres-2025-r1/sociopol/others |
+
+`c1` does not bind on this data: every evaluable `|che_early|` is at least 4.3 pp. Over the (`c1`, `c2`) points, the number of flagged units is 1 at `c2` = 0.2, 2 at `c2` = 0.33, 4 at `c2` = 0.5. The defaults are kept: nothing in the grid is a reason to move them, and they were not chosen to flag or spare any house.
+
+With `min_early_polls` = 2, 24 units are evaluable and pres-2025-r1/atlasintel/nicusor-dan is flagged in addition, in a house with no flag at the baseline: the pattern the caveat above describes (D-7), which this grid cannot tell apart from a change in that house's own polls.
+
+Descriptive only (ADR-0003): a flag says that the house's early-campaign deviation from the other houses' market was large and that its final poll was much closer to that market. It does not say why: opinion may have moved, the market may have moved, or the house may have changed its method. With few houses, the market of one house is the average of the others, so a large early deviation of one house that narrows also moves the market the other houses are compared with (see early_ref_houses, final_ref_houses). The thresholds c1 and c2 are METHODOLOGY defaults and are not validated: there is no ground truth for convergence.
+
+## 12. Trust score (M-5.1, provisional and internal)
+
+**Limits.** The score is provisional and internal ([ADR-0007](../decisions/0007-mvp-scope.md), [ADR-0010](../decisions/0010-grades-and-card-framing.md)): a grade needs final polls in at least 3 elections, and with at most 3 every grade is provisional. 3 of 4 houses are rated (AtlasIntel (`atlasintel`), CURS (`curs`), Sociopol (`sociopol`)); the others have no grade yet. A percentile is a rank among the rated houses: with 3 houses it moves in steps of 25, and a grade says how a house ranks among them, not an absolute level. The weights (accuracy 35%, bias 30%, transparency 15%, behaviour 10%, track record 10%) are the M-5.1 defaults and are not validated (M-5.4). The behaviour component counts a flag only when every rated house could be evaluated: M-3.3 and M-3.4 are evaluable for one house only (sections 10 and 11), so no flag changes a score. The shrinkage keeps the score at or below the stated maximum, so no house can reach grade A on 3 elections. Grades are provisional and internal, never final ratings.
+
+| house | elections | score | max score | grade (provisional, internal) | certainty |
+|---|---|---|---|---|---|
+| atlasintel | 3 | 66.25 | 75.0 | C | medium |
+| curs | 3 | 37.50 | 75.0 | F | medium |
+| sociopol | 3 | 46.25 | 75.0 | D | medium |
+| verifield | 1 | - | 62.5 | no grade yet | low |
+
+Percentile among the rated houses (0 to 100, higher is closer to the result, more consistent in direction, more transparent) and, in brackets, the raw value (pp for accuracy and bias, a percentage of items for transparency, a penalty rate for behaviour, elections for the track record):
+
+| house | accuracy (M-5.1a) | bias (M-5.1b) | transparency (M-5.1c) | behaviour (M-5.1d) | track record (M-5.1e) |
+|---|---|---|---|---|---|
+| atlasintel | 100 (-1.96) | 100 (3.27) | 50 (75.00) | 50 (0.00) | 50 (3.00) |
+| curs | 0 (0.34) | 0 (3.83) | 100 (85.71) | 50 (0.00) | 50 (3.00) |
+| sociopol | 50 (-0.10) | 50 (3.45) | 0 (73.33) | 50 (0.00) | 50 (3.00) |
+| verifield | not rated | not rated | not rated | not rated | not rated |
+
+The behaviour flags behind M-5.1d, per house (`not_in_basis`: the flag is shown but not scored, because not every rated house is evaluable):
+
+| house | part | units | status | reason |
+|---|---|---|---|---|
+| atlasintel | convergence | 0 flagged of 0 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+| atlasintel | herding | 0 flagged of 0 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+| curs | convergence | 0 flagged of 0 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+| curs | herding | 0 flagged of 0 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+| sociopol | convergence | 1 flagged of 1 evaluated (house, election) units: pres-2025-r1 (nicusor-dan) | not_in_basis | not_evaluable_for_every_house |
+| sociopol | herding | 0 flagged of 1 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+| verifield | convergence | 0 flagged of 0 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+| verifield | herding | 0 flagged of 0 evaluated (house, election) units | not_in_basis | not_evaluable_for_every_house |
+
+### 12.1 Sensitivity of the grades
+
+11 variants, fixed before the results were seen (T-043 Log), each changing one choice of the score: the election weights (R1 to R3), the accuracy measure (A1), the bias measure and the minimum of units (B1 to B3), the behaviour basis (H1, H2), the pool of houses (P1) and the component weights (W1). Each cell is the grade (and score) of the house under the variant; the baseline column is the default. 12 (variant, house) grades differ from the baseline.
+
+| variant | change | atlasintel | curs | sociopol | verifield |
+|---|---|---|---|---|---|
+| baseline | defaults (T-043) | C (66.25) | F (37.50) | D (46.25) | no grade yet |
+| R1 | equal election weights | C (66.25) | F (37.50) | D (46.25) | no grade yet |
+| R2 | recency half-life 2 years | C (66.25) | F (37.50) | D (46.25) | no grade yet |
+| R3 | recency half-life 8 years | C (66.25) | F (37.50) | D (46.25) | no grade yet |
+| A1 | accuracy = recency-weighted mae_common | C (66.25) | F (37.50) | D (46.25) | no grade yet |
+| B1 | bias over entities with >= 2 units | D (51.25) **changed** | D (52.50) **changed** | D (46.25) | no grade yet |
+| B2 | bias = mean over elections of \|m\| x P(side) | C (58.75) | D (52.50) **changed** | F (38.75) **changed** | no grade yet |
+| B3 | bias from b (net of the common miss) | C (58.75) | D (52.50) **changed** | F (38.75) **changed** | no grade yet |
+| H1 | behaviour on evaluated units only | C (67.50) | F (38.75) | D (43.75) | no grade yet |
+| H2 | behaviour strict | insufficient data **changed** | insufficient data **changed** | insufficient data **changed** | no grade yet |
+| P1 | pool = every house with a value | C (69.17) | D (50.00) **changed** | C (55.83) **changed** | no grade yet |
+| W1 | equal weights | C (60.00) | D (45.00) **changed** | D (45.00) | no grade yet |
+
+- atlasintel: the baseline grade (C) is the grade in 9 of 10 variants that give the house a grade.
+- curs: the baseline grade (F) is the grade in 5 of 10 variants that give the house a grade.
+- sociopol: the baseline grade (D) is the grade in 7 of 10 variants that give the house a grade.
+- Under the variant(s) H2, no house gets a score: behaviour is not evaluable for every house, and nothing is imputed.
+
+A grade that differs between variants shows how far the ranking among 3 houses depends on one choice of the score: a small difference between two inputs moves a house by a percentile step. The grades stay provisional and internal.
+
 ## Files
 
-`uv run sondaje report` writes, to `build/report/`: `variations.csv`, `rankings.csv`, `house_effects.csv`, `campaign_effects.csv`, `tests.csv`, `rank_stability.csv`, `he_stability.csv`, `che_stability.csv`, `test_stability.csv`, `effect_sizes.csv`, `time_matched.csv`, `coverage.csv`, `inventory.csv`, and this summary as `first-analysis.md`. Every CSV is in long form with a `variation_id` column where it covers the grid. The tables of section 8 are written by `uv run sondaje campaign-sensitivity` to `build/campaign_sensitivity/`.
+`uv run sondaje report` writes, to `build/report/`: `variations.csv`, `rankings.csv`, `house_effects.csv`, `campaign_effects.csv`, `tests.csv`, `herding.csv`, `rank_stability.csv`, `he_stability.csv`, `che_stability.csv`, `test_stability.csv`, `herding_stability.csv`, `effect_sizes.csv`, `time_matched.csv`, `coverage.csv`, `inventory.csv`, and this summary as `first-analysis.md`. Every CSV is in long form with a `variation_id` column where it covers the grid. The tables of section 8 are written by `uv run sondaje campaign-sensitivity` to `build/campaign_sensitivity/`. Sections 9 to 12 are computed in the same run with the defaults of `uv run sondaje bayes`, `herding`, `convergence` and `trust`; their own tables are written by those commands to `build/bayes/`, `build/herding/`, `build/convergence/` and `build/trust/`. The prior sensitivity of section 9 is read from `build/bayes/prior_sensitivity_summary.csv`, written by `uv run sondaje bayes --sensitivity`.

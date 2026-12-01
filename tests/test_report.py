@@ -8,6 +8,7 @@ fictitious 2099 data of :mod:`test_prep`; one smoke test runs on the real data.
 
 import dataclasses
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -18,19 +19,29 @@ from sondaje.config import MethodologyConfig
 from sondaje.metrics.errors import compute_errors
 from sondaje.metrics.market import MarketConfig, campaign_house_effects, campaign_rows
 from sondaje.metrics.relative import compute_relative
+from sondaje.pipeline import PIPELINE, run_pipeline
 from sondaje.prep import prepare
 from sondaje.report import (
     ALL_ELECTIONS,
     BANNED_WORDS,
     BASELINE,
     RULES,
+    Report,
     Variation,
     build_report,
+    herding_stability,
     rank_stability,
     sensitivity_grid,
     sign_stability,
     without_early_finals,
 )
+from sondaje.report_phase4 import (
+    PRIOR_SENSITIVITY_FILE,
+    _as_strings,
+    read_prior_sensitivity,
+    render_bias,
+)
+from sondaje.stats.bayes import SENSITIVITY_SUMMARY_COLUMNS, BayesResult
 from sondaje.stats.significance import compute_significance
 from test_prep import PARL, synthetic
 
@@ -99,6 +110,9 @@ def test_grid_covers_the_scope_of_the_task() -> None:
     assert {7.0, 14.0, 21.0} <= {v.market.bandwidth_days for v in values.values()}
     for name in (
         "methodology.share_base_priority",
+        "methodology.deff",
+        "methodology.herding_min_polls",
+        "methodology.campaign_days",
         "zero_floor",
         "weighting",
         "market.max_gap_days",
@@ -117,7 +131,7 @@ def test_grid_covers_the_scope_of_the_task() -> None:
 
 
 def test_baseline_is_the_default_pipeline(data_dir: Path) -> None:
-    report = build_report(data_dir, small_grid())
+    report = build_report(data_dir, small_grid(), phase4=False)
     run = report.baseline
     prepared = prepare(data_dir)
     metrics = compute_errors(prepared)
@@ -139,7 +153,7 @@ def test_baseline_is_the_default_pipeline(data_dir: Path) -> None:
 
 
 def test_variations_pass_their_parameter(data_dir: Path) -> None:
-    report = build_report(data_dir, small_grid())
+    report = build_report(data_dir, small_grid(), phase4=False)
     he = report.house_effects
     base = he[he["variation_id"] == BASELINE].set_index(["election_id", "pollster_id", "entity_id"])
     equal = he[he["variation_id"] == "weighting-equal"].set_index(base.index.names)
@@ -219,19 +233,40 @@ def test_sign_stability_uses_a_dead_band() -> None:
 # --- Markdown, wording and CLI --------------------------------------------------------------
 
 
+def _assert_neutral(text: str) -> None:
+    lowered = text.lower()
+    for word in BANNED_WORDS:
+        assert word not in lowered, word
+    assert not re.search(r"\bbad\b", lowered)
+
+
 def test_markdown_states_limitations_first_and_uses_neutral_words(data_dir: Path) -> None:
-    text = build_report(data_dir, small_grid()).markdown
+    text = build_report(data_dir, small_grid(), phase4=False).markdown
     limitations = text.index("## 1. Limitations")
     assert limitations < text.index("## 3. Accuracy")
     for phrase in ("Verified polls", "Data coverage", "preliminary", "0.25", "Sample of elections"):
         assert phrase in text[limitations : text.index("## Key figures")], phrase
     for rule in RULES:
         assert rule in text
-    assert text.index("## 7. Sensitivity") < text.index("## 8. Sensitivity of the campaign")
+    assert text.index("## 7. Sensitivity") < text.index("### 7.8 Herding")
+    assert text.index("### 7.8 Herding") < text.index("## 8. Sensitivity of the campaign")
     assert "### Baseline verdicts across the grid" in text
-    lowered = text.lower()
-    for word in BANNED_WORDS:
-        assert word not in lowered, word
+    assert "## 9." not in text
+    _assert_neutral(text)
+
+
+def test_phase4_on_data_without_trust_inputs_says_so(data_dir: Path) -> None:
+    # The synthetic data has no pollster affiliations registry: the score cannot be computed,
+    # and the report says so instead of leaving the section out or filling it in.
+    report = build_report(data_dir, small_grid())
+    assert report.phase4 is not None
+    assert report.phase4.trust is None
+    text = report.markdown
+    for heading in ("## 9.", "## 10.", "## 11.", "## 12."):
+        assert heading in text, heading
+    trust = text[text.index("## 12.") : text.index("## Files")]
+    assert "**Limits.** The trust score is not computed in this run" in trust
+    _assert_neutral(text)
 
 
 def test_cli_writes_the_tables_and_the_summary(
@@ -242,7 +277,15 @@ def test_cli_writes_the_tables_and_the_summary(
     argv = ["report", "--data-dir", str(data_dir), "--output", str(out_dir)]
     assert main([*argv, "--summary", str(summary)]) == 0
     assert "runs (baseline +" in capsys.readouterr().out
-    for name in ("rankings", "house_effects", "campaign_effects", "tests", "rank_stability"):
+    for name in (
+        "rankings",
+        "house_effects",
+        "campaign_effects",
+        "tests",
+        "rank_stability",
+        "herding",
+        "herding_stability",
+    ):
         assert (out_dir / f"{name}.csv").exists(), name
     text = summary.read_text(encoding="utf-8")
     assert text == (out_dir / "first-analysis.md").read_text(encoding="utf-8")
@@ -261,13 +304,217 @@ def test_build_report_needs_a_baseline(data_dir: Path) -> None:
         build_report(data_dir, sensitivity_grid()[1:])
 
 
-def test_real_data_report_smoke() -> None:
-    report = build_report(REPO_ROOT / "data")
+# --- Herding across the grid ----------------------------------------------------------------
+
+
+def _herding_rows(variation: str, ratios: dict[str, float | None]) -> list[dict[str, object]]:
+    return [
+        {
+            "variation_id": variation,
+            "election_id": "e1",
+            "pollster_id": "h",
+            "entity_id": entity,
+            "ratio": ratio if ratio is not None else math.nan,
+            "flag": pd.NA if ratio is None else bool(ratio < 0.5),
+            "status": "insufficient_data" if ratio is None else "ok",
+        }
+        for entity, ratio in ratios.items()
+    ]
+
+
+def test_herding_stability_lists_the_units_that_flip_and_the_evaluation_changes() -> None:
+    rows = _herding_rows(BASELINE, {"x": 0.8, "y": 0.4, "z": None})
+    rows += _herding_rows("flip", {"x": 0.45, "y": 0.4, "z": None})  # x flips on
+    rows += _herding_rows("more", {"x": 0.8, "y": 0.4, "z": 1.2})  # z becomes evaluated
+    rows += _herding_rows("same", {"x": 0.8, "y": 0.4, "z": None})
+    rows += _herding_rows("fewer", {"x": 0.8, "y": None, "z": None})  # y loses its evaluation
+    table = herding_stability(pd.DataFrame(rows)).set_index("variation_id")
+    assert table.loc[BASELINE, ["n_evaluated", "n_flagged"]].tolist() == [2, 1]
+    assert table.loc["flip", "flag_added"] == "e1/h/x"
+    assert table.loc["flip", "n_flagged"] == 2
+    assert table.loc["flip", "max_abs_d_ratio"] == pytest.approx(0.35)
+    assert table.loc["more", "evaluated_added"] == "e1/h/z"
+    assert table.loc["fewer", "evaluated_dropped"] == "e1/h/y"
+    assert table.loc["fewer", "flag_removed"] == "e1/h/y"
+    assert not bool(table.loc["same", "changed"])
+    assert table.loc[["flip", "more", "fewer"], "changed"].all()
+
+
+# --- Phase 4 on the real data ---------------------------------------------------------------
+
+UPSTREAM = {"errors", "relative", "campaign-accuracy", "bayes", "convergence", "herding", "trust"}
+
+
+@pytest.fixture(scope="module")
+def real_build(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The tables of the commands that the report's Phase 4 sections repeat."""
+    build = tmp_path_factory.mktemp("build")
+    run_pipeline(REPO_ROOT / "data", build, [s for s in PIPELINE if s.command in UPSTREAM])
+    return build
+
+
+@pytest.fixture(scope="module")
+def real_report(real_build: Path) -> Report:
+    return build_report(REPO_ROOT / "data", build_dir=real_build)
+
+
+def _section(text: str, heading: str) -> str:
+    start = text.index(heading)
+    end = text.find("\n## ", start + 1)
+    return text[start : end if end != -1 else len(text)]
+
+
+def test_real_data_report_smoke(real_report: Report) -> None:
+    report = real_report
     assert len(report.variations) == len(sensitivity_grid())
     base = report.rankings[report.rankings["variation_id"] == BASELINE]
     assert not base.empty
     assert set(report.rank_stability["metric"]) == {"ra", "mae", "b"}
     assert math.isfinite(float(base["ra"].dropna().abs().max()))
-    lowered = report.markdown.lower()
-    for word in BANNED_WORDS:
-        assert word not in lowered, word
+    _assert_neutral(report.markdown)
+
+
+def test_phase4_sections_state_their_limits_first(real_report: Report) -> None:
+    text = real_report.markdown
+    assert text.index("## 8.") < text.index("## 9.") < text.index("## 10.")
+    assert text.index("## 11.") < text.index("## 12.") < text.index("## Files")
+    for heading in ("## 9. ", "## 10. ", "## 11. ", "## 12. "):
+        body = _section(text, heading).split("\n\n", 1)[1]
+        assert body.startswith("**Limits.**"), heading
+    assert "preliminary" in _section(text, "## 9. ").split("**Result.**")[0]
+    for heading in ("## 10. ", "## 11. "):
+        limits = _section(text, heading).split("**Result.**")[0]
+        assert "one evaluable house" in limits
+        assert "`insufficient_data`" in limits
+    assert "provisional and internal" in _section(text, "## 12. ").split("\n\n")[1]
+    assert "### 11.1 Calibration grid" in text
+    assert "### 12.1 Sensitivity of the grades" in text
+
+
+def test_baseline_of_the_grid_is_the_commands_own_table(
+    real_report: Report, real_build: Path
+) -> None:
+    p4 = real_report.phase4
+    assert p4 is not None
+
+    def stored(*parts: str) -> pd.DataFrame:
+        return pd.read_csv(real_build.joinpath(*parts), dtype=str, keep_default_na=False)
+
+    ratios = stored("herding", "ratios.csv")
+    pd.testing.assert_frame_equal(_as_strings(p4.herding.ratios), ratios)
+    # The baseline rows of the section 7 grid are the same table.
+    baseline = real_report.herding[real_report.herding["variation_id"] == BASELINE]
+    pd.testing.assert_frame_equal(_as_strings(baseline.drop(columns="variation_id")), ratios)
+    pd.testing.assert_frame_equal(
+        _as_strings(p4.convergence.flags), stored("convergence", "flags.csv")
+    )
+    pd.testing.assert_frame_equal(
+        _as_strings(p4.calibration), stored("convergence", "calibration_grid.csv")
+    )
+    pd.testing.assert_frame_equal(_as_strings(p4.bayes.bias), stored("bayes", "bias.csv"))
+    assert p4.trust is not None
+    for name, frame in (
+        ("scores", p4.trust.scores),
+        ("components", p4.trust.components),
+        ("sensitivity", p4.trust.sensitivity),
+    ):
+        pd.testing.assert_frame_equal(_as_strings(frame), stored("trust", f"{name}.csv"))
+    # The counts in the text come from the same tables.
+    evaluated = int((ratios["status"] == "ok").sum())
+    assert f"{evaluated} of {len(ratios)} units evaluable" in real_report.markdown
+
+
+def test_herding_is_part_of_the_section_7_grid(real_report: Report) -> None:
+    long = real_report.herding
+    assert set(long["variation_id"]) == set(real_report.variations["variation_id"])
+    parameters = set(real_report.variations["parameter"].str.split(" ").str[0])
+    assert {"deff", "bandwidth_days", "herding_min_polls", "campaign_days"} <= parameters
+    grid = _section(real_report.markdown, "### 7.8 Herding").split("\n## ")[0]
+    for variation in ("bandwidth-7", "deff-1", "herding-min-polls-3", "campaign-days-60"):
+        assert f"| {variation} |" in grid
+    assert "units evaluated only in the variation" in grid
+
+
+def test_unevaluated_units_keep_their_reason_and_are_never_filled(real_report: Report) -> None:
+    assert real_report.phase4 is not None
+    ratios = real_report.phase4.herding.ratios
+    insufficient = ratios[ratios["status"] == "insufficient_data"]
+    assert len(insufficient) and insufficient["ratio"].isna().all()
+    assert (insufficient["reason"] != "").all()
+    text = _section(real_report.markdown, "## 10. ")
+    assert f"{len(insufficient)} units are `insufficient_data`" in text
+    for reason in set(insufficient["reason"]):
+        assert f"`{reason}`" in text
+
+
+def _baseline_summary(bayes: BayesResult) -> pd.DataFrame:
+    diag = bayes.diagnostics.set_index("name")["value"]
+    bias = bayes.bias
+    row = {
+        "variant": "baseline",
+        "description": "baseline (D-2)",
+        "converged": True,
+        "tau_b_median": float(diag["tau_b_posterior_median"]),
+        "tau_gamma_median": float(diag["tau_gamma_posterior_median"]),
+        "tau_eps_median": float(diag["tau_eps_posterior_median"]),
+        "n_m_excludes_0": int(((bias["m_ci90_low"] > 0) | (bias["m_ci90_high"] < 0)).sum()),
+        "n_m_changed": 0,
+        "n_b_excludes_0": int(((bias["b_ci90_low"] > 0) | (bias["b_ci90_high"] < 0)).sum()),
+        "n_b_changed": 0,
+        "max_abs_change_m": 0.0,
+        "max_abs_change_b": 0.0,
+    }
+    s9 = row | {
+        "variant": "S9",
+        "description": "tau_eps = 0",
+        "n_m_excludes_0": 20,
+        "n_m_changed": 11,
+    }
+    return pd.DataFrame([row, s9], columns=list(SENSITIVITY_SUMMARY_COLUMNS))
+
+
+def test_prior_sensitivity_is_read_only_when_it_matches_this_runs_baseline(
+    real_report: Report, tmp_path: Path
+) -> None:
+    assert real_report.phase4 is not None
+    bayes = real_report.phase4.bayes
+    table, note = read_prior_sensitivity(tmp_path, bayes)
+    assert table is None and "not part of this run" in note
+    path = tmp_path / PRIOR_SENSITIVITY_FILE
+    path.parent.mkdir()
+    summary = _baseline_summary(bayes)
+    summary.to_csv(path, index=False)
+    table, note = read_prior_sensitivity(tmp_path, bayes)
+    assert table is not None and list(table["variant"]) == ["baseline", "S9"]
+    assert "baseline row matches" in note
+    summary.loc[0, "n_m_excludes_0"] += 1  # a table from other data or settings
+    summary.to_csv(path, index=False)
+    table, note = read_prior_sensitivity(tmp_path, bayes)
+    assert table is None and "does not match" in note
+    assert read_prior_sensitivity(None, bayes)[0] is None
+
+
+def test_the_bias_section_names_the_variants_that_change_the_picture(
+    real_report: Report,
+) -> None:
+    p4 = real_report.phase4
+    assert p4 is not None
+    summary = _baseline_summary(p4.bayes)
+    shown = dataclasses.replace(
+        real_report, phase4=dataclasses.replace(p4, prior_sensitivity=summary)
+    )
+    text = render_bias(shown)
+    assert "| S9 | tau_eps = 0 |" in text
+    assert "S9 (tau_eps = 0): 20 `m` and" in text
+    assert "T-040 D-7" in text
+    absent = render_bias(real_report)
+    assert "Not part of this run" in absent and "| S9 |" not in absent
+
+
+def test_the_trust_section_labels_grades_provisional_and_internal(real_report: Report) -> None:
+    text = _section(real_report.markdown, "## 12. ")
+    assert "provisional and internal" in text
+    assert "(provisional, internal)" in text
+    assert "no grade yet" in text
+    assert "Under the variant(s) H2, no house gets a score" in text
+    assert "ADR-0010" in text

@@ -6,10 +6,11 @@ table. ``uv run sondaje site`` runs the same list (unless ``--skip-pipeline``). 
 other list of commands.
 
 Order. Every metric command reads only ``data/`` and recomputes what it needs in process; the
-only command that reads other commands' tables is ``trust`` (``BUILD_INPUTS`` in
+only command that requires other commands' tables is ``trust`` (``BUILD_INPUTS`` in
 ``sondaje.metrics.trust``, checked by ``tests/test_pipeline.py``), so it runs after the commands
-that write them. The site reads the tables of the steps that list
-them in ``tables`` and is built last.
+that write them. ``report`` also gets ``--build-dir``, but only to read the optional
+``bayes --sensitivity`` summary (T-046), which it checks against its own baseline. The site
+reads the tables of the steps that list them in ``tables`` and is built last.
 """
 
 import argparse
@@ -35,7 +36,8 @@ class PipelineStep:
     tables: tuple[str, ...] = ()
     """Tables (``<name>.csv``) the site loads from the output directory."""
     reads_build: bool = False
-    """The command also reads other commands' tables: it gets ``--build-dir``."""
+    """The command also reads other commands' tables: it gets ``--build-dir`` (``trust``
+    requires them; ``report`` reads the optional ``bayes --sensitivity`` summary)."""
     extra_args: tuple[str, ...] = ()
 
 
@@ -57,6 +59,7 @@ PIPELINE: tuple[PipelineStep, ...] = (
             "coverage",
             "inventory",
         ),
+        reads_build=True,
     ),
     PipelineStep(
         "campaign-accuracy",
@@ -66,8 +69,8 @@ PIPELINE: tuple[PipelineStep, ...] = (
     PipelineStep(
         "bayes", "bayes", ("bias", "house_election_error", "election_miss", "diagnostics")
     ),
-    PipelineStep("convergence", "convergence"),
-    PipelineStep("herding", "herding"),
+    PipelineStep("convergence", "convergence", ("flags",)),
+    PipelineStep("herding", "herding", ("ratios",)),
     PipelineStep(
         "trust",
         "trust",
