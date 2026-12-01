@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from markupsafe import escape
 
 from sondaje.cli import main
 from sondaje.report import BANNED_WORDS
@@ -689,16 +690,45 @@ def test_constant_verdict_is_softer_below_the_threshold(built, site_data) -> Non
         assert ("pu\u021bin" in expected) is soft
 
 
-def test_grid_side_never_draws_a_missing_value_as_close() -> None:
-    """The display rule of result_first.py: band from build/, edges included as in M-3.5."""
-    assert side(None, "ok", 2.0) == "missing"
-    assert side(float("nan"), "ok", 2.0) == "missing"
+def test_grid_side_reads_the_stored_category() -> None:
+    """T-036: the site reads poll_deviations.side; a row without one is never "close"."""
+    assert side(None, "ok", "close") == "missing"
+    assert side(float("nan"), "ok", "close") == "missing"
     assert side(0.4, "ok", None) == "unbanded"
-    assert side(0.4, "excluded", 2.0) == "excluded"
-    assert side(2.0, "ok", 2.0) == "close"
-    assert side(-2.0, "ok", 2.0) == "close"
-    assert side(2.01, "ok", 2.0) == "above"
-    assert side(-2.01, "ok", 2.0) == "below"
+    assert side(0.4, "ok", float("nan")) == "unbanded"
+    assert side(0.4, "excluded", "close") == "excluded"
+    assert side(2.0, "ok", "close") == "close"
+    assert side(-9.0, "ok", "above") == "above"  # the stored category, not the sign of e
+    assert side(2.01, "ok", "below") == "below"
+
+
+def test_grid_colour_follows_a_changed_stored_side(built, site_data) -> None:
+    """T-036: change a stored side in build/ and the pollster page changes with it."""
+    ro = Locale.load()
+    deviations = site_data.poll_deviations
+    candidates = deviations[
+        (deviations["status"] == "ok")
+        & (deviations["side"] == "above")
+        & ~deviations["is_others"].astype(bool)
+    ]
+    target = candidates.index[0]
+    pid = deviations.loc[target, "pollster_id"]
+    label = site_data.registry.entity_row(deviations.loc[target, "entity_id"])["short_name"]
+    value = ro.signed(deviations.loc[target, "e"], 1)
+    changed = deviations.copy()
+    changed.loc[target, "side"] = "below"
+    before = _render(SiteBuilder(site_data, ro).pollster(pid))
+    after = _render(
+        SiteBuilder(dataclasses.replace(site_data, poll_deviations=changed), ro).pollster(pid)
+    )
+    assert before != after
+    cell = '<td class="g g-{side}" title="{title}">{value}</td>'
+    above, below = (
+        cell.format(side=s, title=escape(f"{label}: {ro(f'grid.side_{s}')}"), value=value)
+        for s in ("above", "below")
+    )
+    assert after.count(below) == before.count(below) + 1
+    assert after.count(above) == before.count(above) - 1
 
 
 def test_site_pipeline_runs_campaign_accuracy(built) -> None:

@@ -136,6 +136,12 @@ empty `entity_id`). Sorted by
 | `weight` | float | recency weight `2^(−days_before / half_life_days)` (M-3.5) |
 | `status` | str | `ok`, `excluded`, `insufficient_data` |
 | `reason` | str | why the row is not `ok` |
+| `side` | str | `above`, `below` or `close` (abs(`e`) ≤ `band`, edges included): the side of the result the poll fell on (M-3.5, added by T-036). Empty when the row is not `ok`, for "others", when `e` is empty, or when there is no band |
+| `band` | float (pp) | the "close" band used for `side`: `house_summary.band` of the unit, else `common_miss.band` of the election and entity (added by T-036); empty when `side` is empty |
+| `band_source` | str | `unit` or `common_miss` (added by T-036); empty when `band` is empty |
+
+- 2026-12-01 (T-036): three columns added at the end of `poll_deviations.csv`:
+  `side`, `band`, `band_source` (rows above). No other column changed.
 
 ### 2. `house_summary.csv`: one row per (election, house, entity)
 Every house with at least one poll in the election × every named entity that

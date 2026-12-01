@@ -9,7 +9,9 @@ Four tables, plus the settings (T-034; the schema is in the task file):
 
 - :func:`poll_deviations`, one row per (poll, entity): the signed deviation
   ``e = 100·(s - r)`` (M-2.1) on the comparison basis of M-1.4, its sampling error (M-4.1),
-  ``z``, the recency weight ``w = 2^(-days_before / half_life_days)``, and a status.
+  ``z``, the recency weight ``w = 2^(-days_before / half_life_days)``, and a status; and,
+  for the rows that count, the side of the result (``above``, ``below``, ``close``) with the
+  band it was measured against (:func:`poll_sides`, T-036).
 - :func:`house_summaries`, one row per (election, house, entity): the recency-weighted mean
   deviation and its uncertainty, the direction shares, the final poll and the jump.
 - :func:`common_miss`, one row per (election, named entity): the mean deviation of the houses'
@@ -109,6 +111,17 @@ TWO_CANDIDATE_MIRROR = "two_candidate_mirror"
 N_METHOD_SAMPLE_SIZE = "n_method_sample_size"
 MIXED_SCOPES = "mixed_target_scopes"
 
+# Per poll row: the side of the result (T-036).
+SIDE_ABOVE = "above"
+SIDE_BELOW = "below"
+SIDE_CLOSE = CLOSE
+SIDES: tuple[str, ...] = (SIDE_ABOVE, SIDE_BELOW, SIDE_CLOSE)
+"""Values of ``poll_deviations.side`` (empty when the row is not classified)."""
+BAND_UNIT = "unit"
+BAND_COMMON = "common_miss"
+"""Values of ``poll_deviations.band_source``: the band of the house's unit, else the band of
+the common miss of the same election and entity."""
+
 REGIME_CHOICES: tuple[str, ...] = (FINAL_BALLOT, "all")
 """Values of :attr:`CampaignAccuracyConfig.regimes`."""
 
@@ -140,6 +153,9 @@ POLL_COLUMNS: tuple[str, ...] = (
     "weight",
     "status",
     "reason",
+    "side",
+    "band",
+    "band_source",
 )
 """Columns of ``build/campaign_accuracy/poll_deviations.csv``."""
 
@@ -419,6 +435,20 @@ def verdict(
     return UNCLEAR, reasons
 
 
+def poll_side(e: float, band: float) -> str:
+    """The side of the result one poll's deviation falls on (METHODOLOGY M-3.5, T-036).
+
+    ``close`` when ``|e| <= band`` (edges included, as the "close" rule of the verdict),
+    otherwise ``above`` or ``below`` by the sign of ``e``. Empty when ``e`` or ``band`` is
+    missing: a value without a band is never "close".
+    """
+    if e is None or band is None or pd.isna(e) or pd.isna(band):
+        return ""
+    if abs(float(e)) <= float(band) + EDGE_TOLERANCE:
+        return SIDE_CLOSE
+    return SIDE_ABOVE if e > 0 else SIDE_BELOW
+
+
 def common_verdict(
     ci_low: float, ci_high: float, band: float, n_above: int, n_below: int, n_houses: int
 ) -> tuple[str, list[str]]:
@@ -568,6 +598,9 @@ def poll_deviations(
                     "weight": weight,
                     "status": status,
                     "reason": _codes(row_reasons),
+                    "side": "",
+                    "band": math.nan,
+                    "band_source": "",
                 }
             )
     frame = pd.DataFrame.from_records(records, columns=list(POLL_COLUMNS))
@@ -826,6 +859,52 @@ def common_miss(
     return frame
 
 
+def poll_sides(
+    deviations: pd.DataFrame, summary: pd.DataFrame, common: pd.DataFrame
+) -> pd.DataFrame:
+    """``deviations`` with the stored per-poll category ``side``, ``band``, ``band_source``.
+
+    Implements METHODOLOGY M-3.5 (per-poll side, T-036). A row is classified only when it
+    counts (``status = ok``), names a party (not "others") and has a deviation ``e``. Its band
+    is the "close" band of the house's unit (``house_summary.band``, ``band_source = unit``)
+    or, when the unit has none (an ``insufficient_data`` unit), the band of the common miss of
+    the same election and entity (``common_miss.band``, ``band_source = common_miss``); with
+    neither, ``band`` and ``side`` stay empty. ``side`` is :func:`poll_side`. Rows that do not
+    count keep their ``e`` with every one of the three columns empty.
+    """
+    unit_band = {
+        (str(e), str(h), str(j)): float(b)
+        for e, h, j, b in summary[["election_id", "pollster_id", "entity_id", "band"]]
+        .dropna(subset=["band"])
+        .itertuples(index=False)
+    }
+    common_band = {
+        (str(e), str(j)): float(b)
+        for e, j, b in common[["election_id", "entity_id", "band"]]
+        .dropna(subset=["band"])
+        .itertuples(index=False)
+    }
+    frame = deviations.copy()
+    sides, bands, sources = [], [], []
+    for row in frame.itertuples(index=False):
+        side, band, source = "", math.nan, ""
+        if row.status == STATUS_OK and not row.is_others and pd.notna(row.e):
+            election_id, entity = str(row.election_id), str(row.entity_id)
+            key = (election_id, str(row.pollster_id), entity)
+            if key in unit_band:
+                band, source = unit_band[key], BAND_UNIT
+            elif (election_id, entity) in common_band:
+                band, source = common_band[(election_id, entity)], BAND_COMMON
+            side = poll_side(row.e, band)
+        sides.append(side)
+        bands.append(band)
+        sources.append(source)
+    frame["side"] = sides
+    frame["band"] = pd.Series(bands, index=frame.index, dtype=float)
+    frame["band_source"] = sources
+    return frame
+
+
 def verdicts(
     summary: pd.DataFrame,
     common: pd.DataFrame,
@@ -902,7 +981,7 @@ def analyze(
     summary = house_summaries(deviations, prepared, config)
     common = common_miss(deviations, prepared, config)
     return CampaignAccuracy(
-        polls=deviations,
+        polls=poll_sides(deviations, summary, common),
         summary=summary,
         common=common,
         verdicts=verdicts(summary, common, config),
