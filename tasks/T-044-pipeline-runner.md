@@ -192,6 +192,10 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   0 errors (91 warnings, pre-existing: entity colours).
 - The session fixture `built` of `tests/test_site.py` runs the full
   pipeline on the real data (it is also the "writes every directory" test).
+- 2026-12-02 (coordinator): review done. Running the six input commands and
+  `trust` by hand gives `build/trust/*.csv` byte-identical to the pipeline's.
+  **Owner decision:** `sondaje site` runs all 11 steps (not the old 7), so the
+  site never reads stale `trust` tables. The owner approved PR #49.
 
 ### Next steps
 None: the task is in review. If the coordinator asks for changes: `--steps`
