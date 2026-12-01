@@ -401,8 +401,7 @@ def _summary(
                 "n_new": int((own["change"] == NEW).sum()),
                 "n_common_changed": len(common),
                 "flipped": "; ".join(
-                    f"{_label(r)}: {r['baseline']} → {r['verdict']}"
-                    for _, r in flipped.iterrows()
+                    f"{_label(r)}: {r['baseline']} → {r['verdict']}" for _, r in flipped.iterrows()
                 ),
                 "common_changed": "; ".join(
                     f"{_label(r, house=False)}: {r['baseline']} → {r['verdict']}"
@@ -530,9 +529,7 @@ def key_findings(sens: CampaignSensitivity) -> list[str]:
         lost = [c.split(":")[0] for c in changes if c.endswith(f": {INSUFFICIENT}")]
         text = f"{_label(row)}: {row['baseline']} in the baseline"
         if moved:
-            text += "; " + ", ".join(
-                f"{c.split(': ')[1]} with `{c.split(': ')[0]}`" for c in moved
-            )
+            text += "; " + ", ".join(f"{c.split(': ')[1]} with `{c.split(': ')[0]}`" for c in moved)
         if lost:
             text += "; no verdict (insufficient_data) with " + ", ".join(f"`{v}`" for v in lost)
         lines.append(text + ".")

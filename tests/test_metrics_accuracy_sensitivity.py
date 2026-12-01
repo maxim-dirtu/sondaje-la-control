@@ -111,9 +111,10 @@ def test_a_hand_made_flip_when_every_poll_must_be_on_one_side() -> None:
     assert move["verdict"] == UNCLEAR and move["n"] >= 1 and "h1/alfa" in move["units"]
     summary = sens.summary.set_index("variation_id")
     assert summary.loc["consistency-1", "n_flip"] >= 1
-    assert "h1/alfa (parl-2099-cd): constant_above → unclear" in summary.loc[
-        "consistency-1", "flipped"
-    ]
+    assert (
+        "h1/alfa (parl-2099-cd): constant_above → unclear"
+        in summary.loc["consistency-1", "flipped"]
+    )
     stable = sens.stability.set_index("entity_id").loc["alfa"]
     assert not stable["stable"] and stable["n_flip"] == 1
     assert stable["changed_by"] == "consistency-1: unclear"

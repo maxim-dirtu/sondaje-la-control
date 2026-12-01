@@ -415,6 +415,101 @@ Every (house, entity) tested in at least one run. Presidential rounds as one uni
 | curs | aur | tested | -3.54 | 0.284 | 0.464 | **unstable** | window-21: 1 election(s) \| early-finals-excluded: 1 election(s) \| rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | - |
 | sociopol | aur | tested | +1.98 | 0.464 | 0.464 | **unstable** | rounds-combined: 2 election(s) \| attribution-party: 1 election(s) \| attribution-entity: 1 election(s) | window-21: parl-2024-cd, pres-2025-r1 \| early-finals-excluded: parl-2024-cd, pres-2025-r1 |
 
+## 8. Sensitivity of the campaign verdicts
+
+The M-3.5 verdicts (`sondaje campaign-accuracy`, ADR-0016) at the T-034 defaults and with one parameter changed at a time (T-036). A verdict describes where a house's polls fell relative to the official result (a systematic deviation or a statistical lean), never a motive. `flip`: a verdict in both runs, different; `lost`: a verdict in the baseline, `insufficient_data` in the variation; `new`: `insufficient_data` in the baseline, a verdict in the variation (not a flip). A baseline verdict is *stable* when no variation flips or loses it. The grid was fixed before it was run (T-036 Log). Tables: `uv run sondaje campaign-sensitivity` writes them to `build/campaign_sensitivity/`.
+
+- 17 (house, party) verdicts in the baseline (constant_above 9, constant_below 6, close 1, unclear 1); 13 are the same in all 13 variations.
+- curs/aur (parl-2024-cd): unclear in the baseline; constant_below with `half-life-14`, constant_below with `half-life-56`, constant_below with `equal-weights`, close with `ref-n-500`, constant_below with `consistency-2/3`.
+- curs/fd (parl-2024-cd): constant_above in the baseline; close with `band-min-2`.
+- curs/usr (parl-2024-cd): constant_above in the baseline; unclear with `half-life-56`, unclear with `equal-weights`, unclear with `consistency-1`.
+- atlasintel/crin-antonescu (pres-2025-r1): constant_above in the baseline; unclear with `equal-weights`, unclear with `consistency-1`.
+- New verdicts for units that are insufficient_data in the baseline (not flips): `min-polls-2` 13, `regimes-all` 3.
+- Common miss: 9 of 13 baseline categories are the same in all 13 variations; aur (parl-2024-cd) mixed → ref-n-500: close; pnl (parl-2024-cd) mixed → ref-n-500: close; sos (parl-2024-cd) all_below → band-min-2: close | ref-n-500: close; crin-antonescu (pres-2025-r1) close → ref-n-2000: mixed.
+
+### Verdict counts by variation
+
+| variation | parameter | value | with a verdict | constant_above | constant_below | close | unclear | insufficient_data | flip | lost | new | common miss changed |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| baseline | defaults | T-034 defaults | 17 | 9 | 6 | 1 | 1 | 55 | 0 | 0 | 0 | 0 |
+| half-life-14 | half_life_days | 14 days | 17 | 9 | 7 | 1 | 0 | 55 | 1 | 0 | 0 | 0 |
+| half-life-56 | half_life_days | 56 days | 17 | 8 | 7 | 1 | 1 | 55 | 2 | 0 | 0 | 0 |
+| equal-weights | half_life_days | equal weights (infinite half-life) | 17 | 7 | 7 | 1 | 2 | 55 | 3 | 0 | 0 | 0 |
+| band-min-0.5 | close_band_min_pp | 0.5 pp | 17 | 9 | 6 | 1 | 1 | 55 | 0 | 0 | 0 | 0 |
+| band-min-2 | close_band_min_pp | 2 pp | 17 | 8 | 6 | 2 | 1 | 55 | 1 | 0 | 0 | 1 |
+| ref-n-500 | close_ref_n | 500 | 17 | 9 | 6 | 2 | 0 | 55 | 1 | 0 | 0 | 3 |
+| ref-n-2000 | close_ref_n | 2000 | 17 | 9 | 6 | 1 | 1 | 55 | 0 | 0 | 0 | 1 |
+| consistency-2/3 | consistency_min | 2/3 | 17 | 9 | 7 | 1 | 0 | 55 | 1 | 0 | 0 | 0 |
+| consistency-1 | consistency_min | 1 (every poll) | 17 | 7 | 6 | 1 | 3 | 55 | 2 | 0 | 0 | 0 |
+| min-polls-2 | accuracy_min_polls | 2 | 30 | 13 | 10 | 1 | 6 | 42 | 0 | 0 | 13 | 0 |
+| min-polls-4 | accuracy_min_polls | 4 | 17 | 9 | 6 | 1 | 1 | 55 | 0 | 0 | 0 | 0 |
+| regimes-all | accuracy_regimes | all (other ballots too) | 20 | 11 | 6 | 1 | 2 | 52 | 0 | 0 | 3 | 0 |
+| result-domestic | result_scope (M-1.4) | every poll vs. the domestic result | 17 | 9 | 6 | 1 | 1 | 55 | 0 | 0 | 0 | 0 |
+
+### Baseline verdicts across the grid
+
+| election | house | party | baseline | stable | changes (variation: verdict) |
+|---|---|---|---|---|---|
+| parl-2024-cd | curs | aur | unclear | **depends** | half-life-14: constant_below \| half-life-56: constant_below \| equal-weights: constant_below \| ref-n-500: close \| consistency-2/3: constant_below |
+| parl-2024-cd | curs | fd | constant_above | **depends** | band-min-2: close |
+| parl-2024-cd | curs | pnl | constant_above | stable | - |
+| parl-2024-cd | curs | psd | constant_above | stable | - |
+| parl-2024-cd | curs | sos | close | stable | - |
+| parl-2024-cd | curs | udmr | constant_below | stable | - |
+| parl-2024-cd | curs | usr | constant_above | **depends** | half-life-56: unclear \| equal-weights: unclear \| consistency-1: unclear |
+| pres-2025-r1 | atlasintel | crin-antonescu | constant_above | **depends** | equal-weights: unclear \| consistency-1: unclear |
+| pres-2025-r1 | atlasintel | elena-lasconi | constant_above | stable | - |
+| pres-2025-r1 | atlasintel | george-simion | constant_below | stable | - |
+| pres-2025-r1 | atlasintel | nicusor-dan | constant_above | stable | - |
+| pres-2025-r1 | atlasintel | victor-ponta | constant_below | stable | - |
+| pres-2025-r1 | sociopol | crin-antonescu | constant_below | stable | - |
+| pres-2025-r1 | sociopol | elena-lasconi | constant_above | stable | - |
+| pres-2025-r1 | sociopol | george-simion | constant_below | stable | - |
+| pres-2025-r1 | sociopol | nicusor-dan | constant_below | stable | - |
+| pres-2025-r1 | sociopol | victor-ponta | constant_above | stable | - |
+
+### Direction of the changes
+
+| variation | change | from → to | n | units |
+|---|---|---|---|---|
+| half-life-14 | flip | unclear → constant_below | 1 | curs/aur (parl-2024-cd) |
+| half-life-56 | flip | constant_above → unclear | 1 | curs/usr (parl-2024-cd) |
+| half-life-56 | flip | unclear → constant_below | 1 | curs/aur (parl-2024-cd) |
+| equal-weights | flip | constant_above → unclear | 2 | curs/usr (parl-2024-cd); atlasintel/crin-antonescu (pres-2025-r1) |
+| equal-weights | flip | unclear → constant_below | 1 | curs/aur (parl-2024-cd) |
+| band-min-2 | flip | constant_above → close | 1 | curs/fd (parl-2024-cd) |
+| ref-n-500 | flip | unclear → close | 1 | curs/aur (parl-2024-cd) |
+| consistency-2/3 | flip | unclear → constant_below | 1 | curs/aur (parl-2024-cd) |
+| consistency-1 | flip | constant_above → unclear | 2 | curs/usr (parl-2024-cd); atlasintel/crin-antonescu (pres-2025-r1) |
+
+### New verdicts (insufficient_data in the baseline)
+
+| variation | verdict | n | units |
+|---|---|---|---|
+| min-polls-2 | constant_above | 4 | sociopol/aur (parl-2024-cd); sociopol/psd (parl-2024-cd); curs/elena-lasconi (pres-2025-r1); atlasintel/george-simion (pres-2025-r2) |
+| min-polls-2 | constant_below | 4 | sociopol/udmr (parl-2024-cd); curs/george-simion (pres-2025-r1); curs/nicusor-dan (pres-2025-r1); atlasintel/nicusor-dan (pres-2025-r2) |
+| min-polls-2 | unclear | 5 | sociopol/pnl (parl-2024-cd); sociopol/sos (parl-2024-cd); sociopol/usr (parl-2024-cd); curs/crin-antonescu (pres-2025-r1); curs/victor-ponta (pres-2025-r1) |
+| regimes-all | constant_above | 2 | curs/crin-antonescu (pres-2025-r1); curs/elena-lasconi (pres-2025-r1) |
+| regimes-all | unclear | 1 | curs/nicusor-dan (pres-2025-r1) |
+
+### Common miss across the grid
+
+| election | party | baseline | stable | changes (variation: category) |
+|---|---|---|---|---|
+| parl-2024-cd | aur | mixed | **depends** | ref-n-500: close |
+| parl-2024-cd | pnl | mixed | **depends** | ref-n-500: close |
+| parl-2024-cd | psd | mixed | stable | - |
+| parl-2024-cd | sos | all_below | **depends** | band-min-2: close \| ref-n-500: close |
+| parl-2024-cd | udmr | all_below | stable | - |
+| parl-2024-cd | usr | all_above | stable | - |
+| pres-2025-r1 | crin-antonescu | close | **depends** | ref-n-2000: mixed |
+| pres-2025-r1 | elena-lasconi | all_above | stable | - |
+| pres-2025-r1 | george-simion | all_below | stable | - |
+| pres-2025-r1 | nicusor-dan | close | stable | - |
+| pres-2025-r1 | victor-ponta | mixed | stable | - |
+| pres-2025-r2 | george-simion | all_above | stable | - |
+| pres-2025-r2 | nicusor-dan | all_below | stable | - |
+
 ## Files
 
-`uv run sondaje report` writes, to `build/report/`: `variations.csv`, `rankings.csv`, `house_effects.csv`, `campaign_effects.csv`, `tests.csv`, `rank_stability.csv`, `he_stability.csv`, `che_stability.csv`, `test_stability.csv`, `effect_sizes.csv`, `time_matched.csv`, `coverage.csv`, `inventory.csv`, and this summary as `first-analysis.md`. Every CSV is in long form with a `variation_id` column where it covers the grid.
+`uv run sondaje report` writes, to `build/report/`: `variations.csv`, `rankings.csv`, `house_effects.csv`, `campaign_effects.csv`, `tests.csv`, `rank_stability.csv`, `he_stability.csv`, `che_stability.csv`, `test_stability.csv`, `effect_sizes.csv`, `time_matched.csv`, `coverage.csv`, `inventory.csv`, and this summary as `first-analysis.md`. Every CSV is in long form with a `variation_id` column where it covers the grid. The tables of section 8 are written by `uv run sondaje campaign-sensitivity` to `build/campaign_sensitivity/`.

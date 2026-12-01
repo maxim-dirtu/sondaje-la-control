@@ -162,6 +162,20 @@ by guess. A row with no `e` or no band has an empty `side`, never "close".
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **Owner decision: target scope of `atlasintel-pres-2025-r1-20250413`.**
+  HotNews (`atlasintel-doc-020`, 27 Apr 2025) gives diaspora subgroup values
+  of the 10–13 Apr poll ("Față de precedentul sondaj AtlasIntel din perioada
+  10-13 aprilie 2025 [...] în diaspora [...] Nicușor Dan, cu 14.2% (în
+  scădere de la 20.7%)"), which by POLL_INGESTION §0.5 item 3 is evidence
+  that its sample included the diaspora (`residents_and_diaspora`, `total`);
+  but the same item names this poll as the example that stays `domestic`.
+  Either reclassify the poll (data fix with the quote in `notes`, inventory
+  link to doc-020, and the POLL_INGESTION example updated) or confirm that a
+  subgroup value quoted in an article on *another* poll is not enough. It
+  changes no verdict on the current data (T-036 Log).
+- **Option: a band for every poll row** from the row's own result share, so
+  that no `ok` cell of the grid is uncoloured (today 9 small-party cells of
+  `parl-2024-cd` have no band). Changes the site; owner decision.
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -281,16 +295,76 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   - **Result:** no data change; the `mixed_target_scopes` rule is right as
     written (each deviation against its own target). The rule of M-1.4 is
     unchanged.
+  - **Effect, for information** (a copy of `data/` under `build/`, not
+    committed, with the 10–13 Apr poll set to `total`): every AtlasIntel
+    `pres-2025-r1` verdict stays the same (Antonescu `constant_above`,
+    `mean_w` +3.45 → +3.80; Lasconi `constant_above`; Simion
+    `constant_below`, −7.55 → −8.08; Dan `constant_above`, +2.45 → +2.33;
+    Ponta `constant_below`), and no common-miss category changes. With every
+    poll against the domestic result (`result-domestic` in the grid) the
+    verdicts are also the same (Antonescu +3.45 → +2.45, still
+    `constant_above`). So the scope question does not move any verdict on
+    the current data.
+- 2026-12-01 (agent:opus T-036): **(b) result of the sensitivity run**
+  (`uv run sondaje campaign-sensitivity`; report §8). 17 (house, party)
+  verdicts in the baseline (9 `constant_above`, 6 `constant_below`, 1
+  `close`, 1 `unclear`; 55 `insufficient_data`).
+  - **Stable** (same verdict in all 13 variations), 13: CURS `parl-2024-cd`
+    PNL and PSD `constant_above`, UDMR `constant_below`, S.O.S. `close`;
+    AtlasIntel `pres-2025-r1` Lasconi and Dan `constant_above`, Simion and
+    Ponta `constant_below`; Sociopol `pres-2025-r1` Lasconi and Ponta
+    `constant_above`, Antonescu, Simion and Dan `constant_below`.
+  - **Depend on a parameter**, 4, each close to a threshold:
+    - CURS / AUR (`parl-2024-cd`), `unclear` in the baseline: the weighted
+      share of polls below the result is 0.73, just under 0.75, so it becomes
+      `constant_below` with a half-life of 14 or 56 days, equal weights, or
+      `consistency_min` 2/3; with `close_ref_n` 500 (band 3.4 pp) its interval
+      [−3.3, −0.3] fits the band and it becomes `close`.
+    - CURS / USR (`parl-2024-cd`), `constant_above`: the 90% interval starts
+      at +0.02 pp; with a 56-day half-life or equal weights it includes 0
+      (`unclear`); with `consistency_min` 1 the one early poll below the
+      result (−0.3 pp, 96 days out) makes it `unclear`.
+    - CURS / Forța Dreptei (`parl-2024-cd`), `constant_above` (+1.2 pp,
+      interval [+0.7, +1.7], band 1 pp floor): with a 2 pp floor it is
+      `close`.
+    - AtlasIntel / Antonescu (`pres-2025-r1`), `constant_above`: one early
+      poll below the result (−2.5 pp, 50 days out, 11% of the weight); with
+      equal weights it carries 25% and the interval includes 0, and with
+      `consistency_min` 1 it is not "every poll on one side"; `unclear` in
+      both.
+  - No verdict is lost (none becomes `insufficient_data`) in any variation;
+    `accuracy_min_polls` 4, `close_band_min_pp` 0.5, `close_ref_n` 2000 and
+    `result_scope = domestic` change nothing.
+  - **New verdicts, not flips:** `accuracy_min_polls` 2 gives 13 units a
+    verdict (4 `constant_above`, 4 `constant_below`, 5 `unclear`; including
+    the two AtlasIntel `pres-2025-r2` mirror candidates);
+    `accuracy_regimes = all` gives 3 (CURS `pres-2025-r1` Antonescu and
+    Lasconi `constant_above`, Dan `unclear`).
+  - **Common miss:** 9 of 13 categories are the same everywhere; all the
+    changes come from the band: `parl-2024-cd` AUR and PNL `mixed` → `close`
+    and S.O.S. `all_below` → `close` with `close_ref_n` 500 (S.O.S. also with
+    a 2 pp floor); `pres-2025-r1` Antonescu `close` → `mixed` with
+    `close_ref_n` 2000. The shared misses on Simion (both rounds), Lasconi,
+    Dan (round 2), USR and UDMR do not depend on any parameter of the grid.
+  - Reading: these verdicts describe systematic deviations of published polls
+    from the result; the four that depend on a parameter are near a stated
+    threshold, which says the evidence for their direction is thin; a verdict
+    says nothing about a motive (ADR-0003). No default change is proposed: each
+    change is a unit crossing one stated threshold, and no variation moves
+    the verdicts as a whole in one direction (CURS / AUR is `unclear` only at
+    the 28-day default, by a weighted share of 0.73 against 0.75, and becomes
+    `constant_below` at both 14 and 56 days; that is the edge of the
+    consistency rule, not evidence for another half-life).
 
 ### Next steps
 - [x] (a) stored `side` / `band` / `band_source`, site reads it, tests,
       site output identical.
 - [x] (c) AtlasIntel scope check (no data change; follow-up for 04-13).
-- [ ] (b) sensitivity module + `campaign-sensitivity` command + tests.
-- [ ] (b) report section "Sensitivity of the campaign verdicts"; regenerate
+- [x] (b) sensitivity module + `campaign-sensitivity` command + tests.
+- [x] (b) report section "Sensitivity of the campaign verdicts"; regenerate
       `docs/reports/first-analysis.md`.
-- [ ] Log the flips; effect of the 04-13 scope on the AtlasIntel verdicts.
-- [ ] METHODOLOGY M-3.5 + tunable-parameters lines.
+- [x] Log the flips; effect of the 04-13 scope on the AtlasIntel verdicts.
+- [x] METHODOLOGY M-3.5 + tunable-parameters lines.
 - [ ] Full checks, Outcome, status review.
 
 ## Outcome

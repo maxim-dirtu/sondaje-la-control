@@ -460,6 +460,15 @@ choices and their reasons are in the T-034 Log.
   poll that names `j` (as M-2.7), and is empty otherwise. The entities of an
   election are the named entities that at least one eligible poll compares
   (M-1.2), plus "others".
+- **Per-poll side** (stored in `poll_deviations.csv` since T-036, so the UI
+  reads it and does not classify): for a row that enters the summary (`ok`),
+  names an entity (not "others") and has an `e`, `side` is `close` when
+  `|e| ≤ band` (edges included), otherwise `above` or `below` by the sign of
+  `e`. `band` is the "close" band (below) of the house's unit, else, for a
+  unit without one (`insufficient_data`), the band of the common miss of the
+  same election and entity (`band_source` = `unit` or `common_miss`). With
+  no band, and for every other row, `side`, `band` and `band_source` are
+  empty: a value without a band is never "close".
 - **Different ballot.** A poll asked about a ballot that changed later (a
   candidate with at least `regime_min_dropped` pp later excluded or withdrawn,
   M-3.1) is renormalized by M-1.5 as if that candidate's voters split in
@@ -539,6 +548,15 @@ choices and their reasons are in the T-034 Log.
   units are `insufficient_data`, and the common miss rests on 3 to 4 houses
   (I-013). Sensitivity options of the command: `--half-life-days` and
   `--regimes all`.
+- **Sensitivity** (T-036): `sondaje campaign-sensitivity` (and section 8 of
+  `docs/reports/first-analysis.md`) reruns the verdicts with one parameter
+  changed at a time (`half_life_days` 14, 56, equal weights;
+  `close_band_min_pp` 0.5, 2; `close_ref_n` 500, 2000; `consistency_min` 2/3,
+  1; `accuracy_min_polls` 2, 4; `accuracy_regimes = all`; `result_scope =
+  domestic`). On the MVP data 13 of the 17 baseline verdicts are the same in
+  every variation; four sit near a threshold and change with the weighting,
+  the consistency share or the band (the list is in the report); no verdict
+  changes with `result_scope = domestic`. The defaults are unchanged.
 
 ---
 
@@ -691,12 +709,12 @@ T-020 task Log.
 | `require_early_interval` | true | M-3.3 | T-042 (sensitivity: false) |
 | `herding_flag` | 0.5 | M-3.4 | T-041 |
 | `herding_min_polls` | 5 | M-3.4 | T-041 |
-| `half_life_days` | 28 days | M-3.5 | T-034 (not validated; sensitivity: 14, 56) |
-| `accuracy_min_polls` | 3 | M-3.5 | T-034 |
-| `consistency_min` | 0.75 | M-3.5 | T-034 |
-| `close_ref_n`, `close_band_min_pp` | 1000, 1 pp | M-3.5 | T-034 |
+| `half_life_days` | 28 days | M-3.5 | T-034 (not validated); T-036 sensitivity 14, 56, equal weights: 1 to 3 of 17 verdicts change |
+| `accuracy_min_polls` | 3 | M-3.5 | T-034; T-036 sensitivity 2 (13 new verdicts), 4 (no change) |
+| `consistency_min` | 0.75 | M-3.5 | T-034; T-036 sensitivity 2/3, 1: 1 and 2 of 17 verdicts change |
+| `close_ref_n`, `close_band_min_pp` | 1000, 1 pp | M-3.5 | T-034; T-036 sensitivity 500, 2000 and 0.5, 2 pp: at most 1 verdict and 3 common-miss categories change |
 | `common_min_houses` | 3 | M-3.5 | T-034 |
-| `accuracy_regimes` | final_ballot | M-3.5 | T-034 (sensitivity: `all`) |
+| `accuracy_regimes` | final_ballot | M-3.5 | T-034; T-036 sensitivity `all`: 3 new verdicts, none changes |
 | `N0` | 3 | M-5.2 | T-043 |
 | Trust weights | see M-5.1 | M-5.1 | T-043 |
 
