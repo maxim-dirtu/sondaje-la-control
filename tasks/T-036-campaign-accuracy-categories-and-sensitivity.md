@@ -173,9 +173,12 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
   link to doc-020, and the POLL_INGESTION example updated) or confirm that a
   subgroup value quoted in an article on *another* poll is not enough. It
   changes no verdict on the current data (T-036 Log).
+  → no: the owner decided against the reclassification (2026-12-01); the
+  poll stays `domestic`.
 - **Option: a band for every poll row** from the row's own result share, so
   that no `ok` cell of the grid is uncoloured (today 9 small-party cells of
   `parl-2024-cd` have no band). Changes the site; owner decision.
+  → no: the owner decided against it (2026-12-01).
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
