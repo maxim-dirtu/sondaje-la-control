@@ -1,7 +1,7 @@
 ---
 id: T-043
 title: Trust score v1
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-040, T-041, T-042, T-005, T-034]
 owner: "agent:opus T-043"
@@ -457,6 +457,13 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
    `review`.~~ Done.
 6. Coordinator: review; owner decisions OI-1 … OI-3; METHODOLOGY M-5.5 text
    in a housekeeping PR.
+- 2026-12-01 (coordinator review): `uv sync; uv run pytest` 745 passed; ruff
+  check and format clean; `sondaje validate` 0 errors (91 pre-existing
+  warnings). Hand spot-check of AtlasIntel: recency-weighted `ra` from
+  `relative_accuracy.csv` = −1.9648 pp; max_j |m|·P(sign) from `bias.csv` =
+  3.3009 × 0.98953 = 3.2663 (USR); points 35 + 30 + 7.5 + 5 + 5 = 82.5;
+  score (3·82.5 + 3·50)/6 = 66.25, grade C, matching `scores.csv`. Status
+  `done`; OI-1 … OI-3 go to the owner with the PR.
 
 ## Outcome
 **Done (status `review`).** `uv run sondaje trust` reads the upstream build
