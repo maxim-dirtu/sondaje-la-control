@@ -17,11 +17,12 @@ import pandas as pd
 import pytest
 from markupsafe import escape
 
+from conftest import RealPipeline
 from sondaje.cli import main
 from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
 from sondaje.site.build import build_site, environment
-from sondaje.site.data import PIPELINE, PipelineError, load_site_data, run_pipeline
+from sondaje.site.data import PIPELINE, PipelineError, load_site_data
 from sondaje.site.fmt import Locale
 from sondaje.site.pages import EQUAL_WEIGHT_SHOW_PP, SiteBuilder
 from sondaje.site.result_first import SOFT_VERDICT_PP, side
@@ -301,11 +302,12 @@ def test_sources_page_lists_every_document_with_its_polls(index: SourceIndex) ->
 
 
 @pytest.fixture(scope="session")
-def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
-    """Run the pipeline and the site once on the real data: (build dir, site dir)."""
-    root = tmp_path_factory.mktemp("site")
-    build_dir, site_dir = root / "build", root / "build" / "site"
-    run_pipeline(REPO_ROOT / "data", build_dir)
+def built(
+    real_pipeline: RealPipeline,
+) -> tuple[Path, Path]:
+    """The pipeline's tables (shared) and the site built from them: (build dir, site dir)."""
+    build_dir = real_pipeline.build_dir
+    site_dir = build_dir / "site"
     build_site(
         build_dir,
         REPO_ROOT / "data",

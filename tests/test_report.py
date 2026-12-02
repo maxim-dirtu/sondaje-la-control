@@ -14,12 +14,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from conftest import RealPipeline
+from sondaje import report as report_module
 from sondaje.cli import main
 from sondaje.config import MethodologyConfig
 from sondaje.metrics.errors import compute_errors
 from sondaje.metrics.market import MarketConfig, campaign_house_effects, campaign_rows
 from sondaje.metrics.relative import compute_relative
-from sondaje.pipeline import PIPELINE, run_pipeline
 from sondaje.prep import prepare
 from sondaje.report import (
     ALL_ELECTIONS,
@@ -256,10 +257,19 @@ def test_markdown_states_limitations_first_and_uses_neutral_words(data_dir: Path
     _assert_neutral(text)
 
 
-def test_phase4_on_data_without_trust_inputs_says_so(data_dir: Path) -> None:
+@pytest.fixture(scope="module")
+def synthetic_report(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Report]:
+    """One report with the Phase 4 sections on the synthetic data, shared by the tests below."""
+    data = synthetic().write(tmp_path_factory.mktemp("synthetic") / "data")
+    return data, build_report(data, small_grid())
+
+
+def test_phase4_on_data_without_trust_inputs_says_so(
+    synthetic_report: tuple[Path, Report],
+) -> None:
     # The synthetic data has no pollster affiliations registry: the score cannot be computed,
     # and the report says so instead of leaving the section out or filling it in.
-    report = build_report(data_dir, small_grid())
+    report = synthetic_report[1]
     assert report.phase4 is not None
     assert report.phase4.trust is None
     text = report.markdown
@@ -271,12 +281,26 @@ def test_phase4_on_data_without_trust_inputs_says_so(data_dir: Path) -> None:
 
 
 def test_cli_writes_the_tables_and_the_summary(
-    data_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture
+    synthetic_report: tuple[Path, Report],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
 ) -> None:
+    # The report is built once per module; the full build runs in the pipeline on the real data
+    # (the `real_pipeline` fixture), so here the command receives the options and writes the files.
+    data, report = synthetic_report
+    calls: list[tuple[Path, Path | None]] = []
+
+    def build(data_dir: Path, *, build_dir: Path | None = None) -> Report:
+        calls.append((data_dir, build_dir))
+        return report
+
+    monkeypatch.setattr(report_module, "build_report", build)
     out_dir = tmp_path / "build" / "report"
     summary = tmp_path / "docs" / "reports" / "first-analysis.md"
-    argv = ["report", "--data-dir", str(data_dir), "--output", str(out_dir)]
-    assert main([*argv, "--summary", str(summary)]) == 0
+    argv = ["report", "--data-dir", str(data), "--output", str(out_dir)]
+    assert main([*argv, "--build-dir", str(tmp_path), "--summary", str(summary)]) == 0
+    assert calls == [(data, tmp_path)]
     assert "runs (baseline +" in capsys.readouterr().out
     for name in (
         "rankings",
@@ -290,7 +314,8 @@ def test_cli_writes_the_tables_and_the_summary(
         assert (out_dir / f"{name}.csv").exists(), name
     text = summary.read_text(encoding="utf-8")
     assert text == (out_dir / "first-analysis.md").read_text(encoding="utf-8")
-    # Regenerating gives the same file (no timestamps).
+    assert text == report.markdown
+    # Writing again gives the same file (no timestamps).
     assert main([*argv, "--summary", str(summary)]) == 0
     assert summary.read_text(encoding="utf-8") == text
 
@@ -343,20 +368,16 @@ def test_herding_stability_lists_the_units_that_flip_and_the_evaluation_changes(
 
 # --- Phase 4 on the real data ---------------------------------------------------------------
 
-UPSTREAM = {"errors", "relative", "campaign-accuracy", "bayes", "convergence", "herding", "trust"}
+
+@pytest.fixture(scope="module")
+def real_build(real_pipeline: RealPipeline) -> Path:
+    """The tables of the commands that the report's Phase 4 sections repeat (shared run)."""
+    return real_pipeline.build_dir
 
 
 @pytest.fixture(scope="module")
-def real_build(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The tables of the commands that the report's Phase 4 sections repeat."""
-    build = tmp_path_factory.mktemp("build")
-    run_pipeline(REPO_ROOT / "data", build, [s for s in PIPELINE if s.command in UPSTREAM])
-    return build
-
-
-@pytest.fixture(scope="module")
-def real_report(real_build: Path) -> Report:
-    return build_report(REPO_ROOT / "data", build_dir=real_build)
+def real_report(real_pipeline: RealPipeline) -> Report:
+    return real_pipeline.report
 
 
 def _section(text: str, heading: str) -> str:
