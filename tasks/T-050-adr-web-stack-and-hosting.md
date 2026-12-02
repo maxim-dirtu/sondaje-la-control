@@ -1,7 +1,7 @@
 ---
 id: T-050
 title: "ADR: public web stack, hosting, deployment and measurement"
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: []
 owner: agent (claude-opus)
@@ -136,23 +136,41 @@ without reopening the choice.
    writes the policy).
 
 ## Acceptance criteria
-- [ ] The draft ADR has every decision with alternatives and consequences, and
+- [x] The draft ADR has every decision with alternatives and consequences, and
       the sharing.md §14 table with each of the 12 points met or explicitly
       deferred.
-- [ ] The spike results are logged: one `og.png` and one `chart.png` from real
+- [x] The spike results are logged: one `og.png` and one `chart.png` from real
       `build/` values on Windows and Linux, sizes (`og.png` ≤ 300 KB),
       determinism, and a glyph check of "ș ț Ș Ț ă â î".
-- [ ] The host's redirect and header rules for sharing.md §14 points 5 and 7
+- [x] The host's redirect and header rules for sharing.md §14 points 5 and 7
       are written and checked against its documentation.
-- [ ] `docs/deploy.md` gives the owner a step-by-step setup with no secret in
+- [x] `docs/deploy.md` gives the owner a step-by-step setup with no secret in
       the repository.
-- [ ] The owner questions that remain (if any) are listed in the final report,
+- [x] The owner questions that remain (if any) are listed in the final report,
       each with a recommended default.
-- [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+- [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
       and `uv run sondaje validate` pass (no code is expected to change).
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **`_others` in public URLs (T-052).** The prototype generates
+  `/constatari/{p}/_others/…` pages (`entity_id` `_others`), but sharing.md
+  §2 allows only slugs (`^[a-z0-9]+(-[a-z0-9]+)*$`). Rename the path segment
+  (for example `altii`), or leave the pooled "others" row without a
+  single-finding page.
+- **Inline style attributes (T-052).** 120 prototype pages use `style="…"`;
+  the CSP of the ADR needs `style-src-attr 'unsafe-inline'` until they are
+  replaced by classes.
+- **Cedilla check (T-051).** Add U+015F/U+0163 (ş ţ, cedilla) and their
+  capitals to the excluded-characters scan; copy must use U+0219/U+021B.
+- **README repository map:** add a row for `docs/deploy.md` (README is
+  outside this task's scope).
+- **sharing.md §15 question 3 (snapshots):** the ADR proposes no versioned
+  paths and a data-version changelog (D9); mark the question answered when
+  T-057 adopts the policy.
+- **Site checks in CI (coordinator):** the ADR runs the full-site checks of
+  §14 point 11 in the deploy workflow, because CI does not run the pipeline
+  (T-044–T-046). Revisit if a deploy failing late becomes a problem.
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -307,12 +325,45 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   - The prototype has `/constatari/{p}/_others/…` routes: `_others` is not a
     slug under sharing.md §2 (`^[a-z0-9]+(-[a-z0-9]+)*$`). Follow-up.
 
+- 2026-12-02 (agent), **decisions** (details and alternatives in the draft
+  ADR): Python generator kept (D1); Cloudflare Pages free plan, Direct
+  Upload (D2); GitHub Actions + uv + `wrangler pages deploy`, manual until
+  launch, `data_version` = date of the last `data/` commit + short hash of
+  the built commit (D3); `--mode prelaunch|public` with the preview behind
+  Cloudflare Access (D4); SVG → resvg via `resvg-py` (D5); Inter plus Source
+  Serif 4 for the finding headline only (D6, a deliberate exception to "one
+  family": visual-language.md reserves the serif for the finding); Cloudflare
+  zone counts through the GraphQL API, no share parameter (D7); per-page
+  assets cached one day rather than a year, because their URLs are copied
+  without `?v=` (D8, a refinement of sharing.md §14 point 7); no versioned
+  paths (D9).
+- 2026-12-02 (agent): checks passed: `uv run pytest` (792 passed),
+  `uv run ruff check .`, `uv run ruff format --check .`,
+  `uv run sondaje validate` (0 errors, 91 warnings, unchanged).
+  `origin/main` had not moved (053f51f).
+
 ### Next steps
-1. Write the draft ADR `docs/decisions/draft-public-web-stack.md`.
-2. Write `docs/deploy.md` (owner checklist).
-3. Mark sharing.md §14 points 3, 4, 9 and §15 question 4.
-4. Run the checks, fill in Outcome, set `status: review`.
+None. Waiting for the coordinator's review.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+- **Delivered:**
+  - `docs/decisions/draft-public-web-stack.md` (D1–D9, alternatives,
+    consequences per task, the sharing.md §14 table, the host rules with
+    their local check);
+  - `docs/deploy.md` (owner checklist, steps 1–11, how a deploy runs,
+    secret hygiene);
+  - sharing.md §14 points 3, 4 and 9 and §15 question 4 marked, and a §16
+    changelog row;
+  - this Log with the documentation read and the spike results.
+- **Key commits:** `3b6e281` (start), `7bdd129` (spike Log), `b093631` (ADR,
+  deploy.md, sharing.md), and the review commit.
+- **No code or dependency change.** The spike stays in
+  `E:\Projects\sondaje-spike\T-050` (outside the repository).
+- **Known limitations:**
+  - Linux was checked on WSL 2 Ubuntu 26.04, not on the CI runner; the
+    determinism test of T-055 covers CI.
+  - The host rules were checked with the local emulator (`wrangler pages
+    dev`), not on Cloudflare's edge.
+  - That the preview access policy also covers the branch alias is
+    inferred from the documentation (deploy.md step 7 checks it).
+  - Free-tier numbers are as read on 2026-12-02.

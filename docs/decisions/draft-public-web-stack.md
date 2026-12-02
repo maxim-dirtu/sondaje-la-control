@@ -311,6 +311,80 @@ they would keep corrected numbers online and shareable.
 | 11 | CI checks | Fixture tests in `pytest` (URL builder, renderer hash); full-site checks gate the deploy workflow (D3 step 5) | T-055 |
 | 12 | Embeds (later) | Deferred to T-056: static `/incorporare/…` pages, with a `frame-ancestors` exception in `_headers` | T-056 |
 
+### Host rules for §14 points 5 and 7 (checked in the spike)
+These files were generated for a copy of the prototype's `build/site/` and
+served with `wrangler pages dev` 4.170.0 ("Parsed 138 valid redirect rules",
+"Parsed 7 valid header rules"). T-052 writes the generator; the rules are
+the contract.
+
+`_redirects` (first lines; one line per generated directory follows):
+
+```text
+/efecte-de-casa /efecte-de-casa/campanie/ 301
+/efecte-de-casa/ /efecte-de-casa/campanie/ 301
+/alegeri /alegeri/ 301
+/alegeri/parl-2024-cd /alegeri/parl-2024-cd/ 301
+/institute /institute/ 301
+/institute/atlasintel /institute/atlasintel/ 301
+```
+
+`_headers`, pre-launch mode:
+
+```text
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex, nofollow
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.png
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/*.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/*.csv
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  ! Content-Type
+  Content-Type: text/csv; charset=utf-8
+```
+
+Public mode: the same file without the `X-Robots-Tag` line. Once `--origin`
+is a custom domain, it adds:
+
+```text
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+```
+
+`curl` results:
+
+- `/institute`, `/institute/atlasintel` and
+  `/constatari/…/campanie` answered 301 to the slash form.
+- `/efecte-de-casa` and `/efecte-de-casa/` answered 301 to
+  `/efecte-de-casa/campanie/`.
+- `/institute/index.html` answered 308 (the host's own rule).
+- HTML, `og.png?v=…`, `data.csv` and `/assets/site.css?v=…` carried the
+  `Cache-Control` values of the D8 table.
+- With a `404.html`, `/nu-exista/` answered 404.
+- In public mode, `Host: sondaje.pages.dev` got `X-Robots-Tag: noindex`
+  and `127.0.0.1` did not.
+
+The emulator is not the production edge: T-052 repeats these checks
+against the first real deployment.
+
 ## Consequences
 - **T-051:** writes the pre-launch banner and placeholder copy, and adds the
   cedilla forms of ș and ț to the scan.
