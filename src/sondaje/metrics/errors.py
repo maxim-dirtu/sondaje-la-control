@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
+from sondaje.pipeline import add_output_argument
 from sondaje.prep import Prepared, PrepError, prepare
 
 if TYPE_CHECKING:
@@ -257,19 +258,15 @@ def register(subparsers: "Subparsers") -> None:
         description=(
             "Prepare the data (METHODOLOGY M-1), then compute the signed error, MAE, total "
             "error and log-odds accuracy of every eligible poll, and print them for the final "
-            "poll of each (election, house). With --output, also write entity_errors.csv, "
-            "poll_errors.csv and final_polls.csv to that directory."
+            "poll of each (election, house). Also write entity_errors.csv, poll_errors.csv and "
+            "final_polls.csv to the output directory (default build/errors; --output - writes "
+            "nothing)."
         ),
     )
     parser.add_argument(
         "--data-dir", type=Path, default=Path("data"), help="data directory (default: data)"
     )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help="directory for the CSV outputs (e.g. build/errors)",
-    )
+    add_output_argument(parser, "errors")
     parser.add_argument(
         "--zero-floor",
         type=float,

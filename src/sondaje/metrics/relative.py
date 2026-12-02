@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from sondaje.metrics.errors import ErrorMetrics, MetricsInputError, compute_errors
+from sondaje.pipeline import add_output_argument
 from sondaje.prep import OTHERS, PrepError, prepare
 
 if TYPE_CHECKING:
@@ -357,19 +358,14 @@ def register(subparsers: "Subparsers") -> None:
             "comparison set (M-2.8): the relative house effect per entity (M-2.5) and the "
             "relative accuracy (M-2.6). Descriptive only; the significance tests (M-4) are in "
             "'sondaje significance'. "
-            "With --output, also write comparison_sets.csv, house_effects.csv and "
-            "relative_accuracy.csv to that directory."
+            "Also write comparison_sets.csv, house_effects.csv and relative_accuracy.csv to the "
+            "output directory (default build/relative; --output - writes nothing)."
         ),
     )
     parser.add_argument(
         "--data-dir", type=Path, default=Path("data"), help="data directory (default: data)"
     )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help="directory for the CSV outputs (e.g. build/relative)",
-    )
+    add_output_argument(parser, "relative")
     parser.add_argument(
         "--weighting",
         choices=WEIGHTINGS,

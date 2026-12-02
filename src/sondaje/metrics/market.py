@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
+from sondaje.pipeline import add_output_argument
 from sondaje.prep import OTHERS, Prepared, PrepError, prepare
 
 if TYPE_CHECKING:
@@ -564,16 +565,14 @@ def register(subparsers: "Subparsers") -> None:
         description=(
             "Prepare data/ (METHODOLOGY M-1), fit the market average of every election, ballot "
             "regime and entity (M-3.1), and print each house's campaign house effect with its "
-            "90%% interval (M-3.2). With --output, also write campaign.csv, market.csv, "
-            "deviations.csv and effects.csv to that directory."
+            "90%% interval (M-3.2). Also write campaign.csv, market.csv, deviations.csv and "
+            "effects.csv to the output directory (default build/m3; --output - writes nothing)."
         ),
     )
     parser.add_argument(
         "--data-dir", type=Path, default=Path("data"), help="data directory (default: data)"
     )
-    parser.add_argument(
-        "--output", type=Path, default=None, help="directory for the CSV outputs (e.g. build/m3)"
-    )
+    add_output_argument(parser, "market")
     parser.set_defaults(handler=run)
 
 
