@@ -1,11 +1,11 @@
 ---
 id: T-050
 title: "ADR: public web stack, hosting, deployment and measurement"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: []
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-050-web-stack-adr
 methodology: []
 created: 2026-12-02
 updated: 2026-12-02
@@ -160,7 +160,16 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   Owner decisions of 2026-12-02 (free hosting chosen by T-050, Q6 host-level
   counts only, Q1 working name "Sondaje la Control" until T-059, Q4 grades by
   name at launch after the right of reply) are in Context and in PLAN.
+- 2026-12-02 (agent): task picked up on `task/T-050-web-stack-adr`
+  (worktree `E:\Projects\sondaje-wt\T-050`).
 
+### Next steps
+1. Run the pipeline and site build in the worktree to get real `build/`
+   values for the spike.
+2. Read the host documentation (Cloudflare Pages, Netlify, GitHub Pages).
+3. Renderer spike outside the repository (`E:\Projects\sondaje-spike\T-050`),
+   Windows then WSL Ubuntu.
+4. Write the draft ADR, `docs/deploy.md`, the sharing.md §14/§15 marks.
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
 known limitations.
