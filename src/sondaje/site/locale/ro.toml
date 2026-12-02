@@ -809,6 +809,22 @@ sensitivity = "În analiza de sensibilitate ({n} variante, fixate înainte de ca
 sensitivity_item = "{grade} în {k}"
 sensitivity_none = "fără notă în {k}"
 
+# The right of reply on the pollster card (T-053; docs/RIGHT_OF_REPLY.md §6). T-052 renders the
+# section "Răspunsul institutului" (title: grade.reply_link, anchor #replica) from
+# data/replies/, in one of these states. The house's own text is quoted verbatim, never
+# rewritten, and is not our copy (copy-guidelines §6).
+[reply]
+received = "Răspuns primit pe {date}, la rezultatele cu datele din {data_date}."
+received_late = "Răspuns primit pe {date}, după încheierea perioadei de replică ({deadline})."
+house_link = "Textul publicat de {name} pe site-ul propriu"
+objection_title = "Obiecția institutului și răspunsul nostru"
+answer_title = "Răspunsul nostru, din {date}"
+no_text = "Răspuns primit pe {date}, fără un text de publicat. Corecturile de date care au urmat sunt în lista de modificări."
+open = "Perioada de replică pentru aceste rezultate este deschisă până la {deadline}. Un răspuns primit în această perioadă apare aici."
+no_reply = "Nu am primit un răspuns până la {deadline}. Un răspuns trimis mai târziu se publică aici."
+earlier = "Răspunsuri la versiuni anterioare ale rezultatelor"
+how = "Cum funcționează dreptul la replică"
+
 [component]
 relative_accuracy = "Apropierea de rezultat"
 systematic_bias = "Abaterea în aceeași direcție"
