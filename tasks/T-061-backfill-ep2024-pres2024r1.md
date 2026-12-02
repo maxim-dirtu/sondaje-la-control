@@ -1,11 +1,11 @@
 ---
 id: T-061
 title: "Backfill, part 1: analysis scope switch, EP 2024 and Presidential 2024 R1 results, poll coverage"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: []
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-061-backfill-part1
 methodology: [M-1]
 created: 2026-12-02
 updated: 2026-12-02
