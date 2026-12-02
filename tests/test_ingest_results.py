@@ -1,6 +1,7 @@
 """Tests for ``sondaje ingest-results`` (T-010), on small fictitious fixtures, offline."""
 
 import csv
+import dataclasses
 import datetime as dt
 import io
 import json
@@ -14,11 +15,15 @@ from sondaje.ingest import results as ingest_results
 from sondaje.ingest.results import (
     BEC_PDF,
     BEC_REPORT,
+    COUNTY_PREFIX,
+    COUNTY_PVS_LAYOUT,
+    EUROPEAN_PV_FIELDS,
     PARLIAMENTARY_PV_FIELDS,
     PV_JSON,
     SOURCES,
     STATIONS,
     STATIONS_POSTAL,
+    BecControl,
     Difference,
     Document,
     ElectionSource,
@@ -373,10 +378,19 @@ def test_unknown_contestant_stops(fixture_copy: DataDirFactory) -> None:
 # --- Configuration and CLI ---------------------------------------------------------------------
 
 
-def test_sources_cover_the_mvp_elections() -> None:
-    assert set(SOURCES) == {"parl-2024-cd", "pres-2025-r1", "pres-2025-r2"}
+def test_sources_cover_the_mvp_and_backfill_elections() -> None:
+    assert set(SOURCES) == {
+        "parl-2024-cd",
+        "pres-2025-r1",
+        "pres-2025-r2",
+        "ep-2024",
+        "pres-2024-r1",
+    }
     for election_id, source in SOURCES.items():
         assert source.election_id == election_id
+        assert all(document.url.startswith("https://") for document in source.documents)
+        if source.layout == COUNTY_PVS_LAYOUT:
+            continue
         assert [document.key for document in source.documents] == [
             PV_JSON,
             BEC_PDF,
@@ -384,7 +398,148 @@ def test_sources_cover_the_mvp_elections() -> None:
             STATIONS,
             STATIONS_POSTAL,
         ]
-        assert all(document.url.startswith("https://") for document in source.documents)
+
+
+def test_ep_2024_reads_every_bureau_and_a_complete_bec_control() -> None:
+    source = SOURCES["ep-2024"]
+    bureaus = [d.key for d in source.documents if d.key.startswith(COUNTY_PREFIX)]
+    assert len(bureaus) == len(set(bureaus)) == 48  # 41 counties, 6 sectors, abroad
+    assert bureaus[-1] == f"{COUNTY_PREFIX}SR"
+    assert source.bec_control is not None
+    assert sum(source.bec_control.votes.values()) == source.bec_control.fields["e"]
+    assert set(source.contestant_ids) <= set(source.bec_control.votes)
+
+
+# --- Per-bureau layout (county_pvs) ------------------------------------------------------------
+
+EP = "ep-2099"
+EP_BASE = "https://example.org/aep/ep-2099"
+EP_BUREAUS = {
+    # code: (county nce, report type, (a, b, e, f), votes for ALFA EUROPEAN, BETA, GAMA)
+    "AB": ("1", "EUP_BEJ", (1000, 600, 580, 20), (300, 200, 80)),
+    "S1": ("44", "EUP_BESMB", (500, 300, 290, 10), (100, 100, 90)),
+    "SR": ("43", "EUP_BESVS", (0, 100, 98, 2), (50, 30, 18)),
+}
+EP_NAMES = ("PARTIDUL ALFA EUROPEAN", "PARTIDUL BETA", "ALIANȚA GAMA")
+EP_CONTROL = BecControl(
+    fields={"a": 1500, "b": 1000, "e": 968, "f": 32},
+    votes={"PARTIDUL ALFA EUROPEAN": 450, "PARTIDUL BETA": 330, "ALIANȚA GAMA": 188},
+)
+EP_SOURCE = ElectionSource(
+    election_id=EP,
+    category="EUP",
+    pv_fields=EUROPEAN_PV_FIELDS,
+    station_fields=StationFields(valid_votes="e"),
+    postal_fields=None,
+    layout=COUNTY_PVS_LAYOUT,
+    documents=(
+        Document(BEC_REPORT, f"{EP_BASE}/bec_scan.pdf", "pdf_image"),
+        Document(STATIONS, f"{EP_BASE}/pv_final_cntry_eup.csv", "csv"),
+        *(
+            Document(f"{COUNTY_PREFIX}{code}", f"{EP_BASE}/pv_{code.lower()}_final.json", "json")
+            for code in EP_BUREAUS
+        ),
+    ),
+    bec_control=EP_CONTROL,
+    contestant_ids={"PARTIDUL ALFA EUROPEAN": "alfa"},
+)
+
+
+def _bureau_json(report_type: str, fields: tuple[int, ...], votes: tuple[int, ...]) -> bytes:
+    table = {
+        "report_type_code": report_type,
+        "fields": [{"name": n, "value": str(v)} for n, v in zip("abef", fields, strict=True)],
+        "votes": [
+            {"candidate": name, "party": None, "votes": str(v)}
+            for name, v in zip(EP_NAMES, votes, strict=True)
+        ],
+    }
+    scopes = {"CNTY": {"categories": {"EUP": {"table": {"1": table}}}}}
+    return json.dumps({"stages": {"FINAL": {"enabled": True, "scopes": scopes}}}).encode()
+
+
+def _ep_web() -> dict[str, bytes]:
+    header = ["precinct_county_nce", "a", "b", "e", "f", *(f"{n}-voturi" for n in EP_NAMES)]
+    lines = [",".join(header)]
+    files = {f"{EP_BASE}/bec_scan.pdf": SCAN}
+    for code, (nce, report_type, fields, votes) in EP_BUREAUS.items():
+        files[f"{EP_BASE}/pv_{code.lower()}_final.json"] = _bureau_json(report_type, fields, votes)
+        lines.append(",".join(str(value) for value in (nce, *fields, *votes)))
+    files[f"{EP_BASE}/pv_final_cntry_eup.csv"] = ("\n".join(lines) + "\n").encode()
+    return files
+
+
+def _ep_data(fixture_copy: DataDirFactory) -> DataDir:
+    data = fixture_copy("example")
+    elections = data.read_bytes("registry/elections.csv")
+    data.write_bytes(
+        "registry/elections.csv",
+        elections + b"ep-2099,european,european_parliament,1,2099-06-07,"
+        b"European Parliament election 2099,held,https://example.org/bec/ep-2099,official,"
+        b"2099-06-20,true,Fictitious example.\n",
+    )
+    return data
+
+
+def run_ep_ingest(data: DataDir, files: dict[str, bytes], source: ElectionSource = EP_SOURCE):
+    def pdf_text(content: bytes) -> str:
+        raise AssertionError("the per-bureau layout reads no PDF")
+
+    return ingest(
+        EP,
+        data.root,
+        sources={EP: source},
+        fetch=files.__getitem__,
+        pdf_text=pdf_text,
+        today=TODAY,
+    )
+
+
+def test_county_layout_sums_the_bureau_pvs(fixture_copy: DataDirFactory) -> None:
+    data = _ep_data(fixture_copy)
+    report = run_ep_ingest(data, _ep_web())
+
+    assert report.station_differences == []
+    assert (report.bec_votes_checked, report.bec_fields_checked) == (3, 4)
+    errors = [issue for issue in data.issues() if issue.severity is Severity.ERROR]
+    assert errors == []
+
+    text = data.read_bytes(f"elections/{EP}/results.csv").decode("utf-8")
+    results = list(csv.DictReader(io.StringIO(text, newline="")))
+    votes = {(row["scope"], row["entity_id"]): int(row["votes"]) for row in results}
+    assert votes["domestic", "alfa"] == 400
+    assert votes["diaspora", "alfa"] == 50
+    assert votes["total", "alfa"] == 450
+    sources = {row["scope"]: row["source_url"] for row in results}
+    assert sources == {
+        "domestic": f"{EP_BASE}/pv_final_cntry_eup.csv",
+        "diaspora": f"{EP_BASE}/pv_sr_final.json",
+        "total": f"{EP_BASE}/bec_scan.pdf",
+    }
+    text = data.read_bytes(f"elections/{EP}/results_totals.csv").decode("utf-8")
+    totals = {row["scope"]: row for row in csv.DictReader(io.StringIO(text, newline=""))}
+    assert [totals[s]["valid_votes"] for s in ("domestic", "diaspora", "total")] == [
+        "870",
+        "98",
+        "968",
+    ]
+    assert "give the same valid votes" in totals["domestic"]["notes"]
+
+
+def test_county_layout_stops_when_the_bec_control_differs(fixture_copy: DataDirFactory) -> None:
+    data = _ep_data(fixture_copy)
+    control = BecControl(fields={**EP_CONTROL.fields, "e": 969}, votes=EP_CONTROL.votes)
+    source = dataclasses.replace(EP_SOURCE, bec_control=control)
+    with pytest.raises(IngestError, match="field e: PVs 968, BEC PV 969"):
+        run_ep_ingest(data, _ep_web(), source)
+    assert not (data.root / "elections" / EP / "results.csv").exists()
+
+
+def test_contestant_ids_must_name_a_registry_entity(fixture_copy: DataDirFactory) -> None:
+    data = _ep_data(fixture_copy)
+    source = dataclasses.replace(EP_SOURCE, contestant_ids={"PARTIDUL ALFA EUROPEAN": "zzz"})
+    with pytest.raises(IngestError, match="'zzz' is not a registry entity"):
+        run_ep_ingest(data, _ep_web(), source)
 
 
 def test_cli_registers_ingest_results() -> None:

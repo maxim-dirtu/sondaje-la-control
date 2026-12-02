@@ -1,0 +1,49 @@
+election_id,scope,entity_id,votes,source_url,source_type,retrieved_at,verified,notes
+ep-2024,domestic,psd-pnl,4296761,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,alianta-aur,1304075,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,adu,744528,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,udmr,576994,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,sos,421583,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,reper,314285,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,nicolae-stefanuta,263374,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,vlad-gheorghe,210848,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,partidul-diaspora-unita,145116,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,pusl,130564,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,dumitru-sosoaca,76479,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,partidul-patriotilor,64364,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,prm,57649,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,paula-pirvanescu,50161,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,partidul-alternativa-dreapta,38936,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,domestic,rs,36502,https://prezenta.roaep.ro/europarlamentare09062024/data/csv/sicpv/pv_final_cntry_eup.csv,official,2026-12-02,true,Sum of the in-country bureau PVs (county and Bucharest sector bureaus).
+ep-2024,diaspora,psd-pnl,44925,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,adu,34373,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,alianta-aur,30830,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,sos,28457,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,reper,20418,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,partidul-diaspora-unita,14827,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,nicolae-stefanuta,12422,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,vlad-gheorghe,10782,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,dumitru-sosoaca,3765,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,udmr,2186,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,pusl,1838,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,prm,1623,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,partidul-alternativa-dreapta,1345,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,partidul-patriotilor,1076,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,paula-pirvanescu,926,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,diaspora,rs,617,https://prezenta.roaep.ro/europarlamentare09062024/data/json/sicpv/pv/pv_sr_final.json,official,2026-12-02,true,PV of the bureau for the polling stations abroad.
+ep-2024,total,psd-pnl,4341686,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,alianta-aur,1334905,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,adu,778901,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,udmr,579180,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,sos,450040,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,reper,334703,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,nicolae-stefanuta,275796,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,vlad-gheorghe,221630,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,partidul-diaspora-unita,159943,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,pusl,132402,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,dumitru-sosoaca,80244,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,partidul-patriotilor,65440,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,prm,59272,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,paula-pirvanescu,51087,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,partidul-alternativa-dreapta,40281,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
+ep-2024,total,rs,37119,https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf,official,2026-12-02,true,Sum of all bureau PVs; equals the BEC national PV.
