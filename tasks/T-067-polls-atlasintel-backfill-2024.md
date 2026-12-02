@@ -223,6 +223,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   and at main into the same path: 193 files, 0 differences. Spot check:
   `atlasintel-pres-2024-r1-20241112` matches `atlasintel-doc-022` page 5
   ("[Voturi valide]") for all 14 candidates (Ciolacu 25.4 … Predoiu 0.5).
+- 2026-12-02 (coordinator), **owner decisions on PR #61:** the 15–20 Nov
+  sponsor stays `not_disclosed`; HotNews is kept as co-branding on the
+  20–22 Nov poll; Digi24 is kept as the media client of the EP poll; the
+  15–20 Nov time series, the second-choice question and the April 2024
+  scenarios are not recorded.
 
 ## Outcome
 Status: **review**. Branch `task/T-067-polls-atlasintel-backfill` (commits `T-067: ...`;
