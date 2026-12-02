@@ -253,6 +253,15 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   same block; tests (`test_a_stored_flag_changes_the_pages_with_its_caveat`)
   raise a flag in the stored tables and check the timeline, the final-poll finding
   and the pollster pages.
+- 2026-12-02 (coordinator): review done; the test suite now takes 9.5 min.
+  Spot check on `constatari/sociopol/nicusor-dan/pres-2025-r1/campanie/`
+  matches `convergence/flags.csv` and `herding/ratios.csv`.
+  **Owner decisions (PR #51):** (1) the `campaign_days` 60/180 variants stay
+  in the full §7 grid, so 7 of 58 campaign house-effect signs are unstable;
+  (2) §9 reads the prior-sensitivity table from `build/bayes/` (run `bayes
+  --sensitivity` before regenerating the committed report); (3) "semnal" /
+  "fără semnal" stays on the internal prototype, and the public wording goes
+  to T-051. The owner approved PR #51.
 
 ### Next steps (updated with each commit)
 1. Done: A (report), B (site), checks run (`uv sync; uv run pytest` 779 passed;
