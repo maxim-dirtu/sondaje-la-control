@@ -1,7 +1,7 @@
 ---
 id: T-051
 title: Romanian copy guidelines, reviewed site copy and the public methodology page
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-043]
 owner: agent (claude-opus)
@@ -298,6 +298,12 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
    the methodology page, sharing.md section 13; full checks pass.
 2. Waiting: the owner's review of the sample (Outcome); apply the changes the
    coordinator collects, on this branch.
+- 2026-12-02 (coordinator): review passed. Checks rerun (806 passed; ruff,
+  format, validate 0 errors), also on a throw-away merge with T-066.
+  Spot check: `verdict.line_constant_below` renders on
+  `/institute/atlasintel/` as "George Simion constant mai jos decât
+  rezultatul (−7,5 p.p. în medie)"; `/institute/verifield/` shows "Fără notă
+  deocamdată". The owner's review of the sample pages is asked with the PR.
 
 ## Outcome
 **Status: review** (the owner's sample review is still to come; see below).
