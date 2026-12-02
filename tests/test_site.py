@@ -31,10 +31,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SITE_SRC = REPO_ROOT / "src" / "sondaje" / "site"
 BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ", "intenționat", "plătit")
 BANNED_GRADE = re.compile(
-    r"\b(worst|bad|unreliable|cel mai prost|prost|proastă|cel mai rău|cea mai rea|nefiabil\w*"
-    r"|de neîncredere|neserios\w*)\b"
+    r"\b(worst|bad|unreliable|suspicious|cel mai prost|prost|proastă|cel mai rău|cea mai rea"
+    r"|nefiabil\w*|de neîncredere|neserios\w*|suspicios\w*|suspect\w*)\b"
 )
-"""T-045 (ADR-0003): a grade names what a number measures, never a judgement of the house."""
+"""T-045, T-046 (ADR-0003): a grade or a flag names what a number measures or a pattern in the
+polls, never a judgement of the house."""
 
 # --- routes ---------------------------------------------------------------------------------
 
@@ -146,7 +147,7 @@ def test_locale_uses_neutral_language(ro: Locale) -> None:
     words = re.sub(r"\{[^}]*\}", " ", copy)  # placeholders are code identifiers, not copy
     assert not BANNED_GRADE.search(words), BANNED_GRADE.search(words)
     # Every T-045 string (grade, components, reasons, explanation, pooled bias) is covered.
-    for section in ("grade", "component", "reason", "explain", "pooled"):
+    for section in ("grade", "component", "reason", "explain", "pooled", "behaviour"):
         assert isinstance(ro.raw(section), dict) and ro.raw(section), section
 
 
@@ -1148,8 +1149,10 @@ def test_leaderboard_lists_grades_by_stored_score_then_unranked(built, site_data
         row = section[section.rfind("<tr", 0, at) :].split("</tr>", 1)[0]
         assert ro("leaderboard.not_ranked") in row
     home = _page(site_dir, routes.HOME)
-    for key in ("herding", "convergence"):
-        assert ro(f"home.unavailable_{key}") in home
+    # T-046: the herding and convergence flags are shown, so the "not available yet" list is gone.
+    assert 'id="h-unavailable"' not in home
+    for key in ("herding", "convergence", "title"):
+        assert not ro.has(f"home.unavailable_{key}")
     for key in ("grade", "model", "transparency"):
         assert not ro.has(f"home.unavailable_{key}")
 
@@ -1161,3 +1164,233 @@ def test_missing_trust_output_stops_the_build(built, tmp_path: Path) -> None:
     (copy / "trust" / "scores.csv").unlink()
     with pytest.raises(PipelineError, match=r"scores\.csv; run without --skip-pipeline"):
         load_site_data(copy, REPO_ROOT / "data")
+
+
+# --- T-046: the herding and convergence flags -----------------------------------------------
+
+BEHAVIOUR_STATE = re.compile(r'data-behaviour="(convergence|herding)" data-state="(flag|none|na)"')
+
+
+def _states(html: str) -> dict[str, str]:
+    return dict(BEHAVIOUR_STATE.findall(html))
+
+
+def _block(html: str, kind: str) -> str:
+    match = re.search(
+        rf'<article class="behaviour[^"]*" data-behaviour="{kind}".*?</article>', html, re.S
+    )
+    assert match, kind
+    return match.group(0)
+
+
+def _stored_state(table: pd.DataFrame, election: str, pollster: str, entity: str) -> str:
+    rows = table[
+        (table["election_id"] == election)
+        & (table["pollster_id"] == pollster)
+        & (table["entity_id"] == entity)
+    ]
+    if rows.empty or rows.iloc[0]["status"] != "ok":
+        return "na"
+    return "flag" if str(rows.iloc[0]["flag"]).lower() == "true" else "none"
+
+
+def test_timeline_fills_both_slots_from_the_stored_tables(built, site_data) -> None:
+    """Every campaign page shows the stored convergence and herding result of its unit: the
+    flag, no flag, or "date insuficiente" (the "others" bucket is not evaluated for herding)."""
+    _, site_dir = built
+    seen: set[str] = set()
+    for _, row in site_data.campaign_effects.iterrows():
+        election, pollster, entity = row["election_id"], row["pollster_id"], row["entity_id"]
+        html = _page(site_dir, routes.finding(pollster, entity, election, "campaign"))
+        herding = (
+            "na"
+            if entity == "_others"
+            else _stored_state(site_data.herding_ratios, election, pollster, entity)
+        )
+        expected = {
+            "convergence": _stored_state(site_data.convergence_flags, election, pollster, entity),
+            "herding": herding,
+        }
+        assert _states(html) == expected, (pollster, entity, election)
+        seen.update(expected.values())
+    assert seen == {"flag", "none", "na"}
+
+
+def test_units_without_an_estimate_show_their_stored_reason(built, site_data) -> None:
+    """Never a value or a blank: "date insuficiente" and the stored reason, in words."""
+    _, site_dir = built
+    ro = Locale.load()
+    builder = SiteBuilder(site_data, ro)
+    flags = site_data.convergence_flags
+    missing = flags[flags["status"] != "ok"]
+    assert missing["reason"].nunique() >= 4
+    campaign = set(
+        zip(
+            site_data.campaign_effects["election_id"],
+            site_data.campaign_effects["pollster_id"],
+            site_data.campaign_effects["entity_id"],
+            strict=True,
+        )
+    )
+    checked = 0
+    for _, row in missing.iterrows():
+        key = (row["election_id"], row["pollster_id"], row["entity_id"])
+        if key not in campaign:
+            continue
+        html = _page(site_dir, routes.finding(key[1], key[2], key[0], "campaign"))
+        block = _block(html, "convergence")
+        assert 'data-state="na"' in block
+        assert ro("behaviour.na_line", reason=builder.behaviour_reason(row["reason"])) in block
+        assert ro("behaviour.tag_na") in block and "<dl" not in block
+        checked += 1
+    assert checked > 20
+    ratios = site_data.herding_ratios
+    short = ratios[ratios["status"] != "ok"].iloc[0]
+    html = _page(
+        site_dir,
+        routes.finding(short["pollster_id"], short["entity_id"], short["election_id"], "campaign"),
+    )
+    assert ro("behaviour.reason_below_min_polls", herding_min=5) in _block(html, "herding")
+    assert ro("behaviour.reason_others_herding") in _page(
+        site_dir, routes.finding("sociopol", "_others", "pres-2025-r1", "campaign")
+    )
+
+
+def test_every_block_starts_from_its_limits(built, site_data) -> None:
+    _, site_dir = built
+    html = _page(site_dir, routes.finding("sociopol", "nicusor-dan", "pres-2025-r1", "campaign"))
+    for kind in ("convergence", "herding"):
+        block = _block(html, kind)
+        assert re.search(r'</h3>\s*<p class="[^"]*behaviour__limits">Limite:', block), kind
+        assert "preliminar" in block.split("</p>", 1)[0]
+    pollster = _page(site_dir, routes.pollster("sociopol"))
+    section = pollster.split('id="comportament"', 1)[1]
+    assert re.search(r'</h2>\s*<p class="callout callout--preliminary">Limite:', section)
+
+
+def test_the_others_bucket_keeps_its_flag_and_says_it_is_not_scored(built, site_data) -> None:
+    """T-042 Q-4: the flag on "others" stays in the output; the page shows it with the reason it
+    is not scored. Herding does not evaluate "others", and says so."""
+    _, site_dir = built
+    ro = Locale.load()
+    html = _page(site_dir, routes.finding("sociopol", "_others", "pres-2025-r1", "campaign"))
+    assert _states(html) == {"convergence": "flag", "herding": "na"}
+    assert ro("behaviour.conv_others") in _block(html, "convergence")
+    pollster = _page(site_dir, routes.pollster("sociopol"))
+    assert ro("behaviour.conv_others") in pollster.split('id="comportament"', 1)[1]
+
+
+def _flag_caveats(html: str, builder: SiteBuilder, row: pd.Series, ro: Locale) -> None:
+    """The flagged block holds the D-7 caveat and the status of the thresholds."""
+    block = _block(html, "convergence")
+    assert 'data-state="flag"' in block
+    mirror = ro(
+        "behaviour.conv_mirror",
+        n=len(str(row["early_ref_houses"]).split(",")),
+        early=builder.reference_houses(row["early_ref_houses"]),
+        final=builder.reference_houses(row["final_ref_houses"]),
+    )
+    assert mirror in block
+    rule = ro("behaviour.conv_rule", c1="2", c2="0,33")
+    assert rule in block and "nu sunt validate" in rule
+
+
+def test_a_stored_flag_changes_the_pages_with_its_caveat(built, site_data) -> None:
+    """The site only reads build/convergence and build/herding: raise a convergence flag and a
+    herding flag in the stored tables and every page that shows them follows, with the D-7
+    caveat and the status of the thresholds in the same block."""
+    ro = Locale.load()
+    election, house = "pres-2025-r1", "sociopol"
+    flags = site_data.convergence_flags.copy()
+    unit = (flags["election_id"] == election) & (flags["pollster_id"] == house)
+    i = flags.index[unit & (flags["entity_id"] == "elena-lasconi")][0]
+    assert str(flags.loc[i, "flag"]).lower() == "false"
+    flags.loc[i, "flag"] = True
+    ratios = site_data.herding_ratios.copy()
+    herd = (ratios["election_id"] == election) & (ratios["pollster_id"] == house)
+    k = ratios.index[herd & (ratios["entity_id"] == "victor-ponta")][0]
+    ratios.loc[k, ["ratio", "ci90_low", "ci90_high"]] = [0.31, 0.12, 0.8]
+    ratios.loc[k, "flag"] = True
+    changed = dataclasses.replace(site_data, convergence_flags=flags, herding_ratios=ratios)
+    before, after = SiteBuilder(site_data, ro), SiteBuilder(changed, ro)
+
+    def timeline(builder: SiteBuilder, entity: str) -> str:
+        return _render(builder.timeline(election, house, entity))
+
+    def final(builder: SiteBuilder) -> str:
+        return _render(builder.final_finding(election, house, "elena-lasconi"))
+
+    assert _states(timeline(before, "elena-lasconi"))["convergence"] == "none"
+    assert _states(timeline(after, "elena-lasconi"))["convergence"] == "flag"
+    _flag_caveats(timeline(after, "elena-lasconi"), after, flags.loc[i], ro)
+    assert _states(final(before)) == {"convergence": "none"}
+    assert _states(final(after)) == {"convergence": "flag"}
+    _flag_caveats(final(after), after, flags.loc[i], ro)
+
+    assert _states(timeline(before, "victor-ponta"))["herding"] == "none"
+    html = timeline(after, "victor-ponta")
+    assert _states(html)["herding"] == "flag"
+    block = _block(html, "herding")
+    assert ro("behaviour.herd_flag_note") in block
+    assert ro("common.interval", low="0,12", high="0,80") in block and "0,31" in block
+
+    def section(builder: SiteBuilder) -> str:
+        return _render(builder.pollster(house)).split('id="comportament"', 1)[1]
+
+    def line(conv: pd.DataFrame, herding: pd.DataFrame, unit_mask) -> str:
+        c, h = conv[unit_mask(conv)], herding[unit_mask(herding)]
+        return ro(
+            "behaviour.counts",
+            conv_ok=int((c["status"] == "ok").sum()),
+            conv_total=len(c),
+            conv_flags=int(c["flag"].astype(str).eq("True").sum()),
+            herd_ok=int((h["status"] == "ok").sum()),
+            herd_total=len(h),
+            herd_flags=int(h["flag"].astype(str).eq("True").sum()),
+        )
+
+    def mask(frame: pd.DataFrame) -> pd.Series:
+        return (frame["election_id"] == election) & (frame["pollster_id"] == house)
+
+    old_line = line(site_data.convergence_flags, site_data.herding_ratios, mask)
+    new_line = line(flags, ratios, mask)
+    assert old_line != new_line
+    assert old_line in section(before) and new_line not in section(before)
+    assert new_line in section(after) and old_line not in section(after)
+    assert ro("behaviour.conv_mirror_general") in section(after)
+
+
+def test_methodology_explains_both_flags_from_their_stored_settings(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    html = _page(site_dir, routes.METHODOLOGY)
+    for anchor in ("m-3-3", "m-3-4"):
+        assert f'id="{anchor}"' in html
+    settings = site_data.convergence_settings
+    assert (float(settings["c1"]), float(settings["c2"])) == (2.0, 0.33)
+    section = html.split('id="m-3-3"', 1)[1].split("</section>", 1)[0]
+    assert ro.number(settings["c2"], 2) in section and "nu sunt validate" in section
+    assert (
+        ro.number(site_data.herding_settings["herding_flag"], 2)
+        in html.split('id="m-3-4"', 1)[1].split("</section>", 1)[0]
+    )
+    assert ro("methodology.s_unavailable_body") in html
+
+
+def test_pollster_card_counts_the_flags_among_the_evaluated_units(built, site_data) -> None:
+    _, site_dir = built
+    ro = Locale.load()
+    for pollster in site_data.pollster_ids:
+        flags = site_data.convergence_flags
+        ratios = site_data.herding_ratios
+        conv = flags[(flags["pollster_id"] == pollster) & (flags["status"] == "ok")]
+        herd = ratios[(ratios["pollster_id"] == pollster) & (ratios["status"] == "ok")]
+        html = _page(site_dir, routes.pollster(pollster))
+        stat = html.split(ro("pollster.stat_patterns"), 1)[1].split("</div>", 1)[0]
+        if conv.empty and herd.empty:
+            assert ro("behaviour.tag_na") in stat, pollster
+        else:
+            n_flags = int(conv["flag"].astype(str).eq("True").sum()) + int(
+                herd["flag"].astype(str).eq("True").sum()
+            )
+            assert ro("behaviour.stat_value", flags=n_flags, n=len(conv) + len(herd)) in stat

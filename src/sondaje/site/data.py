@@ -4,7 +4,8 @@ The prototype reads only:
 
 - the CSV tables written to ``build/`` by the metric commands of :data:`sondaje.pipeline.PIPELINE`
   (the steps that list ``tables``: ``prep``, ``errors``, ``relative``, ``market``,
-  ``significance``, ``report``, ``campaign-accuracy``, ``bayes`` and ``trust``);
+  ``significance``, ``report``, ``campaign-accuracy``, ``bayes``, ``convergence``, ``herding``
+  and ``trust``);
 - the canonical registries (``data/registry/``) for names and colours, and the recorded
   affiliations listed next to a grade;
 - the canonical provenance files (``polls.csv`` for ``verified`` and ``document_id``,
@@ -51,6 +52,11 @@ def _concat_text(paths: Sequence[Path]) -> pd.DataFrame:
 
 def _bool(series: pd.Series) -> pd.Series:
     return series.map(lambda v: str(v).strip().lower() == "true").astype(bool)
+
+
+def _settings(table: pd.DataFrame) -> dict[str, str]:
+    """A ``settings.csv`` (``parameter``, ``value``) as a dictionary of the stored text."""
+    return {str(k): str(v) for k, v in zip(table["parameter"], table["value"], strict=True)}
 
 
 @dataclass(frozen=True)
@@ -125,6 +131,11 @@ class SiteData:
     trust_explanations: pd.DataFrame
     trust_settings: dict[str, str]
     trust_sensitivity: pd.DataFrame
+    # build/herding and build/convergence (M-3.4 and M-3.3 flags, T-041, T-042, shown by T-046)
+    herding_ratios: pd.DataFrame
+    herding_settings: dict[str, str]
+    convergence_flags: pd.DataFrame
+    convergence_settings: dict[str, str]
     # data/ (provenance only)
     canonical_polls: pd.DataFrame
     poll_manifests: pd.DataFrame
@@ -226,6 +237,7 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
     trust_components = trust["components"].copy()
     trust_components["reason"] = trust_components["reason"].fillna("")
     trust_explanations = trust["explanations"].sort_values(["pollster_id", "order"])
+    herding, convergence = tables["herding"], tables["convergence"]
     affiliations_path = data_dir / "registry" / "pollster_affiliations.csv"
     affiliations = _read_text(affiliations_path) if affiliations_path.exists() else pd.DataFrame()
 
@@ -315,6 +327,10 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
         trust_explanations=trust_explanations.reset_index(drop=True),
         trust_settings=trust_settings,
         trust_sensitivity=trust["sensitivity"],
+        herding_ratios=herding["ratios"],
+        herding_settings=_settings(herding["settings"]),
+        convergence_flags=convergence["flags"],
+        convergence_settings=_settings(convergence["settings"]),
         canonical_polls=canonical_polls,
         poll_manifests=poll_manifests,
         election_manifests=election_manifests,

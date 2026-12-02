@@ -1,5 +1,5 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import caveats, party, switcher, takeaway %}
+{% from "_macros.html.j2" import behaviour_block, caveats, party, switcher, takeaway %}
 {% block content %}
 <p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ heatmap_route }}">{{ t('nav.heatmap') }}</a> / <a href="{{ election_route }}">{{ label }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
 <div class="page-head">
@@ -30,9 +30,16 @@
       <div class="stat"><dt>{{ t('timeline.stat_che') }}</dt><dd>{{ che }} <small>{{ ci }}</small>{% if few %} <span class="tag">{{ t('states.few_polls') }}</span>{% endif %}</dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_final') }}</dt><dd>{% if final_route %}<a href="{{ final_route }}">{{ final_he }}</a>{% else %}{{ final_he }}{% endif %}</dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_polls') }}</dt><dd>{{ n_polls }}</dd></div>
-      <div class="stat"><dt>{{ t('timeline.stat_convergence') }}</dt><dd><span class="tag tag--na">{{ t('timeline.not_available_m33') }}</span></dd></div>
-      <div class="stat"><dt>{{ t('timeline.stat_herding') }}</dt><dd><span class="tag tag--na">{{ t('timeline.not_available_m34') }}</span></dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_convergence') }}</dt><dd><span class="tag {{ convergence.tag_class }}">{{ convergence.tag }}</span></dd></div>
+      <div class="stat"><dt>{{ t('timeline.stat_herding') }}</dt><dd><span class="tag {{ herding.tag_class }}">{{ herding.tag }}</span></dd></div>
     </dl>
+  </div>
+  <div class="card__section" id="comportament">
+    <h2 class="card__title">{{ t('behaviour.timeline_title') }}</h2>
+    <div class="grid-2 behaviour-grid">
+      {{ behaviour_block(t, convergence) }}
+      {{ behaviour_block(t, herding) }}
+    </div>
   </div>
 </section>
 

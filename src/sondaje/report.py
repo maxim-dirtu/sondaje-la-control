@@ -1,18 +1,20 @@
-"""First analysis report and parameter sensitivity (T-025; METHODOLOGY M-1 to M-4).
+"""First analysis report and parameter sensitivity (T-025, T-046; METHODOLOGY M-1 to M-5).
 
 One command, ``sondaje report``, prepares the data, computes every metric, and repeats the
 computation for each variation of :func:`sensitivity_grid` (one parameter at a time from the
 defaults, not a full factorial). It also runs the M-3.5 grid of the campaign verdicts
-(:mod:`sondaje.metrics.accuracy_sensitivity`, T-036) for section 8. It writes long-form CSV
-tables and a Markdown summary to
+(:mod:`sondaje.metrics.accuracy_sensitivity`, T-036) for section 8, and the Phase 4 results
+(bias model, herding, convergence, trust score) for sections 9 to 12
+(:mod:`sondaje.report_phase4`, T-046). It writes long-form CSV tables and a Markdown summary to
 ``build/report/`` and, with ``--summary``, the Markdown summary to a second path (the committed
 ``docs/reports/first-analysis.md``).
 
 This module computes **no metric itself**: every number comes from the public functions of
 :mod:`sondaje.prep` (M-1), :mod:`sondaje.metrics.errors` (M-2.1 to M-2.4),
 :mod:`sondaje.metrics.relative` (M-2.5, M-2.6, M-2.8), :mod:`sondaje.metrics.market` (M-3.1,
-M-3.2) and :mod:`sondaje.stats.significance` (M-4.1 to M-4.3), called with the parameters of
-each variation. The report only ranks, compares, and formats their outputs.
+M-3.2), :mod:`sondaje.metrics.herding` (M-3.4) and :mod:`sondaje.stats.significance` (M-4.1 to
+M-4.3), called with the parameters of each variation. The report only ranks, compares, and
+formats their outputs.
 
 Instability rules (documented in the report, :data:`RULES`):
 
@@ -52,6 +54,9 @@ from sondaje.metrics.accuracy_sensitivity import (
     run_grid as run_campaign_grid,
 )
 from sondaje.metrics.errors import ErrorMetrics, compute_errors
+from sondaje.metrics.herding import RATIO_COLUMNS as HERDING_COLUMNS
+from sondaje.metrics.herding import STATUS_OK as HERDING_OK
+from sondaje.metrics.herding import herding_input, herding_ratios
 from sondaje.metrics.market import (
     STATUS_FEW_POLLS,
     STATUS_NO_REFERENCE,
@@ -75,6 +80,7 @@ from sondaje.stats.significance import (
 
 if TYPE_CHECKING:
     from sondaje.cli import Subparsers
+    from sondaje.report_phase4 import Phase4
 
 BASELINE = "baseline"
 """``variation_id`` of the run at the default parameters."""
@@ -98,6 +104,11 @@ RANK_METRICS: tuple[tuple[str, str], ...] = (
 
 BANNED_WORDS: tuple[str, ...] = ("manipulat", "rigged", "fake", "intentional", "on purpose")
 """Words the report must never contain (ADR-0003)."""
+BANNED_JUDGEMENTS: tuple[str, ...] = ("worst", "unreliable", "suspicious")
+"""Judgements of a house that a description of a pattern never makes (T-046); checked on the
+report text, not on code identifiers."""
+HERDING_TOLERANCE = 1e-9
+"""Change of a herding ratio below which two runs count as equal."""
 
 RULES: tuple[str, ...] = (
     "**Ranking.** The houses of an election (or of the cross-election mean) are ordered by "
@@ -114,6 +125,10 @@ RULES: tuple[str, ...] = (
     "**Test.** A cross-election test (M-4.2, M-4.3) is *unstable* when, in at least one "
     "variation, it is no longer tested (fewer than 3 elections) or its mean house effect "
     "changes sign under the rule above.",
+    "**Herding.** A herding ratio (M-3.4) is *unstable* when, in at least one variation, its "
+    "unit is evaluated that was not evaluated in the baseline (or the reverse), or its flag "
+    "(`ratio` below `herding_flag`) differs from the baseline. A unit that is not evaluated "
+    "has no ratio, and no unit is given a value to fill the gap.",
 )
 
 RANKING_COLUMNS: tuple[str, ...] = (
@@ -135,6 +150,22 @@ RANKING_COLUMNS: tuple[str, ...] = (
     "rank_b",
 )
 """Columns of :attr:`Report.rankings`."""
+
+HERDING_STABILITY_COLUMNS: tuple[str, ...] = (
+    "variation_id",
+    "n_units",
+    "n_evaluated",
+    "n_flagged",
+    "min_ratio",
+    "evaluated_added",
+    "evaluated_dropped",
+    "flag_added",
+    "flag_removed",
+    "max_abs_d_ratio",
+    "d_ratio_at",
+    "changed",
+)
+"""Columns of :attr:`Report.herding_stability`."""
 
 
 @dataclass(frozen=True)
@@ -287,6 +318,32 @@ def sensitivity_grid() -> tuple[Variation, ...]:
             "M-4 only",
             attribution="entity",
         ),
+        Variation("deff-1", "deff (M-4.1)", "1.0", "M-3, M-4", replace(m, deff=1.0)),
+        Variation("deff-2", "deff (M-4.1)", "2.0", "M-3, M-4", replace(m, deff=2.0)),
+        Variation(
+            "herding-min-polls-3",
+            "herding_min_polls (M-3.4)",
+            "3",
+            "M-3.4",
+            replace(m, herding_min_polls=3),
+        ),
+        Variation(
+            "herding-min-polls-8",
+            "herding_min_polls (M-3.4)",
+            "8",
+            "M-3.4",
+            replace(m, herding_min_polls=8),
+        ),
+        Variation(
+            "campaign-days-60", "campaign_days (M-3.2)", "60", "M-3", replace(m, campaign_days=60)
+        ),
+        Variation(
+            "campaign-days-180",
+            "campaign_days (M-3.2)",
+            "180",
+            "M-3",
+            replace(m, campaign_days=180),
+        ),
     )
 
 
@@ -301,6 +358,8 @@ class Run:
     significance: Significance
     effects: pd.DataFrame
     """M-3.2 campaign house effects (:func:`campaign_house_effects`)."""
+    herding: pd.DataFrame
+    """M-3.4 herding ratios (:func:`herding_ratios`), one row per (election, house, entity)."""
 
 
 @dataclass(frozen=True)
@@ -312,10 +371,12 @@ class Report:
     house_effects: pd.DataFrame
     campaign_effects: pd.DataFrame
     tests: pd.DataFrame
+    herding: pd.DataFrame
     rank_stability: pd.DataFrame
     he_stability: pd.DataFrame
     che_stability: pd.DataFrame
     test_stability: pd.DataFrame
+    herding_stability: pd.DataFrame
     effect_sizes: pd.DataFrame
     time_matched: pd.DataFrame
     coverage: pd.DataFrame
@@ -325,6 +386,8 @@ class Report:
     markdown: str = ""
     campaign: CampaignSensitivity | None = None
     """The M-3.5 sensitivity of the campaign verdicts (T-036), rendered as section 8."""
+    phase4: "Phase4 | None" = None
+    """The bias model, herding, convergence and trust score (T-046), sections 9 to 12."""
 
     def tables(self) -> dict[str, pd.DataFrame]:
         """The CSV tables written to the output directory, by file stem."""
@@ -334,10 +397,12 @@ class Report:
             "house_effects": self.house_effects,
             "campaign_effects": self.campaign_effects,
             "tests": self.tests,
+            "herding": self.herding,
             "rank_stability": self.rank_stability,
             "he_stability": self.he_stability,
             "che_stability": self.che_stability,
             "test_stability": self.test_stability,
+            "herding_stability": self.herding_stability,
             "effect_sizes": self.effect_sizes,
             "time_matched": self.time_matched,
             "coverage": self.coverage,
@@ -365,6 +430,7 @@ class _Runner:
         self.data_dir = data_dir
         self._prepared: dict[str, Prepared] = {}
         self._effects: dict[tuple[str, str], pd.DataFrame] = {}
+        self._herding: dict[tuple[str, str], pd.DataFrame] = {}
 
     def prepared(self, config: MethodologyConfig) -> Prepared:
         key = repr(config)
@@ -377,6 +443,14 @@ class _Runner:
         if key not in self._effects:
             self._effects[key] = campaign_house_effects(campaign_rows(prepared, config), config)
         return self._effects[key]
+
+    def herding(self, prepared: Prepared, config: MarketConfig) -> pd.DataFrame:
+        key = (repr(prepared.config), repr(config))
+        if key not in self._herding:
+            self._herding[key] = herding_ratios(
+                herding_input(prepared, config), prepared.config, config
+            )
+        return self._herding[key]
 
     def run(self, variation: Variation) -> Run:
         prepared = self.prepared(variation.methodology)
@@ -398,6 +472,7 @@ class _Runner:
             relative=compute_relative(metrics, variation.weighting),
             significance=significance,
             effects=self.effects(prepared, variation.market),
+            herding=self.herding(prepared, variation.market),
         )
 
 
@@ -447,6 +522,64 @@ def _tests(run: Run) -> pd.DataFrame:
         attribution=run.variation.attribution,
         rounds=run.variation.rounds,
     )
+
+
+def _herding(run: Run) -> pd.DataFrame:
+    return run.herding.assign(variation_id=run.variation.variation_id)[
+        ["variation_id", *HERDING_COLUMNS]
+    ]
+
+
+def _unit_key(frame: pd.DataFrame) -> pd.Series:
+    return frame["election_id"] + "/" + frame["pollster_id"] + "/" + frame["entity_id"]
+
+
+def herding_stability(herding: pd.DataFrame) -> pd.DataFrame:
+    """Per variation: how many units are evaluated and flagged, and what differs from baseline.
+
+    Implements the herding rule of :data:`RULES`. ``herding`` is the long table of
+    :func:`_herding` (``variation_id`` and the M-3.4 columns). ``evaluated_added`` /
+    ``evaluated_dropped`` list the units evaluated only in the variation / only in the
+    baseline, ``flag_added`` / ``flag_removed`` those flagged only there, and
+    ``max_abs_d_ratio`` the largest change of the ratio of a unit evaluated in both
+    (``d_ratio_at``). ``changed`` is true when anything differs from the baseline.
+    """
+    table = herding.assign(unit=_unit_key(herding))
+    evaluated = table[table["status"] == HERDING_OK]
+
+    def flagged(rows: pd.DataFrame) -> set[str]:
+        return set(rows.loc[rows["flag"].fillna(False).astype(bool), "unit"])
+
+    base = evaluated[evaluated["variation_id"] == BASELINE]
+    base_units, base_flagged = set(base["unit"]), flagged(base)
+    base_ratio = base.set_index("unit")["ratio"].astype(float)
+    records = []
+    for variation, rows in table.groupby("variation_id", sort=False):
+        ok = rows[rows["status"] == HERDING_OK]
+        units, flags = set(ok["unit"]), flagged(ok)
+        delta = (ok.set_index("unit")["ratio"].astype(float) - base_ratio).dropna()
+        largest = float(delta.abs().max()) if not delta.empty else 0.0
+        where = str(delta.abs().idxmax()) if largest > HERDING_TOLERANCE else ""
+        added, dropped = sorted(units - base_units), sorted(base_units - units)
+        flag_added, flag_removed = sorted(flags - base_flagged), sorted(base_flagged - flags)
+        records.append(
+            {
+                "variation_id": variation,
+                "n_units": len(rows),
+                "n_evaluated": len(ok),
+                "n_flagged": len(flags),
+                "min_ratio": float(ok["ratio"].astype(float).min()) if len(ok) else math.nan,
+                "evaluated_added": ";".join(added),
+                "evaluated_dropped": ";".join(dropped),
+                "flag_added": ";".join(flag_added),
+                "flag_removed": ";".join(flag_removed),
+                "max_abs_d_ratio": largest,
+                "d_ratio_at": where,
+                "changed": bool(added or dropped or flag_added or flag_removed)
+                or largest > HERDING_TOLERANCE,
+            }
+        )
+    return pd.DataFrame.from_records(records, columns=list(HERDING_STABILITY_COLUMNS))
 
 
 def _order(frame: pd.DataFrame, metric: str, houses: Iterable[str] | None = None) -> list[str]:
@@ -762,10 +895,19 @@ def build_report(
     data_dir: Path,
     grid: Sequence[Variation] | None = None,
     campaign_grid: Sequence[CampaignVariation] | None = None,
+    *,
+    phase4: bool = True,
+    build_dir: Path | None = None,
 ) -> Report:
     """Run the baseline and every variation of ``grid`` (default :func:`sensitivity_grid`),
     and the M-3.5 grid ``campaign_grid`` (default
-    :func:`~sondaje.metrics.accuracy_sensitivity.campaign_grid`)."""
+    :func:`~sondaje.metrics.accuracy_sensitivity.campaign_grid`).
+
+    With ``phase4`` (default), also compute the bias model, herding, convergence and trust score
+    of sections 9 to 12 at the defaults (:func:`sondaje.report_phase4.compute_phase4`).
+    ``build_dir`` is where ``bayes --sensitivity`` wrote its prior-sensitivity table, if it did;
+    without it that table is not part of the report.
+    """
     grid = tuple(grid) if grid is not None else sensitivity_grid()
     if not grid or grid[0].variation_id != BASELINE:
         raise ValueError(f"the grid must start with the {BASELINE!r} variation")
@@ -788,18 +930,31 @@ def build_report(
     house_effects = pd.concat([_house_effects(run) for run in runs], ignore_index=True)
     campaign = pd.concat([_campaign_effects(run) for run in runs], ignore_index=True)
     tests = pd.concat([_tests(run) for run in runs], ignore_index=True)
+    herding = pd.concat([_herding(run) for run in runs], ignore_index=True)
     defined = campaign[campaign["status"] != STATUS_NO_REFERENCE]
     coverage, inventory = _coverage(data_dir, baseline.prepared)
+    detail = None
+    if phase4:
+        from sondaje.report_phase4 import compute_phase4
+
+        detail = compute_phase4(
+            baseline,
+            data_dir,
+            build_dir,
+            lambda days: runner.prepared(replace(baseline.prepared.config, window_days=days)),
+        )
     report = Report(
         variations=variations,
         rankings=rankings,
         house_effects=house_effects,
         campaign_effects=campaign,
         tests=tests,
+        herding=herding,
         rank_stability=rank_stability(rankings),
         he_stability=sign_stability(house_effects, "he"),
         che_stability=sign_stability(defined, "che"),
         test_stability=cross_test_stability(tests),
+        herding_stability=herding_stability(herding),
         effect_sizes=effect_sizes(
             {"rankings": rankings, "house_effects": house_effects, "campaign_effects": campaign}
         ),
@@ -809,6 +964,7 @@ def build_report(
         baseline=baseline,
         pollster_names=_pollster_names(data_dir),
         campaign=sensitivity,
+        phase4=detail,
     )
     return replace(report, markdown=render_markdown(report))
 
@@ -939,7 +1095,27 @@ def _limitations(report: Report) -> list[str]:
         "houses can be sampling noise, and none of the figures says anything about a motive "
         "([ADR-0003](../decisions/0003-neutral-language.md))."
     )
+    if report.phase4 is not None:
+        herding = report.phase4.herding.ratios
+        convergence = report.phase4.convergence.flags
+        h_ok = herding[herding["status"] == "ok"]
+        c_ok = convergence[convergence["status"] == "ok"]
+        lines.append(
+            f"**Phase 4 (sections 9 to 12).** The bias model, herding, convergence and the "
+            f"trust score rest on the same {len(elections)} elections and are preliminary. "
+            f"Herding is evaluable for {len(h_ok)} of {len(herding)} units "
+            f"({_plural_houses(h_ok)}) and convergence for {len(c_ok)} of {len(convergence)} "
+            f"({_plural_houses(c_ok)}); every other unit is `insufficient_data` with its "
+            "reason, and nothing is imputed. The grades of section 12 are provisional and "
+            "internal ([ADR-0007](../decisions/0007-mvp-scope.md), "
+            "[ADR-0010](../decisions/0010-grades-and-card-framing.md))."
+        )
     return lines
+
+
+def _plural_houses(frame: pd.DataFrame) -> str:
+    n = frame["pollster_id"].nunique()
+    return f"{n} house{'' if n == 1 else 's'}"
 
 
 def _key_figures(report: Report) -> list[str]:
@@ -989,6 +1165,10 @@ def _key_figures(report: Report) -> list[str]:
             f"q-value {tested['t_q'].min():.2f}, smallest sign-test p-value "
             f"{tested['sign_p'].min():.2f} (floor 0.25 with 3 elections)."
         )
+    if report.phase4 is not None:
+        from sondaje.report_phase4 import key_figures
+
+        lines.extend(key_figures(report))
     return lines
 
 
@@ -1413,9 +1593,9 @@ def render_markdown(report: Report) -> str:
     out.write("# First analysis report: pollster accuracy and house effects (MVP data)\n\n")
     out.write(
         "> Generated from `data/` by `uv run sondaje report --summary "
-        "docs/reports/first-analysis.md` (T-025). Do not edit by hand: change the data or "
+        "docs/reports/first-analysis.md` (T-025, T-046). Do not edit by hand: change the data or "
         "the code and regenerate. The methodology is "
-        "[METHODOLOGY.md](../METHODOLOGY.md) (M-1 to M-4); the full tables are written to "
+        "[METHODOLOGY.md](../METHODOLOGY.md) (M-1 to M-5); the full tables are written to "
         "`build/report/`.\n\n"
     )
     out.write("## 1. Limitations (read first)\n\n")
@@ -1452,15 +1632,47 @@ def render_markdown(report: Report) -> str:
         "(kept in the test and flagged).\n\n"
     )
     out.write(_section_test_stability(report))
+    out.write("\n### 7.8 Herding ratios across the grid\n\n")
+    from sondaje.report_phase4 import render_herding_grid
+
+    out.write(render_herding_grid(report))
     if report.campaign is not None:
         out.write("\n## 8. Sensitivity of the campaign verdicts\n\n")
         out.write(render_campaign_sensitivity(report.campaign, level=3))
+    if report.phase4 is not None:
+        from sondaje.report_phase4 import (
+            render_bias,
+            render_convergence,
+            render_herding,
+            render_trust,
+        )
+
+        out.write("\n## 9. Bias model (M-4.4, preliminary)\n\n")
+        out.write(render_bias(report))
+        out.write("\n## 10. Herding (M-3.4)\n\n")
+        out.write(render_herding(report))
+        out.write("\n## 11. Convergence (M-3.3)\n\n")
+        out.write(render_convergence(report))
+        out.write("\n## 12. Trust score (M-5.1, provisional and internal)\n\n")
+        out.write(render_trust(report))
+    phase4_files = (
+        " Sections 9 to 12 are computed in the same run with the defaults of "
+        "`uv run sondaje bayes`, `herding`, `convergence` and `trust`; their own tables are "
+        "written by those commands to `build/bayes/`, `build/herding/`, `build/convergence/` "
+        "and `build/trust/`. The prior sensitivity of section 9 is read from "
+        "`build/bayes/prior_sensitivity_summary.csv`, written by "
+        "`uv run sondaje bayes --sensitivity`."
+        if report.phase4 is not None
+        else ""
+    )
     out.write(
         "\n## Files\n\n`uv run sondaje report` writes, to `build/report/`: "
         + ", ".join(f"`{name}.csv`" for name in report.tables())
         + ", and this summary as `first-analysis.md`. Every CSV is in long form with a "
         "`variation_id` column where it covers the grid. The tables of section 8 are written "
-        "by `uv run sondaje campaign-sensitivity` to `build/campaign_sensitivity/`.\n"
+        "by `uv run sondaje campaign-sensitivity` to `build/campaign_sensitivity/`."
+        + phase4_files
+        + "\n"
     )
     return out.getvalue()
 
@@ -1489,14 +1701,15 @@ def write_report(report: Report, output: Path, summary: Path | None = None) -> l
 def register(subparsers: "Subparsers") -> None:
     parser = subparsers.add_parser(
         "report",
-        help="First analysis report and parameter sensitivity (T-025; METHODOLOGY M-1 to M-4).",
+        help="First analysis report and parameter sensitivity (T-025, T-046; M-1 to M-5).",
         description=(
-            "Prepare data/, compute the accuracy metrics, house effects, campaign house effects "
-            "and significance tests at the default parameters and for every variation of the "
-            "sensitivity grid (one parameter at a time), flag unstable rankings and signs, and "
-            "write the CSV tables and first-analysis.md to the output directory. With "
-            "--summary, also write the Markdown summary to that path "
-            "(docs/reports/first-analysis.md)."
+            "Prepare data/, compute the accuracy metrics, house effects, campaign house effects, "
+            "herding ratios and significance tests at the default parameters and for every "
+            "variation of the sensitivity grid (one parameter at a time), flag unstable "
+            "rankings, signs and flags, add the bias model, herding, convergence and "
+            "provisional trust score at their defaults, and write the CSV tables and "
+            "first-analysis.md to the output directory. With --summary, also write the "
+            "Markdown summary to that path (docs/reports/first-analysis.md)."
         ),
     )
     parser.add_argument(
@@ -1514,6 +1727,13 @@ def register(subparsers: "Subparsers") -> None:
         default=None,
         help="also write the Markdown summary here (e.g. docs/reports/first-analysis.md)",
     )
+    parser.add_argument(
+        "--build-dir",
+        type=Path,
+        default=Path("build"),
+        help="directory where 'sondaje bayes --sensitivity' wrote bayes/"
+        "prior_sensitivity_summary.csv, which section 9 reads if present (default: build)",
+    )
     parser.set_defaults(handler=run)
 
 
@@ -1522,7 +1742,7 @@ def run(args: argparse.Namespace) -> int:
     if isinstance(out, io.TextIOWrapper):
         out.reconfigure(errors="backslashreplace")
     try:
-        report = build_report(args.data_dir)
+        report = build_report(args.data_dir, build_dir=args.build_dir)
     except (PrepError, ValueError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 1
@@ -1535,7 +1755,9 @@ def run(args: argparse.Namespace) -> int:
         f"{len(report.he_stability)}; che signs unstable: "
         f"{int(report.che_stability['unstable'].sum())} of {len(report.che_stability)}; "
         f"tests unstable: {int(report.test_stability['unstable'].sum())} of "
-        f"{len(report.test_stability)}.\n"
+        f"{len(report.test_stability)}; herding changed in "
+        f"{int(report.herding_stability['changed'].sum())} of "
+        f"{len(report.herding_stability) - 1} variations.\n"
     )
     out.write(f"wrote {len(written)} files to {args.output}")
     if args.summary is not None:

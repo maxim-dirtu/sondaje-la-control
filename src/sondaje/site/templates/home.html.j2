@@ -31,11 +31,6 @@
   {% endfor %}
 </div>
 
-<aside class="callout callout--insufficient section" aria-labelledby="h-unavailable">
-  <p class="callout__title" id="h-unavailable">{{ t('home.unavailable_title') }}</p>
-  <p class="tag-row">{% for item in unavailable %}<span class="tag tag--na">{{ item }}</span> {% endfor %}</p>
-</aside>
-
 <h2 class="section-title section">{{ t('home.screens') }}</h2>
 <div class="grid-3">
   {% for s in screens %}

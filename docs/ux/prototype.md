@@ -1,8 +1,8 @@
-# Prototype dashboard (T-030, T-033, T-035, T-045)
+# Prototype dashboard (T-030, T-033, T-035, T-045, T-046)
 
 **Tasks:** T-030 (prototype), T-033 (visual summaries, key findings, Romanian
 routes), T-035 (result first, ADR-0016), T-045 (provisional grades and the
-pooled bias) · **Status:** internal prototype, for
+pooled bias), T-046 (herding and convergence flags) · **Status:** internal prototype, for
 owner review · **Related:**
 ADR-0003, ADR-0008, ADR-0009, ADR-0010, ADR-0012, ADR-0013, ADR-0015,
 ADR-0016, [storyboard.md](storyboard.md), [visual-language.md](visual-language.md),
@@ -21,6 +21,19 @@ internal** (ADR-0007, ADR-0010, owner decision OI-2, 2026-12-01): a letter is
 never shown without "provizorie" and its certainty level, every grade block
 carries an "uz intern" label and `data-share="off"`, and the card still opens
 with the balanced, result-anchored summary, not with the grade.
+
+**Herding and convergence flags (T-046).** The timeline (campaign finding)
+page, the final-poll finding page and the pollster card read
+`build/herding/ratios.csv` (M-3.4, T-041) and `build/convergence/flags.csv`
+(M-3.3, T-042) as stored. A flag **describes a pattern in the polls and never
+says why** (ADR-0003). Every block starts from its limits (3 elections; at the
+time of writing one evaluable house for each check), shows the stored reason of
+every unit without an estimate ("date insuficiente: ..."; never a value, a zero
+or an average), and carries, right under the flag, the D-7 caveat (with 3 or 4
+houses the reference market is thin, and one house's convergence moves the
+others' market) and the note that `c1` and `c2` are not validated. The "others"
+bucket keeps its convergence flag, marked as not entering the grade (T-042 Q-4);
+the herding table does not evaluate it, and the block says so.
 
 An internal, clickable prototype that shows the **real MVP results** with the
 T-031 visual language. It is the **living design**: the static mock-ups in
@@ -51,11 +64,11 @@ with `file://`.
 
 | Layer | Where | Rule |
 |---|---|---|
-| Pipeline output | `build/prep`, `build/errors`, `build/m3`, `build/relative`, `build/significance`, `build/report`, `build/campaign_accuracy`, `build/bayes`, `build/trust` (the `tables` of each step in `src/sondaje/pipeline.py`) | The only source of figures. The site computes **no metric** and classifies nothing: grades, certainty, percentiles and statuses are shown as stored. |
+| Pipeline output | `build/prep`, `build/errors`, `build/m3`, `build/relative`, `build/significance`, `build/report`, `build/campaign_accuracy`, `build/bayes`, `build/convergence`, `build/herding`, `build/trust` (the `tables` of each step in `src/sondaje/pipeline.py`) | The only source of figures. The site computes **no metric** and classifies nothing: grades, certainty, percentiles, flags and statuses are shown as stored. |
 | Provenance | `data/polls/*/polls.csv` (`verified`, `document_id`), `archive_manifest.csv`, `inventory.csv`, `data/elections/*/results.csv` and `archive_manifest.csv` | Source links, verification level, sources page. Never typed by hand. |
 | Registries | `data/registry/` | Names, colours, election dates; `pollster_affiliations.csv` listed next to a grade (shown, not scored, M-5.5). |
 | Data layer | `src/sondaje/site/data.py`, `sources.py` | Loads, selects, joins. |
-| View models | `src/sondaje/site/pages.py`, `result_first.py` (T-035), `trust_view.py` (T-045) | Selects, sorts, counts and formats; applies the display rules below. |
+| View models | `src/sondaje/site/pages.py`, `result_first.py` (T-035), `trust_view.py` (T-045), `behaviour_view.py` (T-046) | Selects, sorts, counts and formats; applies the display rules below. |
 | Charts | `src/sondaje/site/svg.py` | Inline SVG with `<title>` and `<desc>`; no JavaScript. |
 | Copy | `src/sondaje/site/locale/ro.toml` | Every Romanian string; code refers to keys. |
 | Templates, CSS | `src/sondaje/site/templates/`, `static/site.css` | `tokens.css` and `components.css` are copied unchanged from `docs/ux/mockups/`. |
@@ -80,18 +93,18 @@ pipeline values, followed by its uncertainty: tags ("interval de 90%",
 
 | Screen | Route | What it shows first | Figures (build table) |
 |---|---|---|---|
-| Home | `/` | conclusion (every poll against the result; constant verdicts; common miss), counts, **4 key findings** (big number, one line, uncertainty, mini chart, link), "not available yet" list (since T-045 only the M-3.4 and M-3.3 flags on the charts, T-046) | see *Key findings* below |
+| Home | `/` | conclusion (every poll against the result; constant verdicts; common miss), counts, **4 key findings** (big number, one line, uncertainty, mini chart, link); since T-046 no "not available yet" list (the herding and convergence flags were the last items) | see *Key findings* below |
 | Pollster index = leaderboard, per election, then the provisional grade | `/institute/` (election anchors `#<election_id>`, grades `#nota`) | the closest house at each election; per election an **accuracy chart**; the full table in a disclosure (Grade column: the stored grade, "provizorie", certainty); then **"Nota provizorie, pe toate alegerile"** (T-045): the houses with a grade in stored-score order, then those without a grade ("neclasat"), each with grade, certainty, score of the possible maximum, elections with a final poll and the sensitivity counts; "uz intern" callout; the components of each grade in a disclosure | `report/rankings.csv` (baseline, `n_elections`), `report/rank_stability.csv`, `errors/final_polls.csv`; `trust/scores.csv`, `trust/components.csv`, `trust/sensitivity.csv` |
-| Pollster card | `/institute/<pollster_id>/` (election sections `#<election_id>`, pooled bias `#toate-alegerile`, grade `#nota`, secondary `#comparatie`, polls `#poll-<poll_id>`) | **headline number** "k din n" (party verdicts that are a constant deviation from the result, out of those with a verdict), one line without a party, the grade badge beside it (letter, "Notă provizorie", certainty, "uz intern"); then per election: the **grid of every poll against the result**, one **verdict line per party**, the **final poll**; then **"Pe toate alegerile"**: the pooled `m̄` per party with its 90% interval, `P(sign)`, the number of elections and `b` as context (T-045); then **"Nota provizorie: ce a contat"**: the explanation (one line per stored code of `explanations.csv`), the sensitivity counts, the components in a disclosure; then, collapsed, the comparison with the other houses (the T-033 `ra` headline and chart, final-poll and campaign house effects, tests), and the poll list. The "Transparență" stat shows the stored M-5.3 share | `campaign_accuracy/poll_deviations.csv` (with the stored `side`), `house_summary.csv`, `verdicts.csv`, `common_miss.csv`; `bayes/bias.csv`, `bayes/house_election_error.csv`; `trust/scores.csv`, `components.csv`, `explanations.csv`, `sensitivity.csv`, `settings.csv`; secondary: `relative/relative_accuracy.csv`, `relative/house_effects.csv`, `report/house_effects.csv` (equal weights), `report/he_stability.csv`, `m3/effects.csv`, `report/che_stability.csv`, `significance/z_scores.csv`, `significance/tests.csv`, `report/coverage.csv`, `prep/polls.csv` |
+| Pollster card | `/institute/<pollster_id>/` (election sections `#<election_id>`, pooled bias `#toate-alegerile`, behaviour `#comportament`, grade `#nota`, secondary `#comparatie`, polls `#poll-<poll_id>`) | **headline number** "k din n" (party verdicts that are a constant deviation from the result, out of those with a verdict), one line without a party, the grade badge beside it (letter, "Notă provizorie", certainty, "uz intern"); then per election: the **grid of every poll against the result**, one **verdict line per party**, the **final poll**; then **"Pe toate alegerile"**: the pooled `m̄` per party with its 90% interval, `P(sign)`, the number of elections and `b` as context (T-045); then **"Comportamentul în campanie"** (T-046): the limits, then per election the evaluated units (party, convergence flag with its early → final deviations, herding ratio with its interval, each linking to the timeline), the count of units without an estimate by stored reason, the D-7 caveat and the thresholds' status; then **"Nota provizorie: ce a contat"**: the explanation (one line per stored code of `explanations.csv`), the sensitivity counts, the components in a disclosure; then, collapsed, the comparison with the other houses (the T-033 `ra` headline and chart, final-poll and campaign house effects, tests), and the poll list. The "Transparență" stat shows the stored M-5.3 share; the "Tipare în campanie" stat shows the flags among the evaluated units | `campaign_accuracy/poll_deviations.csv` (with the stored `side`), `house_summary.csv`, `verdicts.csv`, `common_miss.csv`; `bayes/bias.csv`, `bayes/house_election_error.csv`; `herding/ratios.csv`, `herding/settings.csv`, `convergence/flags.csv`, `convergence/settings.csv`; `trust/scores.csv`, `components.csv`, `explanations.csv`, `sensitivity.csv`, `settings.csv`; secondary: `relative/relative_accuracy.csv`, `relative/house_effects.csv`, `report/house_effects.csv` (equal weights), `report/he_stability.csv`, `m3/effects.csv`, `report/che_stability.csv`, `significance/z_scores.csv`, `significance/tests.csv`, `report/coverage.csv`, `prep/polls.csv` |
 | Elections | `/alegeri/` | dates and house counts; a compact accuracy chart per election (one scale for all) | `report/rankings.csv` |
 | One election | `/alegeri/<election_id>/` | the **common miss** as the conclusion; **every house's polls against the result over time**, one small chart per party with its common-miss line; then the accuracy chart (`mae_common`, M-2.8) with the closest and furthest house; then the target plot | `campaign_accuracy/poll_deviations.csv` (`side`), `common_miss.csv`; `relative/house_effects.csv` (`s`, `r`, `e`), `significance/z_scores.csv` (`se`, `z`), `report/rankings.csv` |
 | Heatmap | `/efecte-de-casa/` → redirects to `/efecte-de-casa/campanie/` | — | — |
 | Heatmap, all elections, campaign | `/efecte-de-casa/campanie/` | no pooled value for the campaign: the M-4.4 model uses the final poll of each (house, election), so the page says so and points to the per-election M-3.5 verdicts; the heatmap of each election one below the other, each with its conclusion; nothing is combined (T-045 Decision 5) | as below |
 | Pooled final polls against the result | `/efecte-de-casa/finale/` | the count of (house, entity) rows whose 90% interval of `m̄` excludes zero and the largest; a house × entity grid of `m̄` with its interval, `P(sign)` and `b` (net of the common miss) as context; `γ` per election and entity in a disclosure; links to the per-election maps (T-045 Decision 4) | `bayes/bias.csv`, `bayes/election_miss.csv`, `bayes/diagnostics.csv` (`converged`) |
 | Heatmap, one election | `/efecte-de-casa/campanie/<election_id>/`, `/efecte-de-casa/finale/<election_id>/` | count of clear campaign deviations and the largest one with its interval (campaign); the largest final-poll `he`, "no interval yet" (final) | `relative/house_effects.csv`, `report/he_stability.csv`, equal-weight `he`; `m3/effects.csv` (`che`, 90% interval, status) |
-| Single finding, final polls | `/constatari/<pollster_id>/<entity_id>/<election_id>/finale/` | `he` with the sensitivity range | `relative/house_effects.csv`, `report/he_stability.csv`, `significance/z_scores.csv` |
-| Single finding, campaign (the timeline) | `/constatari/<pollster_id>/<entity_id>/<election_id>/campanie/` | `che` with its 90% interval; "few polls" prefix | `m3/campaign.csv`, `m3/deviations.csv`, `m3/market.csv`, `m3/effects.csv`, `prep/rows.csv` (post-vote polls, result) |
-| How we measure | `/metodologie/` (anchors by M-ID: `#m-3-5`, `#m-2-1`, `#m-1-3`, `#m-2-5`, `#m-3-2`, `#m-4`, `#m-4-4`, `#m-5-1`, `#m-5-2`, `#m-5-3`, `#m-5-5`, `#m-1-7`, plus `#tabel`, `#greseala-comuna`, `#verification`, `#not-available`, `#data`) | the verdict rule (with its thresholds from `campaign_accuracy/settings.csv`), how to read the grid, the common miss; then the T-030 sections; the pooled model (M-4.4) and the grade (M-5.1 weights, M-5.2 thresholds, M-5.3 checklist, M-5.5 conventions, from `trust/settings.csv`) | one worked example from `relative/house_effects.csv`; `trust/settings.csv` |
+| Single finding, final polls | `/constatari/<pollster_id>/<entity_id>/<election_id>/finale/` | `he` with the sensitivity range; the **convergence flag** of the same unit (T-046) with its D-7 caveat | `relative/house_effects.csv`, `report/he_stability.csv`, `significance/z_scores.csv`; `convergence/flags.csv` |
+| Single finding, campaign (the timeline) | `/constatari/<pollster_id>/<entity_id>/<election_id>/campanie/` | `che` with its 90% interval; "few polls" prefix; the two flag slots (convergence M-3.3, herding M-3.4) as a short tag and, under the chart, one block each: the flag or "fără semnal", the early → final deviations or the ratio with its 90% interval, the notices, the caveats and the limits; a unit without an estimate reads "date insuficiente" with its stored reason | `m3/campaign.csv`, `m3/deviations.csv`, `m3/market.csv`, `m3/effects.csv`, `prep/rows.csv` (post-vote polls, result); `convergence/flags.csv`, `herding/ratios.csv` |
+| How we measure | `/metodologie/` (anchors by M-ID: `#m-3-5`, `#m-2-1`, `#m-1-3`, `#m-2-5`, `#m-3-2`, `#m-3-3`, `#m-3-4`, `#m-4`, `#m-4-4`, `#m-5-1`, `#m-5-2`, `#m-5-3`, `#m-5-5`, `#m-1-7`, plus `#tabel`, `#greseala-comuna`, `#verification`, `#not-available`, `#data`) | the verdict rule (with its thresholds from `campaign_accuracy/settings.csv`), how to read the grid, the common miss; then the T-030 sections; the two flags (M-3.3 and M-3.4, thresholds from `convergence/settings.csv` and `herding/settings.csv`); the pooled model (M-4.4) and the grade (M-5.1 weights, M-5.2 thresholds, M-5.3 checklist, M-5.5 conventions, from `trust/settings.csv`) | one worked example from `relative/house_effects.csv`; `trust/settings.csv` |
 | Sources | `/surse/` (anchor `#doc-<document_id>`) | documents and verified polls | provenance files only |
 
 `entity_id` includes the common "others" bucket `_others` of M-2.8, which has
@@ -127,6 +140,7 @@ figure.
 | No grade below 3 elections with a final poll; certainty low/medium/high at N < 3, < 6, ≥ 6 | M-5.2, ADR-0010; since T-045 read from `trust/scores.csv` (`grade`, `grade_status`, `certainty`, `provisional`), never recomputed |
 | A grade letter is shown only with "provizorie" (stored `provisional`) and its certainty, inside a block marked `data-grade` and `data-share="off"`; houses with a grade are listed by stored `score`, then the others as "neclasat"; a component without a value or a house without a score shows "indisponibil" with the stored reason | ADR-0007, ADR-0010, owner decision OI-2 (T-045) |
 | A pooled `m̄` cell is coloured only when its stored 90% interval excludes zero; dashed outline for `few_units` (one election); `P(sign)` is the stored probability of the side of the stored mean; `b` is shown as context (or "indisponibil" with the stored `b_status`); a row with no estimate shows "indisponibil" and its reason | M-4.4, M-5.1b, visual-language.md §6 (T-045) |
+| A herding or convergence flag is shown only as stored (`flag`, `status`): "semnal" (a tag with a solid border, no colour that reads as good or bad), "fără semnal", or "date insuficiente" with the stored `reason` in words (several reasons joined with `;`); a unit absent from the table, and the "others" bucket for herding, say so. The convergence flag is always followed by the D-7 caveat and the "thresholds not validated" note in the same block; a flag on "others" is marked as not entering the grade (T-042 Q-4); in a two-candidate round the two flags are mirror images; the herding ratio is shown with its 90% interval and the stored notices (`few_polls`, `market_noise_unknown`, sample size only) | M-3.3, M-3.4, ADR-0003 (T-046; decisions in the task Log) |
 | Heat colour steps: **three per side**, at 2 and 5 pp (under 2, 2 to 5, 5 and over), using ramp steps 2, 3 and 5 of `tokens.css` | visual-language.md §5 (T-033) |
 | Counts and "largest" selections of campaign deviations leave out the common "others" bucket; the heatmap still shows its cells | T-033 |
 | In the pollster card's secondary section (T-035), the T-033 headline counts elections with `ra` < 0 (closer to the result than the other houses' median) out of the elections with an `ra`; `ra` is drawn as neutral grey bars, never blue/orange, because it is not a direction of deviation | ADR-0010, visual-language §3.1–3.2 (T-033) |
@@ -162,12 +176,13 @@ target of visual-language §10.
 
 ## Not available yet
 
-Shown as "indisponibil încă", never estimated: the herding (M-3.4, T-041) and
-convergence (M-3.3, T-042) flags on the timeline and pollster pages (T-046;
-until then they appear only in the grade explanation, as stored), a pooled
-value for the campaign (the M-4.4 model uses final polls), a confidence
-interval for the final-poll house effect, and the right of reply (T-053).
-Since T-045 the grade (T-043), the cross-election model (M-4.4, T-040) and the
-transparency share (M-5.3) are shown. The mean error of
+Shown as "indisponibil încă", never estimated: a pooled value for the campaign
+(the M-4.4 model uses final polls), a confidence interval for the final-poll
+house effect, and the right of reply (T-053). Since T-045 the grade (T-043),
+the cross-election model (M-4.4, T-040) and the transparency share (M-5.3) are
+shown; since T-046 the herding (M-3.4, T-041) and convergence (M-3.3, T-042)
+flags too, with "date insuficiente" and the stored reason for every unit that
+has no estimate (at the time of writing 5 of 62 herding and 6 of 70
+convergence units are evaluable, all for one house). The mean error of
 all houses per entity (the "shared miss") is now shown as the common miss of
 M-3.5 (T-035).
