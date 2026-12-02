@@ -1,7 +1,7 @@
 ---
 id: T-066
 title: "Polls: CURS (backfill: EP 2024 and Presidential 2024 R1)"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
 owner: agent (claude-sonnet)
@@ -209,6 +209,13 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
    the task file's front matter.
 2. T-070 brings both elections into the analysis (the stale pre-T-061 rows are
    its job).
+- 2026-12-02 (coordinator): review passed. Checks rerun after the rebase on
+  `main` (799 passed; ruff, format, `validate --against main` 0 errors), and
+  on a throw-away merge with T-051 (806 passed). `pipeline --site` at this
+  branch and at main into the same build path: 193 files, 0 differences.
+  Spot check: `curs-pres-2024-r1-20241105`, Marcel Ciolacu (PSD) 28 matches
+  `curs-doc-005` page 7, as does the whole topline (17, 17, 12, 9, 5, 5, 4, 2,
+  1).
 
 ## Outcome
 Status: **review**. Branch `task/T-066-polls-curs-backfill` (commits `T-066: ...`;
