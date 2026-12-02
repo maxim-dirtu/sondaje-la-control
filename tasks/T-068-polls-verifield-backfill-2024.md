@@ -1,7 +1,7 @@
 ---
 id: T-068
 title: "Polls: Verifield (backfill: Presidential 2024 R1)"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
 owner: agent (claude-opus)
@@ -256,6 +256,13 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 1. None for the data. The coordinator reviews; if `main` moves, rebase and rerun the checks
    and the build comparison.
 2. T-070 brings `pres-2024-r1` into the analysis (stale rows 10-13 are its job).
+
+- 2026-12-02 (coordinator): review passed (854 passed; ruff, format,
+  `validate --against main` 0 errors, the one new R-86 warning expected).
+  `pipeline --site` at this branch and at main into the same path: 193 files,
+  0 differences. Spot check: `verifield-pres-2024-r1-20241114` matches
+  `verifield-doc-023` page 2 (the orange "8 - 14 Noiembrie" bars) for all 14
+  options (Ciolacu 26.3 … Altul 0.2).
 
 ## Outcome
 Status: **review**. Branch `task/T-068-polls-verifield-backfill` (commits `T-068: ...`;
