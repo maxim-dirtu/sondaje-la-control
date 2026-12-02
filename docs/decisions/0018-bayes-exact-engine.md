@@ -1,6 +1,7 @@
-# ADR-XXXX: The bias model (M-4.4) is solved exactly, without PyMC
+# ADR-0018: The bias model (M-4.4) is solved exactly, without PyMC
 
-- **Status:** Proposed (draft from T-040; the coordinator numbers it on merge)
+- **Status:** Accepted (draft from T-040, merged in #44; numbered 2026-12-02). Amends
+  the M-4.4 line of [ADR-0005](0005-analysis-stack.md).
 - **Date:** 2026-12-01
 - **Related:** ADR-0005, M-4.4, T-040, T-043, T-050, T-060
 

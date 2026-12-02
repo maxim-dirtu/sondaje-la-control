@@ -1,6 +1,7 @@
-# ADR-XXXX: The prototype is a static site generated from build/
+# ADR-0017: The prototype is a static site generated from build/
 
-- **Status:** Proposed (draft from T-030; the coordinator numbers it on merge)
+- **Status:** Accepted for the prototype (draft from T-030, numbered 2026-12-02).
+  The public stack is decided by T-050, which may adopt or replace this generator.
 - **Date:** 2026-11-29
 - **Related:** ADR-0005, ADR-0008, ADR-0009, ADR-0013, T-030, T-032, T-050, T-052, T-055
 
