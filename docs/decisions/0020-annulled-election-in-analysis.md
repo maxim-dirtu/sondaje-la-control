@@ -1,6 +1,6 @@
-# Draft ADR: An annulled election in the analysis (pres-2024-r1)
+# ADR-0020: An annulled election in the analysis (pres-2024-r1)
 
-- **Status:** Proposed (draft written by T-061; the coordinator numbers it on merge)
+- **Status:** Accepted (draft from T-061, numbered 2026-12-02; the owner adopted Option D on PR #56)
 - **Date:** 2026-12-02
 - **Related:** T-061, ADR-0003, ADR-0007, ADR-0010, ADR-0016, M-1.3, M-1.6, M-4.4,
   M-5.1, M-5.2
@@ -48,7 +48,7 @@ What the round would change (M-5.2, M-4.4, M-5.1):
   the campaign beyond the Court's own words (ADR-0003). A house's error on this
   round is a deviation from the count. It is not a finding about the annulment.
 
-## Decision (recommended default, for the owner)
+## Decision (Option D, adopted by the owner on 2026-12-02)
 **Option D: descriptive use, outside the grades, with a sensitivity run (Option
 C) and a notice everywhere the round appears.**
 1. The round enters every **descriptive** metric (M-2 errors and house effects,

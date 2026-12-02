@@ -512,6 +512,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   same 193 files; the only difference is the build-directory path printed in
   one line of `report/first-analysis.md`, an artefact of the two
   `--build-dir` values.
+- 2026-12-02 (coordinator), **owner decisions on PR #56:** the annulled round
+  follows the recommended Option D (per-election descriptive use with a
+  notice, outside the grades, plus a sensitivity run); the draft ADR is
+  numbered ADR-0020 (`docs/decisions/0020-annulled-election-in-analysis.md`).
+  The backfill elections keep the MVP's 120-day poll-collection window.
 
 ### Next steps
 1. None for this task. The coordinator reviews, then the follow-up tasks
@@ -527,7 +532,7 @@ Phase A (data) and Phase B (scope switch) are done; status `review`.
 | Ingestion | `ingest-results` supports both elections: a per-bureau layout with a BEC control transcribed from the signed scan, optional postal votes, `contestant_ids` | `src/sondaje/ingest/results.py`, tests in `tests/test_ingest_results.py` |
 | Registry | 2 elections (`pres-2024-r1` `annulled`, Constitutional Court decision 32/2024), 17 entities, the ep-2024 joint lists (10 `alliance_member` rows), pres-2024-r1 candidate support (11) and one exclusion | `data/registry/`, `entity_map.csv`, `candidate_support.csv` |
 | Poll inventory | 46 rows for the 4 houses; coverage summary in the Log | `data/polls/*/inventory.csv` |
-| Draft ADR | The annulled round: descriptive use outside the grades, plus a sensitivity run (recommended) | `docs/decisions/draft-annulled-election-in-analysis.md` |
+| ADR-0020 | The annulled round: descriptive use outside the grades, plus a sensitivity run (adopted by the owner) | `docs/decisions/0020-annulled-election-in-analysis.md` |
 | Scope switch | `MethodologyConfig.analysis_elections`, honoured by prep, the report coverage, the trust inputs and the site; byte-identical `build/` proven | `src/sondaje/config.py` and the readers listed in the Log; `tests/test_analysis_scope.py` |
 
 Key commits: `f86d011` (registry and results), `2e8ec04` (inventory),
