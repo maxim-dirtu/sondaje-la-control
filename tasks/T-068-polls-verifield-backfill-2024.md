@@ -142,15 +142,37 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   with `--archive-url`. `sondaje archive` linked the Digi24 (2024-09-12) and B1TV URLs to the
   stale pre-T-061 rows 10 and 11 too; both lines were restored byte-identical (T-070 handles
   them).
+- 2026-12-02, **double entry** (POLL_INGESTION §7). All six presidential polls are
+  hand transcriptions (slides, a USR graphic, a PDF chart, and one prose list). Inputs in
+  `build/double-entry/t068-inputs/` (git-ignored): the archived files (the three earlier
+  HTML documents as their Wayback copies), plain-text extracts of the HTML, the PDF pages
+  rendered at 200 dpi, the protocol, DATA_MODEL, registry copies, the inventory and manifest
+  excerpts and a brief (`BRIEF.md`: the documents of each survey, the window, the owner
+  conventions on "potrivit surselor" and unprinted bases; no values). **Pass A =
+  claude-opus-5.5, pass B = claude-sonnet-5.5**, two separate sub-agents started with only
+  those inputs, each writing only to its own `pass-a` / `pass-b` folders. First diffs:
+  `-20240828`, `-20240830`, `-20241121`: 0 mismatches. `-20241009`: 2 (one label: A "Ana
+  Birchal (independent)", B "Ana Bircal (independent)"; a 6x crop of `verifield-doc-017`
+  shows "Birchal", B corrected). `-20241114`: 4 (two truncated labels: A "…Acțiunii…" /
+  "…pentru…", B with a space before the ellipsis; the PDF text layer and the rendered page have
+  no space, B corrected). `-20241106`: 33, all from one choice: A took the values from the
+  "1 - 6 Noiembrie" series of the Verifield/USR PDF `verifield-doc-023`, B from the HotNews
+  slide `verifield-doc-019`; the 14 shares, order, types and entities agree, the labels,
+  document, source type, `sponsor_source` and row `verified` differ. Resolved for A: the
+  pollster's own document wins over a media copy (POLL_INGESTION §0.3 rule 1); B was corrected.
+  Re-diffs: **0 mismatches for all six.** Pass A's rows are the data, with one sentence added to
+  two notes (the earlier ProTV and G4Media publications).
+- 2026-12-02, **review** (§8). Every share, label and order of the six polls was compared with
+  the archived originals (the four slides and the graphic at full size, the Oct labels
+  cropped at 4-6x, the PDF page 2 rendered and its text layer, the Ziare and Digi24 prose). Sums:
+  99.9, 94.7 (partial), 100.0, 100.0, 100.2, 100.1. The article texts agree with the charts for
+  every candidate they list. Labels keep the printed typos ("Kelement Hunor", "Ana Birchal",
+  "indepenedent"), spacing ("( din partea PSD)"), capitals ("Mircea GEOANA") and the two
+  truncations with "…" of the PDF chart.
 
 ### Next steps
-1. Double entry (pass A Opus, pass B Sonnet) for the six presidential polls:
-   `-20240828` (doc-014), `-20240830` (doc-015 prose, doc-016), `-20241009` (doc-017),
-   `-20241106` and `-20241114` (doc-023 PDF chart; doc-018/-019 for 1-6 Nov metadata),
-   `-20241121` (doc-022, doc-021).
-2. Review against the originals, write polls/poll_results, move the inventory rows to
-   `verified` / `excluded duplicate`.
-3. Build identity check, checks, Outcome.
+1. Build identity check (`pipeline --site`, this branch vs `origin/main` data, same build dir).
+2. Checks (pytest, ruff, format, `validate --against main`), Outcome, status `review`.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
