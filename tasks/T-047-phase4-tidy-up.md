@@ -1,7 +1,7 @@
 ---
 id: T-047
 title: Phase 4 tidy-up: output defaults, a reproducible report, a faster test suite
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-046]
 owner: agent (claude-sonnet)
