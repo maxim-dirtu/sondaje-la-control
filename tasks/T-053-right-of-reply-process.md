@@ -1,7 +1,7 @@
 ---
 id: T-053
 title: Right-of-reply process for pollsters
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-043]
 owner: agent (claude-opus)
@@ -259,6 +259,12 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   yet on `origin/main` at this time, so no rebase.
   **Next steps:** when #58 is merged, rebase on `origin/main` and rerun the
   checks; then T-054 stage 1 on the letters.
+- 2026-12-02 (coordinator): review passed after the rebase on `main`
+  (854 passed; ruff, format, `validate --against main` 0 errors), also on a
+  throw-away merge with T-067. Spot check: on the real build, `reply-check`
+  exits 0 ("not notified yet" for all four houses) and
+  `reply-check --publication` exits 1 for all four; the grade-change tests
+  pass. The notification letter was read against the copy guidelines.
 
 ## Outcome
 **Delivered (status `review`).** The procedure, the three letters, the
