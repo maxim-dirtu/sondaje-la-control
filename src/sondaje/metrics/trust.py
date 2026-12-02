@@ -458,8 +458,24 @@ def _read(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
 
 
-def load_inputs(build_dir: Path, data_dir: Path) -> TrustInputs:
-    """Read the build tables (:data:`BUILD_INPUTS`), the registries and every ``polls.csv``."""
+def scoped_inputs(
+    tables: Mapping[str, pd.DataFrame], polls: pd.DataFrame, config: MethodologyConfig | None
+) -> TrustInputs:
+    """The inputs restricted to the analysis scope (``config.analysis_elections``, T-061):
+    the elections registry and the recorded polls of elections outside it are left out."""
+    config = config or MethodologyConfig()
+    scoped = dict(tables)
+    if "elections" in scoped:
+        elections = scoped["elections"]
+        scoped["elections"] = elections[elections["election_id"].map(config.in_analysis)]
+    return TrustInputs(tables=scoped, polls=polls[polls["election_id"].map(config.in_analysis)])
+
+
+def load_inputs(
+    build_dir: Path, data_dir: Path, config: MethodologyConfig | None = None
+) -> TrustInputs:
+    """Read the build tables (:data:`BUILD_INPUTS`), the registries and every ``polls.csv``
+    (within the analysis scope, :func:`scoped_inputs`)."""
     tables: dict[str, pd.DataFrame] = {}
     missing = []
     for key, (rel, command) in BUILD_INPUTS.items():
@@ -480,7 +496,7 @@ def load_inputs(build_dir: Path, data_dir: Path) -> TrustInputs:
     if missing:
         raise TrustInputError("missing input(s): " + "; ".join(missing))
     polls = pd.concat([_read(path) for path in poll_files], ignore_index=True)
-    return TrustInputs(tables=tables, polls=polls)
+    return scoped_inputs(tables, polls, config)
 
 
 def _num(value: object) -> float:

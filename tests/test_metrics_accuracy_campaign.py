@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from conftest import real_scope
 from sondaje.cli import main
 from sondaje.config import MethodologyConfig
 from sondaje.metrics.accuracy_campaign import (
@@ -634,7 +635,8 @@ def real():
     data = REPO_ROOT / "data"
     if not any(data.glob("polls/*/polls.csv")):
         pytest.skip("no poll data")
-    prepared = prepare(data)
+    with real_scope():
+        prepared = prepare(data)
     return prepared, analyze(prepared)
 
 

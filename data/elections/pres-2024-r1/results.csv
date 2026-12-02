@@ -1,0 +1,43 @@
+election_id,scope,entity_id,votes,source_url,source_type,retrieved_at,verified,notes
+pres-2024-r1,domestic,calin-georgescu,1774298,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,marcel-ciolacu,1746764,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,elena-lasconi,1556339,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,george-simion,1184856,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,nicolae-ciuca,774771,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,mircea-geoana,544244,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,hunor-kelemen,411544,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,cristian-diaconescu,272704,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,cristian-terhes,81621,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,ana-birchall,37308,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,ludovic-orban,18632,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,alexandra-bertalan-pacuraru,13491,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,sebastian-popescu,13472,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,domestic,silviu-predoiu,10321,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,Sum of the in-country constituency PVs.
+pres-2024-r1,diaspora,calin-georgescu,346103,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,elena-lasconi,216161,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,george-simion,96469,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,mircea-geoana,39654,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,nicolae-ciuca,37181,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,marcel-ciolacu,22996,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,cristian-terhes,14161,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,cristian-diaconescu,14138,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,ana-birchall,5545,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,hunor-kelemen,4809,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,ludovic-orban,1457,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,sebastian-popescu,1211,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,alexandra-bertalan-pacuraru,1011,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,diaspora,silviu-predoiu,925,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,PV of the constituency abroad (incl. postal votes).
+pres-2024-r1,total,calin-georgescu,2120401,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,elena-lasconi,1772500,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,marcel-ciolacu,1769760,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,george-simion,1281325,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,nicolae-ciuca,811952,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,mircea-geoana,583898,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,hunor-kelemen,416353,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,cristian-diaconescu,286842,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,cristian-terhes,95782,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,ana-birchall,42853,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,ludovic-orban,20089,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,sebastian-popescu,14683,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,alexandra-bertalan-pacuraru,14502,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.
+pres-2024-r1,total,silviu-predoiu,11246,https://prezenta.roaep.ro/prezidentiale24112024/data/json/sicpv/pv/pv.json,official,2026-12-02,true,BEC national PV.

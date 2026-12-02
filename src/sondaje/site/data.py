@@ -12,7 +12,8 @@ The prototype reads only:
   ``archive_manifest.csv``, ``inventory.csv``, ``results.csv``) for the source links.
 
 It never computes a metric: every figure shown comes from a column of a build table. The
-loaders below only select, join and sort rows.
+loaders below only select, join and sort rows. Rows of elections outside the analysis scope
+(``MethodologyConfig.analysis_elections``, T-061) are left out of every provenance table.
 """
 
 from collections.abc import Sequence
@@ -57,6 +58,44 @@ def _bool(series: pd.Series) -> pd.Series:
 def _settings(table: pd.DataFrame) -> dict[str, str]:
     """A ``settings.csv`` (``parameter``, ``value``) as a dictionary of the stored text."""
     return {str(k): str(v) for k, v in zip(table["parameter"], table["value"], strict=True)}
+
+
+def _in_scope(
+    frame: pd.DataFrame, config: MethodologyConfig, *, keep_unassigned: bool = False
+) -> pd.DataFrame:
+    """Rows of ``frame`` whose ``election_id`` is in the analysis scope (T-061); with
+    ``keep_unassigned``, also the rows without an election (excluded inventory rows)."""
+    if frame.empty or "election_id" not in frame.columns:
+        return frame
+    keep = frame["election_id"].map(config.in_analysis)
+    if keep_unassigned:
+        keep = keep | frame["election_id"].eq("")
+    return frame[keep].reset_index(drop=True)
+
+
+def _scoped_manifests(
+    manifests: pd.DataFrame,
+    polls: pd.DataFrame,
+    inventories: pd.DataFrame,
+    config: MethodologyConfig,
+) -> pd.DataFrame:
+    """Poll documents, without those used only for elections outside the analysis scope
+    (T-061): a document stays when a poll or an inventory row of the scope (or an inventory row
+    without an election) cites it, or when nothing cites it."""
+    if manifests.empty:
+        return manifests
+    cited: dict[str, bool] = {}
+    for frame in (polls, inventories):
+        if frame.empty:
+            continue
+        for document_id, election_id in zip(
+            frame["document_id"], frame["election_id"], strict=True
+        ):
+            if document_id:
+                shown = election_id == "" or config.in_analysis(election_id)
+                cited[document_id] = cited.get(document_id, False) or shown
+    keep = manifests["document_id"].map(lambda doc: cited.get(doc, True))
+    return manifests[keep].reset_index(drop=True)
 
 
 @dataclass(frozen=True)
@@ -149,10 +188,13 @@ class SiteData:
 
     @property
     def election_ids(self) -> list[str]:
-        """Elections with pipeline output, in date order."""
+        """Elections with pipeline output, in date order (within the analysis scope, T-061)."""
         present = set(self.polls["election_id"])
         elections = self.registry.elections
-        elections = elections[elections["election_id"].isin(present)]
+        elections = elections[
+            elections["election_id"].isin(present)
+            & elections["election_id"].map(self.config.in_analysis)
+        ]
         return list(elections.sort_values("election_date")["election_id"])
 
     @property
@@ -196,11 +238,12 @@ class SiteData:
         return [*order, OTHERS]
 
 
-def load_registry(data_dir: Path) -> Registry:
+def load_registry(data_dir: Path, config: MethodologyConfig | None = None) -> Registry:
+    """The registries; the elections are those of the analysis scope (T-061)."""
     registry = data_dir / "registry"
     return Registry(
         pollsters=_read_text(registry / "pollsters.csv"),
-        elections=_read_text(registry / "elections.csv"),
+        elections=_in_scope(_read_text(registry / "elections.csv"), config or MethodologyConfig()),
         entities=_read_text(registry / "entities.csv"),
     )
 
@@ -253,11 +296,14 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
     report_he = report["house_effects"]
     equal = report_he[report_he["variation_id"] == EQUAL_WEIGHTING].reset_index(drop=True)
 
+    config = MethodologyConfig()
     poll_dirs = sorted(p for p in (data_dir / "polls").iterdir() if p.is_dir())
-    election_dirs = sorted(p for p in (data_dir / "elections").iterdir() if p.is_dir())
-    canonical_polls = _concat_text(
-        [d / "polls.csv" for d in poll_dirs if (d / "polls.csv").exists()]
+    # Election files outside the analysis scope (T-061) are not shown.
+    election_dirs = sorted(
+        p for p in (data_dir / "elections").iterdir() if p.is_dir() and config.in_analysis(p.name)
     )
+    all_polls = _concat_text([d / "polls.csv" for d in poll_dirs if (d / "polls.csv").exists()])
+    canonical_polls = _in_scope(all_polls, config)
     poll_manifests = _concat_text(
         [d / "archive_manifest.csv" for d in poll_dirs if (d / "archive_manifest.csv").exists()]
     )
@@ -275,7 +321,7 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
         or [pd.DataFrame()],
         ignore_index=True,
     )
-    inventories = pd.concat(
+    all_inventories = pd.concat(
         [
             _read_text(d / "inventory.csv").assign(pollster_id=d.name)
             for d in poll_dirs
@@ -284,6 +330,8 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
         or [pd.DataFrame()],
         ignore_index=True,
     )
+    inventories = _in_scope(all_inventories, config, keep_unassigned=True)
+    poll_manifests = _scoped_manifests(poll_manifests, all_polls, all_inventories, config)
     results = _concat_text(
         [d / "results.csv" for d in election_dirs if (d / "results.csv").exists()]
     )
@@ -291,8 +339,8 @@ def load_site_data(build_dir: Path, data_dir: Path) -> SiteData:
     return SiteData(
         build_dir=build_dir,
         data_dir=data_dir,
-        config=MethodologyConfig(),
-        registry=load_registry(data_dir),
+        config=config,
+        registry=load_registry(data_dir, config),
         polls=polls,
         rows=rows,
         final_polls=errors["final_polls"],

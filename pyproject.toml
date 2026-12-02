@@ -53,6 +53,9 @@ minversion = "9.0"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
+markers = [
+    "real_scope: run with the real default analysis scope (MVP elections, T-061), not the whole fixture data",
+]
 
 [dependency-groups]
 dev = [

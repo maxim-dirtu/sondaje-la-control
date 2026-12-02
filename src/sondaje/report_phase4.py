@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
+from sondaje.config import MethodologyConfig
 from sondaje.metrics import accuracy_campaign
 from sondaje.metrics import herding as herding_module
 from sondaje.metrics import trust as trust_module
@@ -140,7 +141,9 @@ def _as_strings(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.read_csv(buffer, dtype=str, keep_default_na=False)
 
 
-def _trust_inputs(data_dir: Path, tables: dict[str, pd.DataFrame]) -> trust_module.TrustInputs:
+def _trust_inputs(
+    data_dir: Path, tables: dict[str, pd.DataFrame], config: MethodologyConfig
+) -> trust_module.TrustInputs:
     """The inputs of :func:`sondaje.metrics.trust.analyze`: ``tables`` (in memory), the
     registries and the ``polls.csv`` files of ``data_dir`` (as :func:`~trust.load_inputs`)."""
     read = {key: _as_strings(frame) for key, frame in tables.items()}
@@ -157,7 +160,7 @@ def _trust_inputs(data_dir: Path, tables: dict[str, pd.DataFrame]) -> trust_modu
     if missing:
         raise TrustInputError("missing input(s): " + "; ".join(missing))
     polls = pd.concat([trust_module._read(path) for path in poll_files], ignore_index=True)
-    return trust_module.TrustInputs(tables=read, polls=polls)
+    return trust_module.scoped_inputs(read, polls, config)
 
 
 def compute_phase4(
@@ -198,7 +201,7 @@ def compute_phase4(
         "verdicts": campaign.verdicts,
     }
     try:
-        trust = trust_module.analyze(_trust_inputs(data_dir, tables))
+        trust = trust_module.analyze(_trust_inputs(data_dir, tables, prepared.config))
     except (TrustInputError, KeyError, ValueError) as exc:
         trust_note = f"not computed from this data: {exc}"
     return Phase4(

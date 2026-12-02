@@ -18,6 +18,13 @@ the Central Electoral Bureau, BEC):
   the three scopes as an independent **cross-check** and the differences are reported. They are
   never written to the committed files: where they differ, the BEC/constituency PVs win.
 
+Some elections (``ep-2024``, T-061) have no ``pv.json`` and no BEC national PV with a text
+layer. AEP publishes one JSON file per county bureau instead (``pv_<code>_final.json``), and the
+BEC national PV only as a signed scan. For them (``layout = county_pvs``) the committed values
+are the bureau PVs: ``domestic`` = the sum of the in-country bureau PVs, ``diaspora`` = the PV
+of the bureau abroad, ``total`` = the sum of all of them. The total is checked against the BEC
+national figures transcribed from the scan (``BecControl``); any difference stops the pipeline.
+
 Raw downloads go to ``data/raw/elections/<election_id>/`` (git-ignored). The committed
 ``archive_manifest.csv`` records each source URL with the SHA-256 of the downloaded bytes. A
 downloaded file whose hash equals the manifest's keeps the manifest's ``retrieved_at``, so
@@ -69,6 +76,11 @@ BEC_PDF = "bec_pdf"
 BEC_REPORT = "bec_report"
 STATIONS = "stations"
 STATIONS_POSTAL = "stations_postal"
+COUNTY_PREFIX = "county_"
+"""Key prefix of the per-bureau PV documents of the ``county_pvs`` layout."""
+
+PV_JSON_LAYOUT = "pv_json"
+COUNTY_PVS_LAYOUT = "county_pvs"
 
 
 class IngestError(Exception):
@@ -118,22 +130,44 @@ class StationFields:
 
 
 @dataclass(frozen=True)
+class BecControl:
+    """BEC national figures transcribed from a signed scan (no text layer), for the check.
+
+    ``votes`` is keyed by the contestant name as printed; ``fields`` by PV field letter.
+    """
+
+    fields: Mapping[str, int]
+    votes: Mapping[str, int]
+
+
+@dataclass(frozen=True)
 class ElectionSource:
     """Where and how to read the official results of one election."""
 
     election_id: str
     category: str
-    """SICPV category code in ``pv.json`` (``CD``, ``PRSD``)."""
+    """SICPV category code in ``pv.json`` (``CD``, ``PRSD``, ``EUP``)."""
     pv_fields: PvFields
     station_fields: StationFields
-    postal_fields: StationFields
+    postal_fields: StationFields | None
+    """``None`` when the election had no postal vote."""
     documents: tuple[Document, ...]
+    layout: str = PV_JSON_LAYOUT
+    """``pv_json`` (one ``pv.json`` with every PV) or ``county_pvs`` (one JSON per bureau)."""
+    bec_control: BecControl | None = None
+    """``county_pvs`` only: the BEC national figures the summed PVs must reproduce."""
+    contestant_ids: Mapping[str, str] = field(default_factory=dict)
+    """Published contestant name -> ``entity_id``, where the ballot name differs from the
+    registry ``name`` (e.g. a list filed under a longer name). Checked against the registry."""
 
     def document(self, key: str) -> Document:
         for document in self.documents:
             if document.key == key:
                 return document
         raise KeyError(key)
+
+    def has_document(self, key: str) -> bool:
+        return any(document.key == key for document in self.documents)
 
 
 def _documents(
@@ -230,6 +264,113 @@ _PRES_TITLE_R2 = (
     "Proces-verbal privind rezultatul alegerilor pentru Președintele României "
     "în cadrul celui de-al doilea tur de scrutin"
 )
+EUROPEAN_PV_FIELDS = PvFields(
+    registered_voters="a",
+    voters="b",
+    valid_votes="e",
+    invalid_votes="f",
+    description=(
+        "PV fields: registered_voters = a (permanent electoral lists and copies of the special "
+        "electoral lists, a = a1 + a2), voters = b, valid_votes = e, invalid_votes = f "
+        "(null votes)."
+    ),
+)
+EP_2024_BUREAUS = (
+    *[
+        "AB",
+        "AR",
+        "AG",
+        "BC",
+        "BH",
+        "BN",
+        "BT",
+        "BR",
+        "BV",
+        "BZ",
+        "CL",
+        "CS",
+        "CJ",
+        "CT",
+        "CV",
+        "DB",
+        "DJ",
+        "GL",
+        "GR",
+        "GJ",
+        "HR",
+        "HD",
+        "IL",
+        "IS",
+        "IF",
+        "MM",
+        "MH",
+        "MS",
+        "NT",
+        "OT",
+        "PH",
+        "SJ",
+        "SM",
+        "SB",
+        "SV",
+        "TR",
+        "TM",
+        "TL",
+        "VL",
+        "VS",
+        "VN",
+    ],
+    *(f"S{sector}" for sector in range(1, 7)),
+    DIASPORA_CODE,
+)
+"""ep-2024 bureaus with a PV: 41 county bureaus, 6 Bucharest sector bureaus (there is no
+Bucharest-wide PV), and the bureau for the polling stations abroad (``SR``)."""
+
+
+def _county_documents(
+    site: str,
+    category: str,
+    bureaus: Sequence[str],
+    bec_report: str,
+    bec_report_title: str,
+    bec_report_date: str,
+) -> tuple[Document, ...]:
+    base = f"https://prezenta.roaep.ro/{site}"
+    return (
+        Document(
+            BEC_REPORT,
+            bec_report,
+            "pdf_image",
+            title=bec_report_title,
+            published_date=bec_report_date,
+            notes=(
+                "BEC national PV as published on the BEC website (signed scan, no text layer). "
+                "Its figures are transcribed in the command's configuration (BecControl) and "
+                "the summed bureau PVs are checked against them; see the T-061 Log."
+            ),
+        ),
+        Document(
+            STATIONS,
+            f"{base}/data/csv/sicpv/pv_final_cntry_{category.lower()}.csv",
+            "csv",
+            notes=(
+                "Per-polling-station PVs, latest version (stations in Romania and abroad). "
+                "Aggregated as a cross-check; see the T-061 Log."
+            ),
+        ),
+        *(
+            Document(
+                f"{COUNTY_PREFIX}{code}",
+                f"{base}/data/json/sicpv/pv/pv_{code.lower()}_final.json",
+                "json",
+                notes=(
+                    f"SICPV final data of bureau {code}: its PV (table of the CNTY scope) and its "
+                    "polling stations. Source of the committed results and totals."
+                ),
+            )
+            for code in bureaus
+        ),
+    )
+
 
 SOURCES: dict[str, ElectionSource] = {
     "parl-2024-cd": ElectionSource(
@@ -280,6 +421,85 @@ SOURCES: dict[str, ElectionSource] = {
             pv_pdf_date="2025-05-20",
             bec_report="https://prezidentiale2025.bec.ro/wp-content/uploads/2025/05/RFT1_2.pdf",
             bec_report_date="2025-05-20",
+            category="PRSD",
+        ),
+    ),
+    "ep-2024": ElectionSource(
+        election_id="ep-2024",
+        category="EUP",
+        pv_fields=EUROPEAN_PV_FIELDS,
+        station_fields=StationFields(valid_votes="e"),
+        postal_fields=None,
+        layout=COUNTY_PVS_LAYOUT,
+        documents=_county_documents(
+            site="europarlamentare09062024",
+            category="EUP",
+            bureaus=EP_2024_BUREAUS,
+            bec_report="https://europarlamentare2024.bec.ro/wp-content/uploads/2024/06/PVCVAM_1.pdf",
+            bec_report_title=(
+                "Proces-verbal privind centralizarea voturilor și atribuirea mandatelor la "
+                "alegerile pentru membrii din România în Parlamentul European din data de "
+                "09 iunie 2024"
+            ),
+            bec_report_date="2024-06-18",
+        ),
+        # Transcribed from PVCVAM_1 (no. 1 PVCVAM/BEC 2024 of 18.06.2024), pages 1-2.
+        bec_control=BecControl(
+            fields={
+                "a": 18025329,
+                "a1": 18015630,
+                "a2": 9699,
+                "b": 9444894,
+                "b1": 8704557,
+                "b2": 4181,
+                "b3": 736156,
+                "c": 22347542,
+                "d": 12907541,
+                "e": 8942629,
+                "f": 488551,
+            },
+            votes={
+                "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA": 579180,
+                "ALIANȚA ELECTORALĂ PSD PNL": 4341686,
+                "PARTIDUL REÎNNOIM PROIECTUL EUROPEAN AL ROMÂNIEI": 334703,
+                "ALIANȚA AUR": 1334905,
+                "PARTIDUL UMANIST SOCIAL LIBERAL": 132402,
+                "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI": 778901,
+                "ROMÂNIA SOCIALISTĂ": 37119,
+                "PARTIDUL ROMÂNIA MARE": 59272,
+                "PARTIDUL PATRIOȚILOR": 65440,
+                "PARTIDUL ALTERNATIVA DREAPTĂ": 40281,
+                "PARTIDUL S.O.S. ROMÂNIA": 450040,
+                "PARTIDUL DIASPORA UNITĂ": 159943,
+                "PÎRVĂNESCU PAULA-MARINELA": 51087,
+                "GHEORGHE VLAD-DAN": 221630,
+                "ȘTEFĂNUȚĂ NICOLAE-BOGDĂNEL": 275796,
+                "ȘOȘOACĂ DUMITRU-SILVESTRU": 80244,
+            },
+        ),
+        # Ballot names that differ from the registry name (see the T-061 Log).
+        contestant_ids={
+            "PARTIDUL REÎNNOIM PROIECTUL EUROPEAN AL ROMÂNIEI": "reper",
+            "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI": "adu",
+            "PÎRVĂNESCU PAULA-MARINELA": "paula-pirvanescu",
+            "GHEORGHE VLAD-DAN": "vlad-gheorghe",
+            "ȘTEFĂNUȚĂ NICOLAE-BOGDĂNEL": "nicolae-stefanuta",
+            "ȘOȘOACĂ DUMITRU-SILVESTRU": "dumitru-sosoaca",
+        },
+    ),
+    "pres-2024-r1": ElectionSource(
+        election_id="pres-2024-r1",
+        category="PRSD",
+        pv_fields=PRESIDENTIAL_PV_FIELDS,
+        station_fields=StationFields(valid_votes="c"),
+        postal_fields=StationFields(valid_votes="d1"),
+        documents=_documents(
+            site="prezidentiale24112024",
+            pv_pdf="pv_prsd_bec_gnrtd_1732629425.pdf",
+            pv_pdf_title=_PRES_TITLE_R1,
+            pv_pdf_date="2024-11-26",
+            bec_report="https://prezidentiale2024.bec.ro/wp-content/uploads/2024/11/PV_RFT1.pdf",
+            bec_report_date="2024-11-26",
             category="PRSD",
         ),
     ),
@@ -353,7 +573,9 @@ def _pv(table: Mapping[str, object], code: str) -> Pv:
         if fields.setdefault(name, value) != value:
             raise IngestError(f"PV {code}: field {name} appears twice with different values")
     pv = Pv(code=code, report_type=report_type, fields=fields, votes={})
-    for item in table.get("candidates") or []:  # type: ignore[union-attr]
+    # pv.json lists the contestants under "candidates"; the per-bureau files under "votes".
+    items = table.get("candidates") or table.get("votes") or []
+    for item in items:  # type: ignore[union-attr]
         published = str(item["candidate"])
         key = normalize_name(published)
         if key in pv.votes:
@@ -383,6 +605,53 @@ def parse_pv_json(content: bytes, category: str) -> tuple[Pv, list[Pv]]:
         constituencies = [pv for pv in constituencies if pv.code not in SECTOR_CODES]
     constituencies.sort(key=lambda pv: pv.code)
     return national, constituencies
+
+
+def parse_bureau_pv(content: bytes, category: str, code: str) -> Pv:
+    """The PV of one bureau from its per-bureau file (``county_pvs`` layout)."""
+    try:
+        data = json.loads(content.decode("utf-8-sig"))
+        tables = data["stages"]["FINAL"]["scopes"]["CNTY"]["categories"][category]["table"]
+    except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise IngestError(f"PV {code}: unexpected structure ({exc!r})") from exc
+    if len(tables) != 1:
+        raise IngestError(f"PV {code}: expected one bureau PV, found {len(tables)}")
+    return _pv(next(iter(tables.values())), code)
+
+
+def sum_pvs(pvs: Sequence[Pv], code: str, report_type: str) -> Pv:
+    """A PV whose fields and votes are the sums of ``pvs``."""
+    fields: Counter[str] = Counter()
+    votes: Counter[str] = Counter()
+    names: dict[str, str] = {}
+    for pv in pvs:
+        fields.update(pv.fields)
+        votes.update(pv.votes)
+        names.update(pv.names)
+    return Pv(
+        code=code, report_type=report_type, fields=dict(fields), votes=dict(votes), names=names
+    )
+
+
+def check_control(national: Pv, control: BecControl) -> tuple[list[str], int, int]:
+    """Compare the national values with transcribed BEC figures. Return like ``check_bec``."""
+    expected = {normalize_name(name): votes for name, votes in control.votes.items()}
+    mismatches = [
+        f"{national.names.get(name, name)}: PVs {national.votes.get(name)}, BEC PV {votes}"
+        for name, votes in expected.items()
+        if national.votes.get(name) != votes
+    ]
+    mismatches.extend(
+        f"{national.names[name]}: in the PVs ({votes}), not in the BEC PV"
+        for name, votes in national.votes.items()
+        if name not in expected
+    )
+    mismatches.extend(
+        f"field {letter}: PVs {national.fields.get(letter)}, BEC PV {value}"
+        for letter, value in control.fields.items()
+        if national.fields.get(letter) != value
+    )
+    return mismatches, len(expected), len(control.fields)
 
 
 @dataclass
@@ -563,16 +832,18 @@ def _station_value(row: Mapping[str, str], column: str, what: str) -> int:
 
 def aggregate_stations(
     stations: bytes,
-    postal: bytes,
+    postal: bytes | None,
     station_fields: StationFields,
-    postal_fields: StationFields,
+    postal_fields: StationFields | None,
 ) -> dict[str, StationTotals]:
     """Sum the station PVs per scope: abroad stations and postal votes are ``diaspora``."""
     scopes = {scope: StationTotals() for scope in SCOPES}
-    for content, fields, what, all_abroad in (
-        (stations, station_fields, "station CSV", False),
-        (postal, postal_fields, "postal-vote CSV", True),
-    ):
+    sources: list[tuple[bytes, StationFields, str, bool]] = [
+        (stations, station_fields, "station CSV", False)
+    ]
+    if postal is not None and postal_fields is not None:
+        sources.append((postal, postal_fields, "postal-vote CSV", True))
+    for content, fields, what, all_abroad in sources:
         for row in _read_station_rows(content, what):
             abroad = all_abroad or row.get("precinct_county_nce") == DIASPORA_PRECINCT_COUNTY
             for scope in ("diaspora" if abroad else "domestic", "total"):
@@ -733,6 +1004,66 @@ _RESULT_NOTES = {
     "diaspora": "PV of the constituency abroad (incl. postal votes).",
     "total": "BEC national PV.",
 }
+_BUREAU_RESULT_NOTES = {
+    "domestic": "Sum of the in-country bureau PVs (county and Bucharest sector bureaus).",
+    "diaspora": "PV of the bureau for the polling stations abroad.",
+    "total": "Sum of all bureau PVs; equals the BEC national PV.",
+}
+
+
+def _bureau_origin(
+    scope: str,
+    values: ScopeValues,
+    documents: Mapping[str, ArchivedDocument],
+    control: BecControl | None,
+    differences: Sequence[Difference],
+) -> str:
+    """Origin note of a ``results_totals`` row (``county_pvs`` layout)."""
+    bureau_docs = [item for key, item in documents.items() if key.startswith(COUNTY_PREFIX)]
+    in_country = [item for item in bureau_docs if item.document.key != COUNTY_PREFIX + "SR"]
+    span = f"{in_country[0].document_id} to {in_country[-1].document_id}"
+    types = ", ".join(sorted({pv.report_type for pv in values.pvs}))
+    if scope == "domestic":
+        stations = documents[STATIONS].document_id
+        count = sum(1 for difference in differences if difference.scope == scope)
+        check = (
+            "its in-country rows give the same valid votes, voters and contestant votes"
+            if count == 0
+            else f"its in-country rows differ in {count} items (see the T-061 Log)"
+        )
+        return (
+            f"Sum of the {len(values.pvs)} in-country bureau PVs ({types}) in {span}. "
+            f"source_url is the per-polling-station file ({stations}); {check}."
+        )
+    if scope == "diaspora":
+        pv = values.pvs[0]
+        document_id = documents[COUNTY_PREFIX + pv.code].document_id
+        return (
+            f"Bureau PV {pv.code} ({pv.report_type}) in {document_id}: polling stations abroad. "
+            "registered_voters is this PV's field a "
+            f"({values.totals['registered_voters']}); voters abroad are counted in field b3 "
+            "(supplementary lists), so it is not a turnout base."
+        )
+    letters = ", ".join(control.fields) if control else ""
+    return (
+        f"Sum of the {len(bureau_docs)} bureau PVs in {span} and "
+        f"{documents[COUNTY_PREFIX + DIASPORA_CODE].document_id}; equals the BEC national PV in "
+        f"{documents[BEC_REPORT].document_id} (signed scan) for every contestant and for fields "
+        f"{letters}, checked against the figures transcribed from it."
+    )
+
+
+def _scope_source(
+    source: ElectionSource, scope: str, documents: Mapping[str, ArchivedDocument]
+) -> ArchivedDocument:
+    """The document cited as ``source_url`` of a scope's rows."""
+    if source.layout != COUNTY_PVS_LAYOUT:
+        return documents[PV_JSON]
+    return {
+        "domestic": documents[STATIONS],
+        "diaspora": documents[COUNTY_PREFIX + DIASPORA_CODE],
+        "total": documents[BEC_REPORT],
+    }[scope]
 
 
 def build_files(
@@ -740,25 +1071,30 @@ def build_files(
     scopes: Mapping[str, ScopeValues],
     entity_ids: Mapping[str, str],
     documents: Mapping[str, ArchivedDocument],
+    differences: Sequence[Difference] = (),
 ) -> dict[str, bytes]:
     """The three committed files, as bytes, keyed by file name."""
-    pv_json = documents[PV_JSON]
-    provenance = (pv_json.document.url, "official", pv_json.retrieved_at, "true")
+    county_layout = source.layout == COUNTY_PVS_LAYOUT
     results = []
     totals = []
     for scope in SCOPES:
         values = scopes[scope]
+        cited = _scope_source(source, scope, documents)
+        provenance = (cited.document.url, "official", cited.retrieved_at, "true")
+        result_note = (_BUREAU_RESULT_NOTES if county_layout else _RESULT_NOTES)[scope]
         # Every contestant gets a row in every scope, with an explicit 0 (R-50).
         scope_votes = {name: values.votes.get(name, 0) for name in scopes["total"].votes}
         ranked = sorted(scope_votes.items(), key=lambda item: (-item[1], entity_ids[item[0]]))
         results.extend(
-            [source.election_id, scope, entity_ids[name], votes, *provenance, _RESULT_NOTES[scope]]
+            [source.election_id, scope, entity_ids[name], votes, *provenance, result_note]
             for name, votes in ranked
         )
-        notes = [
-            _scope_origin(scope, values, pv_json.document_id, documents[BEC_PDF].document_id),
-            source.pv_fields.description,
-        ]
+        origin = (
+            _bureau_origin(scope, values, documents, source.bec_control, differences)
+            if county_layout
+            else _scope_origin(scope, values, cited.document_id, documents[BEC_PDF].document_id)
+        )
+        notes = [origin, source.pv_fields.description]
         if values.blank_votes is not None:
             notes.append(
                 f"Blank votes (field {source.pv_fields.blank_votes}): {values.blank_votes}."
@@ -819,6 +1155,20 @@ def _election_type(data_dir: Path, election_id: str) -> str:
     raise IngestError(f"{election_id}: not in registry/elections.csv")
 
 
+def _checked_overrides(
+    source: ElectionSource, entities: Iterable[Mapping[str, str]], allowed_types: Sequence[str]
+) -> dict[str, str]:
+    """``contestant_ids`` keyed by normalized name; each target must be an allowed entity."""
+    types = {row["entity_id"]: row["entity_type"] for row in entities}
+    for name, entity_id in source.contestant_ids.items():
+        if types.get(entity_id) not in allowed_types:
+            raise IngestError(
+                f"contestant_ids: {name!r} -> {entity_id!r} is not a registry entity of type "
+                f"{', '.join(allowed_types)}"
+            )
+    return {normalize_name(name): entity_id for name, entity_id in source.contestant_ids.items()}
+
+
 def ingest(
     election_id: str,
     data_dir: Path = Path("data"),
@@ -834,36 +1184,58 @@ def ingest(
         raise IngestError(f"{election_id}: no source configured (known: {', '.join(sources)})")
     source = sources[election_id]
     election_type = _election_type(data_dir, election_id)
-    resolver = EntityResolver(
-        _read_csv(data_dir / "registry" / "entities.csv"), CONTESTANT_TYPES[election_type]
-    )
+    entities = _read_csv(data_dir / "registry" / "entities.csv")
+    allowed_types = CONTESTANT_TYPES[election_type]
+    resolver = EntityResolver(entities, allowed_types)
+    overrides = _checked_overrides(source, entities, allowed_types)
     archived = acquire(source, data_dir, fetch, refresh=refresh, today=today or dt.date.today())
     documents = {item.document.key: item for item in archived}
 
-    national, constituencies = parse_pv_json(documents[PV_JSON].content, source.category)
+    if source.layout == COUNTY_PVS_LAYOUT:
+        constituencies = sorted(
+            (
+                parse_bureau_pv(item.content, source.category, key.removeprefix(COUNTY_PREFIX))
+                for key, item in documents.items()
+                if key.startswith(COUNTY_PREFIX)
+            ),
+            key=lambda pv: pv.code,
+        )
+        national = sum_pvs(constituencies, "RO", "sum of the bureau PVs")
+    else:
+        national, constituencies = parse_pv_json(documents[PV_JSON].content, source.category)
     scopes = official_scopes(national, constituencies, source.pv_fields)
     labels = {**{k: v for pv in constituencies for k, v in pv.names.items()}, **national.names}
-    entity_ids = {name: resolver.resolve(labels[name]) for name in national.votes}
+    unused = sorted(set(overrides) - set(national.votes))
+    if unused:
+        raise IngestError(f"contestant_ids name no contestant of the PVs: {', '.join(unused)}")
+    entity_ids = {
+        name: overrides.get(name) or resolver.resolve(labels[name]) for name in national.votes
+    }
     reused = [eid for eid, count in Counter(entity_ids.values()).items() if count > 1]
     if reused:
         raise IngestError(f"several contestants resolve to {', '.join(sorted(reused))}")
 
-    mismatches, votes_checked, fields_checked = check_bec(
-        national, pdf_text(documents[BEC_PDF].content), source.pv_fields
-    )
+    if source.bec_control is not None:
+        mismatches, votes_checked, fields_checked = check_control(national, source.bec_control)
+    else:
+        mismatches, votes_checked, fields_checked = check_bec(
+            national, pdf_text(documents[BEC_PDF].content), source.pv_fields
+        )
     if mismatches:
-        raise IngestError("pv.json differs from the BEC national PV: " + "; ".join(mismatches))
+        origin = "the PVs differ" if source.bec_control is not None else "pv.json differs"
+        raise IngestError(f"{origin} from the BEC national PV: " + "; ".join(mismatches))
 
+    postal = documents.get(STATIONS_POSTAL)
     stations = aggregate_stations(
         documents[STATIONS].content,
-        documents[STATIONS_POSTAL].content,
+        postal.content if postal else None,
         source.station_fields,
         source.postal_fields,
     )
     entity_labels = {name: entity_ids.get(name, labels.get(name, name)) for name in labels}
     differences = compare_stations(scopes, stations, entity_labels)
 
-    files = build_files(source, scopes, entity_ids, documents)
+    files = build_files(source, scopes, entity_ids, documents, differences)
     election_dir = data_dir / "elections" / election_id
     election_dir.mkdir(parents=True, exist_ok=True)
     written, unchanged = [], []
