@@ -164,6 +164,8 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   and `data_version`). The agent still gives no legal advice. The lawyer
   review pack is dropped. The right-of-reply letters (T-053) are checked here
   instead of by a lawyer, so the task runs in two stages (letters first).
+- 2026-12-02 (coordinator), **owner decision on PR #53:** the two stages are
+  approved (stage 1, the letters, right after T-053).
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
