@@ -17,7 +17,7 @@ import pandas as pd
 import pytest
 from markupsafe import escape
 
-from conftest import RealPipeline
+from conftest import RealPipeline, real_scope
 from sondaje.cli import main
 from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
@@ -308,19 +308,21 @@ def built(
     """The pipeline's tables (shared) and the site built from them: (build dir, site dir)."""
     build_dir = real_pipeline.build_dir
     site_dir = build_dir / "site"
-    build_site(
-        build_dir,
-        REPO_ROOT / "data",
-        site_dir,
-        design_dir=REPO_ROOT / "docs" / "ux" / "mockups",
-        generated=dt.date(2026, 11, 29),
-    )
+    with real_scope():
+        build_site(
+            build_dir,
+            REPO_ROOT / "data",
+            site_dir,
+            design_dir=REPO_ROOT / "docs" / "ux" / "mockups",
+            generated=dt.date(2026, 11, 29),
+        )
     return build_dir, site_dir
 
 
 @pytest.fixture(scope="session")
 def site_data(built: tuple[Path, Path]):
-    return load_site_data(built[0], REPO_ROOT / "data")
+    with real_scope():
+        return load_site_data(built[0], REPO_ROOT / "data")
 
 
 def _page(site_dir: Path, route: str) -> str:

@@ -31,6 +31,18 @@ DEFAULT_TRUST_WEIGHTS: dict[str, float] = {
 }
 """M-5.1 default component weights (M-5.1a…M-5.1e)."""
 
+MVP_ELECTIONS: tuple[str, ...] = ("parl-2024-cd", "pres-2025-r1", "pres-2025-r2")
+"""The elections of the MVP analysis (ADR-0007)."""
+
+DEFAULT_ANALYSIS_ELECTIONS: tuple[str, ...] | None = MVP_ELECTIONS
+"""Default of :attr:`MethodologyConfig.analysis_elections` (T-061), read when a config is
+created. ``None`` means every registered election; the test suite uses it for its fictitious
+elections (``tests/conftest.py``)."""
+
+
+def _default_analysis_elections() -> tuple[str, ...] | None:
+    return DEFAULT_ANALYSIS_ELECTIONS
+
 
 @dataclass(frozen=True)
 class MethodologyConfig:
@@ -69,6 +81,15 @@ class MethodologyConfig:
     """M-5.2: shrinkage prior strength (number of elections)."""
     trust_weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_TRUST_WEIGHTS))
     """M-5.1: component weights of the trust score."""
+    analysis_elections: tuple[str, ...] | None = field(default_factory=_default_analysis_elections)
+    """Analysis scope (T-061): the registered elections that the metrics, the report and the
+    site use; default :data:`MVP_ELECTIONS`; ``None`` = every registered election. Elections in
+    ``data/`` outside it (results or inventory rows collected ahead of their polls) are left out
+    of every output; ``sondaje validate`` still checks them."""
+
+    def in_analysis(self, election_id: str) -> bool:
+        """Whether ``election_id`` is in the analysis scope (:attr:`analysis_elections`)."""
+        return self.analysis_elections is None or election_id in self.analysis_elections
 
     def __post_init__(self) -> None:
         if self.window_days < 0:
@@ -94,3 +115,5 @@ class MethodologyConfig:
             raise ValueError("share_base_priority has duplicates")
         if not self.share_base_priority:
             raise ValueError("share_base_priority is empty")
+        if self.analysis_elections is not None and not self.analysis_elections:
+            raise ValueError("analysis_elections is empty")

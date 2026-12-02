@@ -1,15 +1,17 @@
 """Shared helpers for the validation tests: copies of the fixture data directories."""
 
+import contextlib
 import csv
 import datetime as dt
 import io
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import pytest
 
+from sondaje import config as config_module
 from sondaje.pipeline import run_pipeline
 from sondaje.report import Report
 from sondaje.validation import Issue, ValidationConfig, validate
@@ -112,11 +114,40 @@ def real_pipeline(tmp_path_factory: pytest.TempPathFactory) -> RealPipeline:
         return built[-1]
 
     build_dir = tmp_path_factory.mktemp("pipeline")
-    with pytest.MonkeyPatch.context() as patch:
+    with pytest.MonkeyPatch.context() as patch, real_scope():
         patch.setattr(report_module, "build_report", capture)
         run_pipeline(REPO_ROOT / "data", build_dir)
     assert len(built) == 1
     return RealPipeline(build_dir, built[0])
+
+
+@contextlib.contextmanager
+def real_scope() -> Iterator[None]:
+    """The real default analysis scope (:data:`sondaje.config.MVP_ELECTIONS`, T-061), for code
+    that runs on the real ``data/``."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(config_module, "DEFAULT_ANALYSIS_ELECTIONS", config_module.MVP_ELECTIONS)
+        yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _fixture_scope() -> Iterator[None]:
+    """Fictitious data (2099 elections, synthetic IDs) is analysed whole: for the test session the
+    default analysis scope is every registered election (T-061). Code on the real ``data/``
+    restores the real default with :func:`real_scope` (``real_pipeline``, the tests that use it,
+    and the tests marked ``real_scope``)."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(config_module, "DEFAULT_ANALYSIS_ELECTIONS", None)
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _real_data_scope(request: pytest.FixtureRequest) -> Iterator[None]:
+    if "real_pipeline" in request.fixturenames or request.node.get_closest_marker("real_scope"):
+        with real_scope():
+            yield
+    else:
+        yield
 
 
 @pytest.fixture

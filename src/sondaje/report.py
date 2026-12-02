@@ -830,7 +830,10 @@ def _coverage(data_dir: Path, prepared: Prepared) -> tuple[pd.DataFrame, pd.Data
     for path in sorted((data_dir / "polls").glob("*/inventory.csv")):
         frame = pd.read_csv(path, dtype=str, keep_default_na=False)
         frame["pollster_id"] = path.parent.name
-        inventory.append(frame)
+        # Rows of registered elections outside the analysis scope are left out (T-061); rows
+        # without an election (excluded publications) stay.
+        in_scope = frame["election_id"].map(prepared.config.in_analysis)
+        inventory.append(frame[frame["election_id"].eq("") | in_scope])
     verified = (
         pd.concat(provenance, ignore_index=True)
         if provenance

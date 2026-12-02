@@ -242,11 +242,12 @@ def _result_shares(dataset: Dataset, election_id: str) -> dict[str, dict[str, fl
     return shares
 
 
-def _elections(dataset: Dataset) -> dict[str, _Election]:
+def _elections(dataset: Dataset, config: MethodologyConfig) -> dict[str, _Election]:
+    """The registered elections in the analysis scope (``config.analysis_elections``, T-061)."""
     elections: dict[str, _Election] = {}
     for row in dataset.registry_rows("elections"):
         election_id, election_date = row.get_str("election_id"), row.get_date("election_date")
-        if election_id is None or election_date is None:
+        if election_id is None or election_date is None or not config.in_analysis(election_id):
             continue
         election = _Election(
             election_id=election_id,
@@ -625,13 +626,20 @@ def prepare(data_dir: Path, config: MethodologyConfig | None = None) -> Prepared
     and the nominating party in :attr:`Prepared.nominations`),
     M-1.6 (``unit_id`` = (house, election)), and M-1.7 (polls published on or after election
     day). Every adjustment is returned in :attr:`Prepared.adjustments` and logged at INFO level.
+    Only the elections of ``config.analysis_elections`` are prepared (T-061): the polls of other
+    registered elections are skipped.
 
     Raises :class:`PrepError` when the data does not load cleanly, a poll refers to an unknown
     election, or a polled entity is neither a contestant nor mapped (R-44).
     """
     config = config or MethodologyConfig()
     dataset = _load(data_dir)
-    elections = _elections(dataset)
+    elections = _elections(dataset, config)
+    registered = {
+        election_id
+        for row in dataset.registry_rows("elections")
+        if (election_id := row.get_str("election_id"))
+    }
     records: list[dict[str, object]] = []
     entity_rows: list[dict[str, object]] = []
     adjustments: list[Adjustment] = []
@@ -649,6 +657,8 @@ def prepare(data_dir: Path, config: MethodologyConfig | None = None) -> Prepared
             if poll_id is None or election_id is None:
                 continue
             election = elections.get(election_id)
+            if election is None and election_id in registered:
+                continue  # registered, but outside the analysis scope (T-061)
             if election is None:
                 raise PrepError(f"{poll_id}: unknown election {election_id!r}")
             outcome = _prepare_poll(poll, bases_by_poll.get(poll_id, {}), election, config)
