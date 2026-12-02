@@ -32,6 +32,14 @@ def test_languages_placeholders_and_tags(excluded) -> None:
     assert _found(excluded, '<span title="fake">ok</span>', html=True) == []
 
 
+def test_quoted_titles_and_allowed_phrases_are_not_copy(excluded) -> None:
+    title = "<p><cite>Cine e favoritul turului doi?</cite> · 3 mai 2025</p>"
+    assert _found(excluded, title, html=True) == []
+    assert _found(excluded, "Cine e favoritul?", html=True) == ["favoritul"]
+    assert _found(excluded, "Intenția de vot pentru Camera Deputaților") == []
+    assert _found(excluded, "a pus intenționat partidul mai sus") == ["intenționat"]
+
+
 def test_cedilla_letters_are_reported_with_the_comma_below_form(excluded) -> None:
     hits = excluded.scan("Bucureşti, ţară")
     assert [(h.found, h.rule.use) for h in hits] == [("ş", "ș"), ("ţ", "ț")]

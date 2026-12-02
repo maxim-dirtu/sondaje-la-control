@@ -25,6 +25,9 @@ LETTER = r"[^\W\d_]"
 """A letter of any alphabet, so that Romanian diacritics count as word characters."""
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 TAG = re.compile(r"<[^>]+>")
+QUOTED = re.compile(r"<cite\b[^>]*>.*?</cite>", re.IGNORECASE | re.DOTALL)
+"""Third-party text quoted as published (a document title) is marked ``<cite>`` and is not our
+copy, so an HTML scan leaves it out (copy-guidelines §6)."""
 
 
 @dataclass(frozen=True)
@@ -68,10 +71,14 @@ class Hit:
 
 
 class ExcludedWords:
-    def __init__(self, terms: list[Term], characters: list[Character]) -> None:
+    def __init__(
+        self, terms: list[Term], characters: list[Character], allowed: list[Term] | None = None
+    ) -> None:
         self.terms = terms
         self.characters = characters
+        self.allowed = allowed or []
         self._compiled = [(term, term.regex()) for term in terms]
+        self._allowed = [term.regex() for term in self.allowed]
 
     def scan(
         self,
@@ -83,18 +90,21 @@ class ExcludedWords:
     ) -> list[Hit]:
         """Every excluded term (of ``langs`` and ``any``) and character in ``text``.
 
-        ``html=True`` removes the tags first; ``placeholders=True`` removes ``{name}``
-        placeholders first (locale strings), since they are code identifiers, not copy.
+        ``html=True`` removes ``<cite>`` elements (quoted third-party text) and then the tags;
+        ``placeholders=True`` removes ``{name}`` placeholders first (locale strings), since they
+        are code identifiers, not copy. A term inside an allowed phrase is not reported.
         """
         if html:
-            text = TAG.sub(" ", text)
+            text = TAG.sub(" ", QUOTED.sub(" ", text))
         if placeholders:
             text = PLACEHOLDER.sub(" ", text)
+        spans = [m.span() for regex in self._allowed for m in regex.finditer(text)]
         hits = [
             Hit(term, m.group(0), m.start())
             for term, regex in self._compiled
             if term.lang == "any" or term.lang in langs
             for m in regex.finditer(text)
+            if not any(a <= m.start() and m.end() <= b for a, b in spans)
         ]
         hits += [
             Hit(char, char.char, i)
@@ -131,7 +141,13 @@ def parse(text: str) -> ExcludedWords:
     for char in characters:
         if len(char.char) != 1 or f"U+{ord(char.char):04X}" != char.codepoint:
             raise ValueError(f"excluded words: char and codepoint differ: {char}")
-    return ExcludedWords(terms, characters)
+    allowed = []
+    for item in raw.get("allowed", []):
+        pattern = item["pattern"]
+        if pattern != pattern.lower() or not re.fullmatch(rf"{LETTER}+( {LETTER}+)*", pattern):
+            raise ValueError(f"excluded words: pattern must be lowercase words: {item}")
+        allowed.append(Term(pattern, "phrase", "any", "intent", item["reason"]))
+    return ExcludedWords(terms, characters, allowed)
 
 
 def load(path: Path | None = None) -> ExcludedWords:

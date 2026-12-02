@@ -10,12 +10,22 @@
 <div class="layout-toc">
   <nav class="toc" aria-label="{{ t('methodology.toc') }}">
     <p class="eyebrow">{{ t('methodology.toc') }}</p>
-    <ol>{% for s in sections %}<li><a href="#{{ s.anchor }}">{{ s.title }}</a></li>{% endfor %}</ol>
+    <ol>
+      <li><a href="#pe-scurt">{{ t('methodology.summary_title') }}</a></li>
+      {% for p in parts %}<li>{{ p.title }}<ol>{% for s in p.sections %}<li><a href="#{{ s.anchor }}">{{ s.title }}</a></li>{% endfor %}</ol></li>{% endfor %}
+    </ol>
   </nav>
   <div class="stack">
-    {% for s in sections %}
+    <section class="card prose-card" id="pe-scurt">
+      <h2>{{ t('methodology.summary_title') }}</h2>
+      <ul>{% for line in summary %}<li>{{ line }}</li>{% endfor %}</ul>
+    </section>
+    {% for p in parts %}
+    <h2>{{ p.title }}</h2>
+    {% for s in p.sections %}
     <section class="card prose-card" id="{{ s.anchor }}">
-      <h2>{{ s.title }}</h2>
+      {% for a in s.extra_anchors %}<span id="{{ a }}"></span>{% endfor %}
+      <h3>{{ s.title }}</h3>
       <p>{{ s.body }}</p>
       {% if s.example %}<p class="callout">{{ s.example }}</p>{% endif %}
       {% if s.key == 's_grid' %}{{ grid_legend(t) }}{% endif %}
@@ -28,9 +38,13 @@
         <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('heatmap.legend_insufficient') }}</span>
       </div>
       {% endif %}
-      {% if s.key == 's_data' %}<p><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <span class="subtle">{{ t('methodology.full_spec') }}</span></p>{% endif %}
+      <p><strong>{{ t('methodology.limits_label') }}:</strong> {{ s.limits }}</p>
+      {% if s.key == 's_data' %}<p><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a></p>{% endif %}
+      {% if s.specs %}<p class="text-small links-row">{{ t('methodology.spec_label') }}: {% for label, href in s.specs %}<a href="{{ href }}" rel="noopener">{{ label }} &#8599;</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     </section>
     {% endfor %}
+    {% endfor %}
+    <p class="text-small"><a href="{{ spec_url }}" rel="noopener">{{ t('methodology.full_spec') }} &#8599;</a></p>
   </div>
 </div>
 <div class="section">{{ caveats(t, preliminary) }}</div>

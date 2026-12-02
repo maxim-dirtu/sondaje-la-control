@@ -100,6 +100,50 @@ def methodology_anchor(m_id: str) -> str:
     return m_id.lower().replace(".", "-")
 
 
+SPEC_URL = "https://github.com/maxim-dirtu/sondaje-la-control/blob/main/docs/METHODOLOGY.md"
+"""The full specification (English) in the public repository; the methodology page links each of
+its sections to the exact heading there."""
+SPEC_HEADINGS: dict[str, str] = {
+    "M-1.1": "m-11-normalization-to-valid-votes",
+    "M-1.2": "m-12-comparison-set",
+    "M-1.3": "m-13-accuracy-window-and-recency-weight",
+    "M-1.4": "m-14-domestic-vs-total-result",
+    "M-1.5": "m-15-alliances-withdrawals-rounds",
+    "M-1.6": "m-16-independence-unit",
+    "M-1.7": "m-17-publication-timing",
+    "M-2.1": "m-21-signed-error",
+    "M-2.2": "m-22-mean-absolute-error",
+    "M-2.4": "m-24-log-odds-accuracy-arzheimer--evans-2014",
+    "M-2.5": "m-25-relative-house-effect-final-polls",
+    "M-2.6": "m-26-relative-accuracy",
+    "M-2.8": "m-28-comparisons-between-houses-t-022",
+    "M-3.1": "m-31-market-average",
+    "M-3.2": "m-32-campaign-house-effect",
+    "M-3.3": "m-33-convergence-flag",
+    "M-3.4": "m-34-herding",
+    "M-3.5": "m-35-campaign-accuracy-against-the-result",
+    "M-4": "m-4-statistical-significance",
+    "M-4.1": "m-41-single-poll-sampling-error",
+    "M-4.2": "m-42-sign-test-across-elections",
+    "M-4.3": "m-43-t-test-on-house-effects",
+    "M-4.4": "m-44-hierarchical-bayesian-model-target-model",
+    "M-4.5": "m-45-conventions-of-the-frequentist-tests-t-024-t-025",
+    "M-5.1": "m-51-components",
+    "M-5.2": "m-52-shrinkage-and-certainty",
+    "M-5.3": "m-53-transparency-checklist",
+    "M-5.4": "m-54-weight-calibration",
+    "M-5.5": "m-55-conventions-of-the-trust-score-t-043",
+    "parameters": "tunable-parameters",
+}
+"""GitHub heading anchors of docs/METHODOLOGY.md, keyed by section ID (a test checks each one
+against the headings, so a renamed heading fails the tests)."""
+
+
+def methodology_spec(m_id: str) -> str:
+    """``M-3.5`` -> the URL of that section of METHODOLOGY.md in the public repository."""
+    return f"{SPEC_URL}#{SPEC_HEADINGS[m_id]}"
+
+
 def source_document(document_id: str) -> str:
     return f"{SOURCES}#{document_anchor(document_id)}"
 

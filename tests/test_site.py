@@ -123,6 +123,10 @@ def test_counts_and_dates(ro: Locale) -> None:
     assert ro.count(120, "common.days_one", "common.days_many") == "120 de zile"
     assert ro.count(105, "common.days_one", "common.days_many") == "105 zile"
     assert ro.date("2024-11-28") == "28 nov. 2024"
+    # {n:de} in a locale string: "de" before the noun from 20 up (copy-guidelines §4).
+    assert ro("site.footer", polls=45, retrieved="x").startswith("45 de sondaje")
+    assert ro("site.footer", polls=17, retrieved="x").startswith("17 sondaje")
+    assert ro("site.footer", polls=101, retrieved="x").startswith("101 sondaje")
 
 
 def test_missing_locale_key_fails(ro: Locale) -> None:
@@ -374,6 +378,34 @@ def test_every_internal_link_resolves(built: tuple[Path, Path]) -> None:
                 assert (site_dir / href.lstrip("/")).exists(), (path, href)
             else:
                 assert (site_dir / href.lstrip("/") / "index.html").exists(), (path, href)
+
+
+def test_methodology_links_reach_a_section(built: tuple[Path, Path]) -> None:
+    """Every link to /metodologie/#… lands on an id of the methodology page (T-051)."""
+    _, site_dir = built
+    page = _page(site_dir, routes.METHODOLOGY)
+    ids = set(re.findall(r'id="([^"]+)"', page))
+    for path in site_dir.rglob("index.html"):
+        text = path.read_text(encoding="utf-8")
+        for anchor in re.findall(rf'href="{routes.METHODOLOGY}#([^"]+)"', text):
+            assert anchor in ids, (path, anchor)
+    ro = Locale.load()
+    for key in ("summary_title", "part_result", "part_peers", "part_grade", "limits_label"):
+        assert ro(f"methodology.{key}") in page, key
+
+
+def _github_slug(heading: str) -> str:
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def test_methodology_spec_links_match_the_headings() -> None:
+    """Each section of the methodology page links to an existing heading of METHODOLOGY.md."""
+    spec = (REPO_ROOT / "docs" / "METHODOLOGY.md").read_text(encoding="utf-8")
+    slugs = {_github_slug(h) for h in re.findall(r"^#{2,3} (.+)$", spec, flags=re.M)}
+    for m_id, slug in routes.SPEC_HEADINGS.items():
+        assert slug in slugs, (m_id, slug)
+        assert routes.methodology_spec(m_id) == f"{routes.SPEC_URL}#{slug}"
 
 
 def test_leaderboard_shows_the_pipeline_values_per_election(built, site_data) -> None:
@@ -696,8 +728,7 @@ def test_result_first_figures_follow_a_changed_pipeline_value(built, site_data) 
     flipped = verdicts.copy()
     flipped.loc[target, "verdict"] = "constant_below"
     html = _render(SiteBuilder(dataclasses.replace(changed, verdicts=flipped), ro).pollster(pid))
-    label = site_data.registry.entity_row(entity)["short_name"]
-    assert ro("verdict.constant_below", party=label, value="+23,5") in html
+    assert ro("verdict.line_constant_below", value="+23,5") in html
 
 
 def test_constant_verdict_is_softer_below_the_threshold(built, site_data) -> None:
@@ -819,7 +850,7 @@ def test_verdict_lines_use_the_adr0016_wording(built, site_data) -> None:
         verdict = row["verdict"]
         if verdict in ("constant_above", "constant_below"):
             key = verdict + ("_soft" if abs(row["mean_w"]) < SOFT_VERDICT_PP else "")
-            text = ro(f"verdict.{key}", party=label, value=ro.signed(row["mean_w"], 1))
+            text = ro(f"verdict.line_{key}", value=ro.signed(row["mean_w"], 1))
         elif verdict == "close":
             text = ro("verdict.close", value=ro.signed(row["mean_w"], 1))
         elif verdict == "unclear":

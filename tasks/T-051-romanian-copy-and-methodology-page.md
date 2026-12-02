@@ -144,6 +144,136 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (coordinator): task file written for the start of Phase 5. Owner
   decisions that shape it: Q4 (grades by name at launch, provisional, after
   the right of reply) and "semnal" kept only for the internal prototype (T-046).
+- 2026-12-02 (T-051 agent, claude-opus): picked up; worktree
+  `E:\Projects\sondaje-wt\T-051`, branch `task/T-051-romanian-copy` from
+  `origin/main` 4bd34d9.
+- 2026-12-02: **the excluded-words file.** `src/sondaje/excluded_words.toml`
+  (package data, so the installed CLI and CI can read it), read by
+  `sondaje.wording` (`load()`, `scan(text, langs, html=, placeholders=)`,
+  `describe()`). Terms carry a `match` mode (`stem`, `word`, `phrase`), a
+  language (`ro`, `en`, `any`), a category (`intent`, `deception`,
+  `judgement`) and the reason with what to write instead; `[[character]]`
+  lists ş Ş ţ Ţ (cedilla, ADR-0019 D6 / T-050 follow-up) and ã Ã; `[[allowed]]`
+  lists "intenția de vot" and its forms (the standard term for voting
+  intention). Word boundaries are letters, diacritics included, so "minte"
+  no longer needs the trailing-space hack and "aminte"/"înainte" pass. The
+  old lists of `tests/test_site.py` (`BANNED_RO`, `BANNED_GRADE`, and
+  `report.BANNED_WORDS` imported there) are all in the file. The locale test
+  now scans every string value of every `locale/*.toml` (parsed, not the raw
+  file), the pages test every generated page.
+- 2026-12-02: **quoted titles.** The first page scan found "favoritul" and
+  "Intenția de vot" on 60+ pages: they are third-party document titles in
+  the source popovers and on `/surse/`. Data is never rewritten (AGENTS §6),
+  so titles are now wrapped in `<cite>` (`pages.SourceLinks._documents`,
+  `sources.html.j2`) and an HTML scan leaves `<cite>` out; our own copy is
+  never put in `<cite>`. "Intenția de vot" is also an allowed phrase.
+- 2026-12-02: **Romanian counts.** Strings such as "Alte 55 perechi" were
+  ungrammatical (Romanian needs "de" from 20 up). `Locale.__call__` now wraps
+  integer values so that `{n:de}` in a locale string adds "de" when needed
+  (the rule of `Locale.count`, now `fmt.needs_de`); used in 41 strings.
+- **Decisions (Decisions the task must make):**
+  1. **Form of address:** findings impersonal (the polls or the house are the
+     subject); the project speaks as "noi" about its method; instructions to
+     the reader use "dumneavoastră" (polite plural imperative, "Apăsați");
+     reading-help headings are the reader's question ("Cum citesc…?"); never
+     "tu". Reason: the prototype already used this mix, and it keeps findings
+     free of an actor (copy-guidelines §2).
+  2. **Glossary:** (a) house effect: the phrase "abatere față de celelalte
+     institute" everywhere, "efect de casă" named once, defined, on the
+     methodology page (the URLs use `/efecte-de-casa/`); "efect de institut"
+     dropped (an invented term). (b) common miss: "greșeala comună" kept
+     (plain, ADR-0016's own words). (c) provisional: "provizorie" for a grade
+     only, "preliminar" for results (ADR-0010 vs ADR-0007). (d) certainty:
+     "certitudine scăzută / medie / ridicată" kept. (e) **flag: "semnal" →
+     "tipar"** ("tipar găsit" / "fără tipar"): "semnal" reads as an alarm;
+     "tipar" is descriptive and matches the copy's own sentence "un semnal
+     descrie un tipar". Applied everywhere, since the prototype is now the
+     pre-launch preview. (f) herding: "sondaje neobișnuit de stabile" →
+     "variație mai mică decât cea așteptată" ("neobișnuit" hints at
+     suspicion). (g) "Fără notă încă" → "Fără notă deocamdată" (ADR-0010's
+     wording).
+  3. **Grade wording:** pre-launch: "Notă provizorie C", the certainty, the
+     tag "uz intern", callout "Previzualizare internă" (`grade.internal*`);
+     public: the same label and certainty, callout `grade.public_title` /
+     `public_long`, and `grade.reply_line` ("Înainte de publicare, {name} a
+     primit aceste rezultate și a avut drept la replică.") with the link slot
+     `grade.reply_link` for T-053. "Fără notă deocamdată" with its reason
+     (`states.no_grade_reason` restructured as "O notă cere sondaje finale la
+     cel puțin 3 alegeri. Alegeri cu sondaj final pentru {name}: {n}." to
+     avoid number agreement). The banner `site.prelaunch_banner`
+     ("Previzualizare internă, nepublică. Nu distribuiți această pagină.
+     …") replaces `site.prototype_bar` (the template changed with it); the
+     production placeholder is `site.placeholder_title` / `placeholder_body`
+     ("În curând"). T-052 switches between the two sets by mode.
+  4. **Pooled identity label:** "{partid} / {candidat}", e.g. "AUR / George
+     Simion" (`pooled.via`; was "AUR (cu George Simion)"): the usual press
+     form, explained on the methodology page and in the pooled table's help.
+     **Annulled round:** "Prezidențiale 2024, turul 1 (anulat)"
+     (`election_names.presidential_annulled`, `election_short.…`), the
+     notice line `caveat_band.annulled`, and
+     `methodology.s_elections_body_split` for the two election lists of
+     ADR-0020; none is used yet (no status in `prep`), the later task wires
+     them.
+  5. **Methodology page:** question and answer; "Pe scurt" (six sentences);
+     five parts in ADR-0016 order (against the result; context against the
+     other houses; the grade; certainty; data), 23 sections, each with a
+     body (what and how to read, with the stored parameters), "Limite:", and
+     links to the exact METHODOLOGY.md headings on the public repository
+     (`routes.SPEC_URL`, `SPEC_HEADINGS`, `methodology_spec`; a test checks
+     every slug against the headings). Depth: every rule and threshold a
+     reader needs to reproduce a verdict, flag or grade; no formula, no edge
+     case. New sections: the comparison base (M-1.1, M-1.2, M-1.4, M-1.5),
+     indice B (M-2.4), the sampling margin (M-4.1), the tests p/q (M-4.2,
+     M-4.3, M-4.5), sensitivity analysis, the elections that count (M-1.6;
+     room for ADR-0020); the relative accuracy column (M-2.6) is explained in
+     the comparison section. Every M-ID a section covers gets an anchor, and
+     a test checks that every `/metodologie/#…` link of the site lands on one.
+- 2026-12-02: **sections of `ro.toml` reviewed:** all 40 (plus 5 new:
+  `[share]`, `[reuse]`, `[caveat_band]`, `[preview]`, `[caption]`). Rewritten
+  (143 strings changed, 139 added, 1 removed): `[site]`, `[home]`,
+  `[leaderboard]`, `[pollster]`, `[states]`, `[verdict]` (new `line_*`
+  keys: the per-party lines of the card no longer repeat the party, "George
+  Simion a pus constant George Simion…" → "George Simion constant mai jos
+  decât rezultatul (−7,5 p.p. în medie)"), `[election]`, `[heatmap]`,
+  `[behaviour]` (30 strings), `[methodology]` (rewritten and extended),
+  `[grade]`, `[component]`, `[reason]`, `[explain]`, `[pooled]`; small edits
+  in `[common]`, `[takeaway]`, `[verification]`, `[after_vote]`,
+  `[popover]`, `[accuracy]`, `[preliminary]`, `[caveat]`, `[elections]`,
+  `[finding]`, `[timeline]`, `[sources]`. Unchanged: `[nav]`,
+  `[election_names]`/`[election_short]` (only additions), `[exclusion]`,
+  `[poll_status]`, `[grid]`, `[final]`, `[common_miss]`, `[timeline_rf]`,
+  `[campaigns]`, `[inventory_status]`, `[scope]`, `[pollsters]`.
+- **Terms changed (old → new):** "Sondaje la control" → "Sondaje la Control"
+  (Q1 working name); "semnal" / "fără semnal" → "tipar găsit" / "fără
+  tipar"; "sondaje neobișnuit de stabile" → "variație mai mică decât cea
+  așteptată"; "Fără notă încă" → "Fără notă deocamdată"; "efect de
+  institut" → "abatere față de celelalte institute" (+ "efect de casă" once);
+  "setul comun" → "aceleași partide" (labels; "setul comun, M-2.8" kept in
+  the accuracy caption); "Alții (comun)" → "Alții"; "uz intern" removed from
+  the result copy (home, leaderboard), kept as the grade tag of the
+  pre-launch mode; "Relații înregistrate … nu punctate" → "Legături
+  înregistrate, cu sursa lor; sunt arătate, dar nu intră în notă";
+  "unități evaluabile" → "partide verificabile" / "combinații
+  institut–partid–alegere"; "verificările de potrivire" → "verificările de
+  calcul"; "Prototip" (home eyebrow) → "Pe scurt"; "Ecrane" → "Pagini";
+  "subestimează / supraestimează" (target plot axis) → "sub rezultat / peste
+  rezultat"; "t-test" → "Testul t"; "zgomot de eșantionare" → "ține de
+  eșantionare"; "Ce nu spunem" gains "nici despre cât de aproape vor fi
+  sondajele lui viitoare"; "(I-013)" and "docs/METHODOLOGY.md" removed from
+  public text.
+- 2026-12-02: `docs/ux/sharing.md` §13 now lists the locale keys (the Romanian
+  text is only in `ro.toml`), with one wording per metric for T-055 (§13.3);
+  §7 examples, §10.2 and the changelog aligned. `visual-language.md` §8 points
+  to the guidelines; `prototype.md` updated (flag term, methodology anchors).
+
+### Next steps (updated with each commit)
+1. Run the full checks (`uv sync; uv run pytest; uv run ruff check .; uv run
+   ruff format --check .; uv run sondaje validate`).
+2. Write the owner's review sample (home, a pollster card, the grade block,
+   the methodology page) into the final report; apply the owner's changes
+   when the coordinator collects them.
+3. Fill in Follow-ups and Outcome; set `status: review`; rebase on
+   `origin/main` if it moved.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

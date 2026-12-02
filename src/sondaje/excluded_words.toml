@@ -18,8 +18,14 @@
 # [[character]] entries: characters that must never appear in public text.
 #   char, codepoint, use (the correct character), reason
 #
+# [[allowed]] entries: fixed phrases that contain an excluded stem but are standard, neutral
+# terms ("intenția de vot" is the usual Romanian for "voting intention"). A match that lies
+# inside an allowed phrase is not reported.
+#   pattern (lowercase words), reason
+#
 # Matching is case-insensitive, on the text with HTML tags removed and placeholders such as
-# {party} left out. A word is a run of letters (Romanian diacritics included).
+# {party} left out. A word is a run of letters (Romanian diacritics included). In HTML, text
+# inside <cite> (a third-party document title, quoted as published) is left out.
 
 version = 1
 
@@ -37,7 +43,7 @@ pattern = "intenți"
 match = "stem"
 lang = "ro"
 category = "intent"
-reason = "'intenție', 'intenționat' name a motive. Even the negation is written without it: 'nu arată de ce', 'nu spunem nimic despre motive'."
+reason = "'intenție', 'intenționat' name a motive. Even the negation is written without it: 'nu arată de ce', 'nu spunem nimic despre motive'. 'Intenția de vot' is allowed (see [[allowed]])."
 
 [[term]]
 pattern = "deliberat"
@@ -388,3 +394,29 @@ char = "Ã"
 codepoint = "U+00C3"
 use = "Ă"
 reason = "A with tilde, a legacy-encoding substitute for Ă (U+0102)."
+
+# --- allowed phrases ---------------------------------------------------------------------------
+
+[[allowed]]
+pattern = "intenția de vot"
+reason = "The standard Romanian term for voting intention."
+
+[[allowed]]
+pattern = "intenție de vot"
+reason = "As above."
+
+[[allowed]]
+pattern = "intenției de vot"
+reason = "As above (genitive)."
+
+[[allowed]]
+pattern = "intențiile de vot"
+reason = "As above (plural)."
+
+[[allowed]]
+pattern = "intenții de vot"
+reason = "As above (plural)."
+
+[[allowed]]
+pattern = "intențiilor de vot"
+reason = "As above (plural genitive)."
