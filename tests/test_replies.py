@@ -6,7 +6,9 @@ DATA_MODEL §10 example; one test reads the real pipeline output (four houses).
 
 import csv
 import datetime as dt
+import os
 import re
+import subprocess
 import tomllib
 from importlib import resources
 from pathlib import Path
@@ -283,6 +285,25 @@ def test_recording_needs_reviewed_letters_and_a_clean_build(
 
 def test_data_version_follows_adr_0019() -> None:
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}\.[0-9a-f]{7}(-dirty)?", data_version(REPO_ROOT))
+
+
+def test_recording_a_notice_does_not_move_the_data_date(tmp_path: Path) -> None:
+    """``data_date`` leaves out ``data/replies/`` (RIGHT_OF_REPLY.md §7)."""
+
+    def git(*args: str, date: str | None = None) -> None:
+        env = {**os.environ, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date} if date else None
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, env=env)
+
+    git("init", "-q")
+    for name, value in (("user.email", "t@example.org"), ("user.name", "t")):
+        git("config", name, value)
+    for path, date in (("data/polls.csv", "2099-05-01T12:00:00"), ("data/replies/r.csv", None)):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text("x\n", encoding="utf-8")
+        git("add", path)
+        git("commit", "-q", "-m", path, date=date or "2099-06-02T12:00:00")
+    version = data_version(tmp_path)
+    assert version.startswith("2099-05-01.") and not version.endswith("-dirty")
 
 
 # --- validation (DATA_MODEL.md §11.5) ------------------------------------------------------------
