@@ -1,7 +1,7 @@
 ---
 id: T-046
 title: Phase 4 in the first-analysis report, and herding and convergence on the prototype
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 4
 depends_on: [T-045]
 owner: "T-046 agent (Sonnet)"
