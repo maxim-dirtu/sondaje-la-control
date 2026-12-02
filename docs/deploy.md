@@ -1,7 +1,7 @@
 # Deploying the public site: owner setup checklist
 
 **Task:** T-050 · **Decision:**
-[draft ADR, public web stack](decisions/draft-public-web-stack.md) (D2–D4, D7)
+[ADR-0019, public web stack](decisions/0019-public-web-stack.md) (D2–D4, D7)
 · **Used by:** T-052 (deploy workflow), T-053 (preview access), T-058
 (counts), T-059 (go-live)
 

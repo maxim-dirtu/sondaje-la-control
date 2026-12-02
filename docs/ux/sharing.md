@@ -569,13 +569,13 @@ in the first line of a pollster-card caption (ADR-0010).
    browser) is T-050's choice. It must embed or self-host fonts with full
    Romanian coverage (ș ț with comma below), produce deterministic output,
    and keep `og.png` small (target ≤ 300 KB; WhatsApp drops larger
-   previews). *Settled by T-050 ([draft ADR](../decisions/draft-public-web-stack.md)
+   previews). *Settled by T-050 ([ADR-0019](../decisions/0019-public-web-stack.md)
    D5, D6):* SVG written in Python, rasterised with resvg (`resvg-py`) using
    only the committed Inter and Source Serif 4 fonts; byte-identical on
    Windows and Linux in the spike, `og.png` about 77 KB. Built by T-055 and
    T-056.
 4. **CSV generation** per shareable page (§10.3) and for `/date/`.
-   *Settled by T-050 (draft ADR D1, D3):* the Python generator writes them
+   *Settled by T-050 (ADR-0019 D1, D3):* the Python generator writes them
    from `build/`, with the `data_version` of D3 in every row. Built by T-056.
 5. **Redirects:** no-trailing-slash → slash (301); `/efecte-de-casa/` →
    `/efecte-de-casa/campanie/`.
@@ -585,7 +585,7 @@ in the first line of a pollster-card caption (ADR-0010).
 8. **`sitemap.xml`** with every canonical URL, and `robots.txt`.
 9. **Pre-launch mode** (ADR-0013 point 7): `noindex` on every page,
    no share controls, no `og:image`, until T-053 and T-054 are done. The
-   prototype (T-030) is always in this mode. *Settled by T-050 (draft ADR
+   prototype (T-030) is always in this mode. *Settled by T-050 (ADR-0019
    D4):* `sondaje site --mode prelaunch|public`, `prelaunch` by default; the
    pre-launch build goes to a Cloudflare Pages preview that only invited
    email addresses can open ([deploy.md](../deploy.md) step 6).
@@ -617,7 +617,7 @@ in the first line of a pollster-card caption (ADR-0010).
    (`/v/{data_version}/…`). Not part of this scheme.
 4. **Share measurement** (PLAN Q6): decided with T-050; §4.4 sets the
    constraints. *Answered 2026-12-02 (owner: host-level aggregate counts
-   only; T-050 [draft ADR](../decisions/draft-public-web-stack.md) D7):*
+   only; T-050 [ADR-0019](../decisions/0019-public-web-stack.md) D7):*
    Cloudflare zone counts read through its analytics API, once the domain's
    DNS is on Cloudflare: page views per route family, referrer hosts, and
    requests for `data.csv` and the images. No script, no cookie, and **no

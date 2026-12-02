@@ -1,6 +1,6 @@
-# ADR-XXXX: Public web stack, hosting, deployment, pre-launch mode, share images and measurement
+# ADR-0019: Public web stack, hosting, deployment, pre-launch mode, share images and measurement
 
-- **Status:** Proposed (draft from T-050; the coordinator numbers it on merge)
+- **Status:** Accepted (draft from T-050, numbered 2026-12-02 on the owner's approval of the PR)
 - **Date:** 2026-12-02
 - **Related:** ADR-0003, ADR-0007, ADR-0009, ADR-0010, ADR-0013, ADR-0014,
   ADR-0015, ADR-0017; PLAN Q1, Q4, Q6 and the Phase 5 owner decisions of

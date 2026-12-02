@@ -1,7 +1,7 @@
 ---
 id: T-050
 title: "ADR: public web stack, hosting, deployment and measurement"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: []
 owner: agent (claude-opus)
@@ -341,6 +341,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run sondaje validate` (0 errors, 91 warnings, unchanged).
   `origin/main` had not moved (053f51f).
+- 2026-12-02 (coordinator): review passed (checks rerun; ADR read against
+  sharing.md §14; Cloudflare Pages limits page re-read: 20,000 files,
+  2,000 static + 100 dynamic redirects, 100 header rules). The draft ADR is
+  numbered ADR-0019 (`docs/decisions/0019-public-web-stack.md`) and the links
+  in `deploy.md` and `sharing.md` updated.
 
 ### Next steps
 None. Waiting for the coordinator's review.
