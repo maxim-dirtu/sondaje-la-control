@@ -114,7 +114,7 @@ Vă mulțumim. Am primit pe {reply_date} răspunsul dumneavoastră despre rezult
 data_correction = "- Corectura de date: verificăm fiecare valoare indicată față de publicația originală și vă scriem ce am găsit. Dacă valoarea din datele noastre diferă de publicație, o corectăm și trecem corectura în lista publică de modificări."
 methodological_objection = "- Obiecția de metodă: vă răspundem în scris până pe {answer_by}. Vă întrebăm atunci dacă sunteți de acord să publicăm obiecția împreună cu răspunsul nostru."
 statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii."
-statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de}. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte sau linkul către textul integral, publicat pe site-ul dumneavoastră. O publicăm apoi integral."
+statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de} cuvinte. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte sau linkul către textul integral, publicat pe site-ul dumneavoastră. O publicăm apoi integral."
 no_comment = "- Am notat că nu aveți observații."
 closing_open = "Perioada de replică rămâne deschisă până la {deadline} inclusiv; până atunci puteți completa răspunsul."
 closing_late = "Răspunsul a sosit după {deadline}, când perioada de replică se încheiase. Îl tratăm în același fel, iar ce publicăm din el apare la următoarea actualizare a site-ului."
