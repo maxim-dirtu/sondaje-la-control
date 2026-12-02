@@ -230,8 +230,10 @@ The certainty meter (three dots) is always followed by the word
 ## 8. Tone of the copy
 
 Neutral, precise, short ([ADR-0003](../decisions/0003-neutral-language.md)).
-The final Romanian glossary and copy belong to T-051; these are the working
-rules for the mock-ups.
+**Superseded for the site by [copy-guidelines.md](copy-guidelines.md)
+(T-051)**: its glossary, form of address and grade wording, and the
+excluded-words file it describes, are binding for every public string. The
+rules below are kept as the working rules of the T-031 mock-ups.
 
 - **Pattern for a finding:** *[Institut] a [supraestimat / subestimat]
   [partidul] [în N alegeri]: [cu X p.p.] [față de media institutelor /
