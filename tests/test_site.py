@@ -10,6 +10,7 @@ import dataclasses
 import datetime as dt
 import re
 import shutil
+import tomllib
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -18,8 +19,8 @@ import pytest
 from markupsafe import escape
 
 from conftest import RealPipeline, real_scope
+from sondaje import wording
 from sondaje.cli import main
-from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
 from sondaje.site.build import build_site, environment
 from sondaje.site.data import PIPELINE, PipelineError, load_site_data
@@ -30,13 +31,9 @@ from sondaje.site.sources import ROLE_INVENTORY, ROLE_NOTES, ROLE_PRIMARY, Sourc
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SITE_SRC = REPO_ROOT / "src" / "sondaje" / "site"
-BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ", "intenționat", "plătit")
-BANNED_GRADE = re.compile(
-    r"\b(worst|bad|unreliable|suspicious|cel mai prost|prost|proastă|cel mai rău|cea mai rea"
-    r"|nefiabil\w*|de neîncredere|neserios\w*|suspicios\w*|suspect\w*)\b"
-)
-"""T-045, T-046 (ADR-0003): a grade or a flag names what a number measures or a pattern in the
-polls, never a judgement of the house."""
+EXCLUDED = wording.load()
+"""ADR-0003, T-051: the one excluded-words file (src/sondaje/excluded_words.toml). A grade or a
+flag names what a number measures or a pattern in the polls, never a judgement of the house."""
 
 # --- routes ---------------------------------------------------------------------------------
 
@@ -140,13 +137,22 @@ def test_ui_copy_lives_in_the_locale_file_only() -> None:
         assert not diacritics.search(path.read_text(encoding="utf-8")), path.name
 
 
+def _locale_strings(node: object) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    if isinstance(node, dict):
+        return [s for value in node.values() for s in _locale_strings(value)]
+    if isinstance(node, list):
+        return [s for value in node for s in _locale_strings(value)]
+    return []
+
+
 def test_locale_uses_neutral_language(ro: Locale) -> None:
-    text = (SITE_SRC / "locale" / "ro.toml").read_text(encoding="utf-8")
-    copy = "\n".join(line for line in text.splitlines() if not line.startswith("#")).lower()
-    for word in (*BANNED_WORDS, *BANNED_RO):
-        assert word not in copy, word
-    words = re.sub(r"\{[^}]*\}", " ", copy)  # placeholders are code identifiers, not copy
-    assert not BANNED_GRADE.search(words), BANNED_GRADE.search(words)
+    for path in sorted((SITE_SRC / "locale").glob("*.toml")):
+        strings = _locale_strings(tomllib.loads(path.read_text(encoding="utf-8")))
+        assert strings, path.name
+        hits = EXCLUDED.scan("\n".join(strings), placeholders=True)
+        assert not hits, (path.name, wording.describe(hits))
     # Every T-045 string (grade, components, reasons, explanation, pooled bias) is covered.
     for section in ("grade", "component", "reason", "explain", "pooled", "behaviour"):
         assert isinstance(ro.raw(section), dict) and ro.raw(section), section
@@ -393,10 +399,8 @@ def test_pages_use_neutral_language_and_no_fiction_banner(built) -> None:
     ro = Locale.load()
     for path in site_dir.rglob("index.html"):
         text = path.read_text(encoding="utf-8")
-        lowered = re.sub(r"<[^>]+>", " ", text).lower()
-        for word in (*BANNED_WORDS, *BANNED_RO):
-            assert word not in lowered, (path, word)
-        assert not BANNED_GRADE.search(lowered), (path, BANNED_GRADE.search(lowered))
+        hits = EXCLUDED.scan(text, html=True)
+        assert not hits, (path, wording.describe(hits))
         assert ro("site.fiction_banner") not in text, path
 
 
