@@ -19,6 +19,7 @@ Contents:
 8. [Coverage of METHODOLOGY inputs](#8-coverage-of-methodology-inputs)
 9. [Changing the schema](#9-changing-the-schema)
 10. [Worked example (fictitious)](#10-worked-example-fictitious)
+11. [Right-of-reply record (T-053)](#11-right-of-reply-record-t-053)
 
 ---
 
@@ -1067,3 +1068,133 @@ normative).** Using the `all_respondents` base and the `domestic` target
 4. M-2.1: `e_alfa` = 40.58 − 42.15 = −1.57 pp, and so on.
 
 The data files above are never changed by any of these steps.
+
+## 11. Right-of-reply record (T-053)
+
+The public record of the right of reply
+([RIGHT_OF_REPLY.md](RIGHT_OF_REPLY.md)): which house was notified, when,
+about which build (`data_version`) and which findings, and what it replied.
+It lives in `data/replies/`, apart from the analysis data: no metric reads
+it, and `data_date` (ADR-0019 D3) leaves it out, so that recording a notice
+does not change the data date of the pages. **No contact detail** (name of
+a person, email address, phone number) is ever written here; the
+correspondence stays with the owner.
+
+The record has its own small schema, kept in this section only (T-053 was
+allowed a new section of this document, not edits to §2.1, §6.14, §7 or §9;
+the coordinator may fold it into those sections later). In code it is
+`sondaje.schema.REPLY_TABLES`, and `sondaje validate` checks it with the
+general rules (R-01…R-06, R-10…R-14, R-34) and the rules of §11.5.
+`sondaje reply-notice --record` writes the rows; a contributor edits only
+the reply columns of §11.2 and adds the texts of §11.4.
+
+### 11.1 Files and header lines
+
+```
+data/replies/
+├── replies.csv             §11.2 one row per notice sent to a house, with its reply
+├── notified_findings.csv   §11.3 the findings each notice showed (the snapshot)
+└── texts/                  §11.4 the house's own words, and our answers
+    ├── <notice_id>.txt
+    └── <notice_id>.answer.txt
+```
+
+Both CSV files are append-only (§2.2, R-34): a notice is never deleted or
+re-keyed; its reply columns are filled in later. Header lines:
+
+```text
+replies/replies.csv
+notice_id,pollster_id,notice_kind,data_version,notice_date,deadline,reminder_date,status,reply_date,reply_types,published,acknowledged_date,reply_url,source_url,source_type,retrieved_at,verified,notes
+
+replies/notified_findings.csv
+notice_id,pollster_id,kind,key,value
+```
+
+Until the owner sends the first notices, both files hold only their header.
+
+### 11.2 `replies/replies.csv`
+
+One row per notice: the notification sent to one house about one build.
+Key: `notice_id`.
+
+| Column | Type | Req | Allowed values / format | Example | Description |
+|---|---|---|---|---|---|
+| `notice_id` | slug | yes | `<pollster_id>-<YYYYMMDD>[-<suffix>]` | `curs-20270111` | The house and the sending date (R-110). |
+| `pollster_id` | slug | yes | FK → `pollsters.pollster_id` | `curs` | The house notified. |
+| `notice_kind` | enum | yes | `initial` · `update` | `initial` | `initial`: the first notice; `update`: a new notice after a material change (RIGHT_OF_REPLY.md §8). |
+| `data_version` | text | yes | `<YYYY-MM-DD>.<commit hash>` | `2027-01-10.32b1d0e` | The build the house was shown (ADR-0019 D3); never a `-dirty` build (R-114). |
+| `notice_date` | date | yes | `YYYY-MM-DD` | `2027-01-11` | The day the owner sent the notification. |
+| `deadline` | date | yes | `YYYY-MM-DD` | `2027-01-25` | Last day of the period: `notice_date` + 14 days, or up to 7 days later after one extension requested by the house (R-111; the request date in `notes`). |
+| `reminder_date` | date | no | `YYYY-MM-DD` | `2027-01-18` | The day the single reminder was sent; empty if none was needed. |
+| `status` | enum | yes | `open` · `replied` · `no_reply` | `replied` | `open`: the period runs, or ended without the outcome recorded yet (R-119); `replied`: the house answered (also after the deadline); `no_reply`: the period ended without an answer. |
+| `reply_date` | date | cond | `YYYY-MM-DD` | `2027-01-20` | The day the reply (or its last part) arrived. Set iff `status = replied` (R-112). |
+| `reply_types` | list<enum> | cond | `data_correction` · `methodological_objection` · `statement` · `no_comment` | `data_correction;statement` | What the reply contains (RIGHT_OF_REPLY.md §5). Set iff `status = replied`. |
+| `published` | bool | cond | `true` · `false` | `true` | Whether the site shows the house's text or link (§11.4). Set iff `status = replied`. An objection is published only with the house's agreement. |
+| `acknowledged_date` | date | no | `YYYY-MM-DD` | `2027-01-21` | The day the acknowledgement was sent (only with a reply). |
+| `reply_url` | url | no | absolute http(s) URL | `https://example.org/raspuns` | The house's own publication of its reply, if it made one; the site links it. |
+| provenance block | | | §5.1 | | `source_url`: the house's `reply_url` if any, else the procedure document on the public repository; `source_type`: `pollster` once the row holds a reply, `other` before; `retrieved_at`: the date of the last change to the row; `verified`: `true` once the owner confirmed the dates and the reply against the correspondence (`reply-notice --record` writes `true`, because it runs only after the owner sent the letters); `notes`: extensions, corrections that followed (task and commit), anything a reader needs. |
+
+### 11.3 `replies/notified_findings.csv`
+
+The snapshot of one notice: every finding of the house's card in the build
+of `data_version`, one row each, as `sondaje.replies.findings` reads it from
+`build/`. A finding that does not exist (no grade, no score) has no row.
+`sondaje reply-check` compares a new build with the last snapshot of each
+house (RIGHT_OF_REPLY.md §8). Key: (`notice_id`, `kind`, `key`).
+
+These rows are derived from the build, not taken from a source, so they
+carry no provenance block: their provenance is the notice row (its
+`data_version` names the commit that produced them).
+
+| Column | Type | Req | Allowed values / format | Example | Description |
+|---|---|---|---|---|---|
+| `notice_id` | slug | yes | a `notice_id` of §11.2 | `curs-20270111` | The notice (R-115). |
+| `pollster_id` | slug | yes | FK → `pollsters.pollster_id` | `curs` | Equals the notice's house (R-115). |
+| `kind` | enum | yes | `grade` · `grade_status` · `provisional` · `certainty` · `score` · `n_elections` · `election` · `verdict` · `flag_convergence` · `flag_herding` · `pooled_bias` | `verdict` | The finding (table below). |
+| `key` | text | cond | see below | `parl-2024-cd/psd` | Empty for the single findings (`grade` … `n_elections`), set for the others (R-116). |
+| `value` | text | yes | see below | `constant_above` | The finding as stored in `build/`. |
+
+| `kind` | `key` | `value` | `build/` source |
+|---|---|---|---|
+| `grade`, `grade_status`, `certainty`, `score`, `n_elections` | empty | the stored value | `trust/scores.csv` |
+| `provisional` | empty | `true` · `false` | `trust/scores.csv` |
+| `election` | `election_id` | `final_poll` (counts for `N`) · `polls_only` | `trust/scores.csv` `elections`, `campaign_accuracy/verdicts.csv` |
+| `verdict` | `<election_id>/<entity_id>` | the M-3.5 verdict | `campaign_accuracy/verdicts.csv` |
+| `flag_convergence`, `flag_herding` | `<election_id>/<entity_id>` | `true` · `false`, or the status when not evaluated (`insufficient_data`) | `convergence/flags.csv`, `herding/ratios.csv` |
+| `pooled_bias` | `lean_id` | `above` · `below` (the 90% interval of `m̄` excludes 0) · `zero`, or the status (`few_units`) | `bayes/bias.csv` |
+
+### 11.4 `replies/texts/`
+
+Plain UTF-8 text files, LF line endings, ending with a newline:
+
+- `<notice_id>.txt`: what the house asked us to publish (a statement, or an
+  objection it agreed to publish), **verbatim**, in its own language. At most
+  300 words when `published = true` (R-117). Personal data of private
+  persons and contact details are removed before the file is committed
+  (RIGHT_OF_REPLY.md §5); nothing else is changed.
+- `<notice_id>.answer.txt`: our answer to a methodological objection, in
+  Romanian, published next to the objection only with the house's agreement.
+  It is our copy: it follows the copy guidelines and passes the
+  excluded-words scan (R-118). The house's text is not scanned: it is
+  quoted, not ours (copy-guidelines §6).
+
+### 11.5 Integrity rules
+
+| ID | Sev | Rule |
+|---|---|---|
+| R-110 | E | `notice_id` is `<pollster_id>-<YYYYMMDD of notice_date>`, optionally followed by `-<suffix>` (lowercase letters and digits). |
+| R-111 | E | `notice_date + 14 ≤ deadline ≤ notice_date + 21` (the period, plus one extension of at most 7 days). W: a deadline other than `notice_date + 14` without `notes`. |
+| R-112 | E | `status = replied` ⇔ `reply_date`, `reply_types` and `published` are set; with another status they and `acknowledged_date` are empty. `no_reply` only after the deadline (`deadline < reference_date`). `notice_date ≤ reply_date ≤ reference_date`. |
+| R-113 | E | `notice_date < reminder_date ≤ deadline`; `acknowledged_date ≥ reply_date`. |
+| R-114 | E | `data_version` matches `^\d{4}-\d{2}-\d{2}\.[0-9a-f]{7,40}$` (no `-dirty`). |
+| R-115 | E | Every notice has a snapshot in `notified_findings.csv` with at least the `grade_status`, `provisional` and `n_elections` rows; every snapshot row's `notice_id` is in `replies.csv`, with the same `pollster_id`. |
+| R-116 | E | `key` is empty for `grade`, `grade_status`, `provisional`, `certainty`, `score` and `n_elections`, and set for the other kinds; an `election` row's `value` is `final_poll` or `polls_only`. |
+| R-117 | E | A text file is named `<notice_id>.txt` or `<notice_id>.answer.txt` for a notice with `status = replied`; it is UTF-8 without BOM, with LF line endings and a final newline, and not empty. `published = true` needs `<notice_id>.txt` or a `reply_url`; a published `<notice_id>.txt` has at most 300 words. |
+| R-118 | E | An `.answer.txt` passes the excluded-words scan (`src/sondaje/excluded_words.toml`). W: an answer to a reply without `methodological_objection`. |
+| R-119 | W | `status = open` after the deadline: record the outcome. |
+
+### 11.6 Versions
+
+The record schema is 1.0 (T-053, 2026-12-02). It adds files and rules but
+changes no table of §6, so the version of §9.1 is not bumped here; the
+coordinator records it there when the section is folded in.

@@ -105,12 +105,20 @@ class Dataset:
     registry: dict[str, DataFile] = field(default_factory=dict)
     elections: dict[str, dict[str, DataFile]] = field(default_factory=dict)
     polls: dict[str, dict[str, DataFile]] = field(default_factory=dict)
+    replies: dict[str, DataFile] = field(default_factory=dict)
+    reply_texts: list[Path] = field(default_factory=list)
+    """Text files under ``replies/texts/`` (DATA_MODEL.md §11.4); not CSV, checked by R-117."""
 
     def files(self) -> Iterator[DataFile]:
         yield from self.registry.values()
         for group in (self.elections, self.polls):
             for files in group.values():
                 yield from files.values()
+        yield from self.replies.values()
+
+    def reply_rows(self, table: str) -> list[Row]:
+        data_file = self.replies.get(table)
+        return data_file.rows if data_file else []
 
     def registry_rows(self, table: str) -> list[Row]:
         data_file = self.registry.get(table)
