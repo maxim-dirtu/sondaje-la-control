@@ -216,6 +216,10 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   Spot check: `curs-pres-2024-r1-20241105`, Marcel Ciolacu (PSD) 28 matches
   `curs-doc-005` page 7, as does the whole topline (17, 17, 12, 9, 5, 5, 4, 2,
   1).
+- 2026-12-02 (coordinator), **owner decisions on PR #59:** no `duplicate`
+  rows for media reprints of CURS's own reports; the 2024 local-election
+  questions are left to T-062; "who will reach round 2" expectation questions
+  are not recorded (not vote intentions).
 
 ## Outcome
 Status: **review**. Branch `task/T-066-polls-curs-backfill` (commits `T-066: ...`;
