@@ -346,6 +346,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   2,000 static + 100 dynamic redirects, 100 header rules). The draft ADR is
   numbered ADR-0019 (`docs/decisions/0019-public-web-stack.md`) and the links
   in `deploy.md` and `sharing.md` updated.
+- 2026-12-02 (coordinator), **owner decisions on PR #55:** accept Cloudflare's
+  Access sign-up (payment details, no charge) so the preview is invitation
+  only; move the domain's DNS to Cloudflare when the domain is bought; every
+  public deploy waits for the owner's approval in the GitHub `production`
+  environment. All three match ADR-0019's defaults.
 
 ### Next steps
 None. Waiting for the coordinator's review.
