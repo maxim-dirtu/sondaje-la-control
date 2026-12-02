@@ -274,31 +274,34 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
   10. T-054 (it waits in review for the owner's sign-off)
   11. T-059
 - **Data slot:**
-  - T-061 starts with the registry, results and inventory work. It writes the
-    analysis-scope switch only after T-047 is merged, since both touch
-    `prep`.
-  - Then one poll-collection task per house (IDs assigned from T-061's
-    inventory).
-  - Then one task that brings `ep-2024` and `pres-2024-r1` into the analysis.
-    It waits for the owner to approve the annulled-round ADR, and implements
-    its treatment.
+  - T-061 (done, #56): the registry, results and inventory, then the
+    analysis-scope switch after T-047.
+  - Then one poll-collection task per house, from T-061's inventory (owner,
+    2026-12-02), in this order: T-066 CURS, T-067 AtlasIntel, T-068
+    Verifield, T-069 Sociopol.
+  - Then T-070, which brings `ep-2024` and `pres-2024-r1` into the analysis
+    and implements ADR-0020 (Option D, adopted by the owner on 2026-12-02).
 
 **Owner actions on the path:**
 1. Create the host account from `docs/deploy.md`, after T-050 and before
    T-052 deploys.
 2. Send the right-of-reply notices as soon as T-053's letters pass the T-054
-   wording checks (scan and adversarial review of the letters) and the
-   pre-launch preview (T-052) is online, so that the 14-day period runs
-   during T-055 to T-058.
+   wording checks (scan and adversarial review of the letters), the
+   pre-launch preview (T-052) is online, and T-070 is merged (decision point
+   below), so that the 14-day period runs during T-055 to T-058.
 3. Decide the name and domain (Q1) before T-059.
 4. Sign off in writing the release that T-054 reviewed (its commit and
    `data_version`), after reading the risk register and the adversarial
    review's findings.
 
-**Decision point after T-061:** whether the launch waits until the backfill
-elections enter the analysis. They would change the grades, and every deploy
-compares the build with the last notified snapshot (T-053), so a changed grade
-needs a new right-of-reply notice before it goes live.
+**Decision point after T-061: decided by the owner on 2026-12-02.** The
+right-of-reply notices and the launch wait for the build that includes T-070,
+so that the houses are notified once, about the grades that go live. The
+backfill elections would change the grades, and every deploy compares the
+build with the last notified snapshot (T-053), so a changed grade after the
+notices would need a new notice and a new 14-day period. If T-070 runs late
+compared with the T-052 preview, the coordinator asks the owner again before
+holding the notices.
 
 **Milestone M5:** public launch.
 
@@ -314,6 +317,11 @@ pollsters, more elections, and less manual work.
 | T-063 | Ongoing ingestion of new polls | T-052 |
 | T-064 | Extend coverage to all active pollsters | M1 |
 | T-065 | Automated discovery & extraction (RSS, LLM-assisted, sondajeromania.ro scraping per I-017, all with verification) | T-011 |
+| T-066 | Polls: CURS, EP 2024 and Presidential 2024 R1 (backfill) | T-061 |
+| T-067 | Polls: AtlasIntel, Presidential 2024 R1 and its one EP 2024 poll (backfill) | T-061 |
+| T-068 | Polls: Verifield, Presidential 2024 R1 (backfill) | T-061 |
+| T-069 | Polls: Sociopol, EP 2024 and Presidential 2024 R1 (backfill) | T-061 |
+| T-070 | Backfill part 2: EP 2024 and Presidential 2024 R1 into the analysis, the annulled round outside the grades ([ADR-0020](decisions/0020-annulled-election-in-analysis.md)), a sensitivity run, notices | T-066, T-067, T-068, T-069 |
 
 ## Open questions (owner)
 
