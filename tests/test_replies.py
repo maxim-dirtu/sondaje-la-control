@@ -253,7 +253,7 @@ def test_update_notice_names_what_changed(notified: tuple[DataDir, Path], tmp_pa
         letters=reviewed_letters(),
     )
     assert "1 iun. 2099" in letter.body
-    assert "nota provizorie sau certitudinea ei și verdictele din campanie" in letter.body
+    assert "nota provizorie (litera, certitudinea sau existența ei) și verdictele" in letter.body
     assert (
         command.check(changed, data.root, dt.date(2099, 7, 20), publication=True)[0].problems == []
     )

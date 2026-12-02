@@ -41,7 +41,7 @@ body = """Bună ziua,
 Ce vă trimitem
 - Previzualizarea site-ului, care nu este publică: {preview_url}
   Pagina {pollster}: {pollster_url}
-  Intrați cu adresa de e-mail la care ați primit acest mesaj; site-ul vă trimite pe e-mail un cod de unică folosință. Adresa rămâne în lista de acces doar până la încheierea perioadei de replică.
+  Intrați cu adresa de e-mail la care ați primit acest mesaj; site-ul vă trimite pe e-mail un cod de unică folosință. După încheierea perioadei de replică scoatem adresa din lista de acces; dacă mai aveți nevoie de acces, scrieți-ne.
   Dacă nu puteți intra sau dacă la răspuns lucrează și alți colegi, scrieți-ne: dăm acces și altor adrese sau vă trimitem pagina {pollster} în format PDF.
 - Pe scurt, pentru {pollster}: {grade_line}
 - Versiunea datelor: {data_version} (date la {data_date}). Toate cifrele din previzualizare sunt din această versiune.
@@ -61,7 +61,7 @@ Răspundeți la acest mesaj, în română sau în engleză. Răspunsul poate fi:
 1. O corectură de date: o informație din datele noastre (o valoare, o dată, un detaliu al unui sondaj) diferă de publicația dumneavoastră, sau lipsește un sondaj. Indicați sondajul și publicația. Verificăm din nou față de publicația originală și vă scriem ce am găsit; dacă datele noastre diferă de publicație, le corectăm și trecem corectura în lista publică de modificări.
 2. O obiecție de metodă: vă răspundem în scris în cel mult {answer_days:de} zile. Publicăm obiecția împreună cu răspunsul nostru doar cu acordul dumneavoastră.
 3. O declarație: o publicăm integral, așa cum o primim, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Limita este de {max_words:de} cuvinte. Un text mai lung vă rugăm să îl scurtați sau să îl publicați pe site-ul dumneavoastră; atunci afișăm legătura către el, nu o copie a lui.
-Puteți combina aceste forme; atunci marcați textul de publicat cu „Declarație”. Publicăm doar textul declarației, nu restul mesajului, semnătura sau anexele. Singura modificare pe care o facem: scoatem datele de contact și datele personale ale persoanelor private, le înlocuim cu „[…]” și vă anunțăm.
+Puteți combina aceste forme; atunci marcați textul de publicat cu „Declarație”. Publicăm doar textul declarației, nu restul mesajului, semnătura sau anexele. Singura modificare pe care o putem face: scoatem datele de contact și datele personale ale persoanelor private și le înlocuim cu „[…]”; în acest caz vă trimitem textul modificat înainte de publicare.
 Puteți și să nu răspundeți: atunci publicăm rezultatele fără răspuns, iar un răspuns trimis mai târziu îl adăugăm la următoarea actualizare a site-ului.
 Dacă aveți nevoie de mai mult timp, scrieți-ne până la {deadline} inclusiv: putem prelungi perioada o singură dată, cu cel mult {extension_days:de} zile. Vă confirmăm în scris noua dată-limită.
 
@@ -78,7 +78,7 @@ Echipa {brand}
 
 # The parts of a card named in context_update, by category (sondaje.replies.findings.CATEGORY).
 [notification.change]
-grade = "nota provizorie sau certitudinea ei"
+grade = "nota provizorie (litera, certitudinea sau existența ei)"
 elections = "alegerile analizate"
 verdicts = "verdictele din campanie"
 flags = "tiparele din campanie"
@@ -128,7 +128,7 @@ intro = """Bună ziua,
 Vă mulțumim. Am primit pe {reply_date} răspunsul dumneavoastră despre rezultatele privind {pollster} (versiunea datelor {data_version}). Ce urmează:"""
 data_correction = "- Corectura de date: verificăm fiecare informație indicată față de publicația originală și vă scriem ce am găsit. Dacă datele noastre diferă de publicație, le corectăm și trecem corectura în lista publică de modificări."
 methodological_objection = "- Obiecția de metodă: vă răspundem în scris până pe {answer_by}. Vă întrebăm atunci dacă sunteți de acord să publicăm obiecția împreună cu răspunsul nostru; fără acordul dumneavoastră nu le publicăm."
-statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Nu publicăm restul mesajului, semnătura sau anexele; dacă scoatem date de contact sau date personale ale persoanelor private, vă anunțăm."
+statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Nu publicăm restul mesajului, semnătura sau anexele; dacă scoatem date de contact sau date personale ale persoanelor private, vă trimitem textul modificat înainte de publicare."
 statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de} cuvinte. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte, pe care o publicăm integral, sau linkul către textul integral publicat pe site-ul dumneavoastră, pe care îl afișăm pe pagina {pollster}."
 no_comment = "- Am notat că nu aveți observații."
 closing_open = "Perioada de replică rămâne deschisă până la {deadline} inclusiv; până atunci puteți completa răspunsul."
