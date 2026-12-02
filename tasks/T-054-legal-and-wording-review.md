@@ -1,11 +1,11 @@
 ---
 id: T-054
 title: "Pre-launch wording and risk review: automated scan, checklists, risk register, adversarial review, owner sign-off"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-051, T-053, T-055, T-056, T-057, T-058]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-054-stage1-letters
 methodology: []
 created: 2026-12-02
 updated: 2026-12-02
@@ -166,6 +166,14 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   instead of by a lawyer, so the task runs in two stages (letters first).
 - 2026-12-02 (coordinator), **owner decision on PR #53:** the two stages are
   approved (stage 1, the letters, right after T-053).
+- 2026-12-02 (agent, claude-opus): **stage 1 started** on
+  `task/T-054-stage1-letters`, branched from `origin/main` (`fce1469`, T-051,
+  T-053 and T-067 merged). Read: AGENTS, PLAN Phase 5, T-053 (Log, Outcome,
+  owner decisions on PR #60), RIGHT_OF_REPLY.md, `letters_ro.toml`, the copy
+  guidelines, `excluded_words.toml`, `sondaje.wording`, ADR-0003, 0010, 0013,
+  0019 D4, 0020.
+  **Next steps:** the scan of the rendered letters; the adversarial review
+  (gpt-6.1-sol); fixes; the `[review]` mark; Log and stage 1 outcome.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
