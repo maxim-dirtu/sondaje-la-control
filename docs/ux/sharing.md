@@ -569,8 +569,14 @@ in the first line of a pollster-card caption (ADR-0010).
    browser) is T-050's choice. It must embed or self-host fonts with full
    Romanian coverage (ș ț with comma below), produce deterministic output,
    and keep `og.png` small (target ≤ 300 KB; WhatsApp drops larger
-   previews).
+   previews). *Settled by T-050 ([draft ADR](../decisions/draft-public-web-stack.md)
+   D5, D6):* SVG written in Python, rasterised with resvg (`resvg-py`) using
+   only the committed Inter and Source Serif 4 fonts; byte-identical on
+   Windows and Linux in the spike, `og.png` about 77 KB. Built by T-055 and
+   T-056.
 4. **CSV generation** per shareable page (§10.3) and for `/date/`.
+   *Settled by T-050 (draft ADR D1, D3):* the Python generator writes them
+   from `build/`, with the `data_version` of D3 in every row. Built by T-056.
 5. **Redirects:** no-trailing-slash → slash (301); `/efecte-de-casa/` →
    `/efecte-de-casa/campanie/`.
 6. **A 404 page** with the comparison canonicalisation script (§5).
@@ -579,7 +585,10 @@ in the first line of a pollster-card caption (ADR-0010).
 8. **`sitemap.xml`** with every canonical URL, and `robots.txt`.
 9. **Pre-launch mode** (ADR-0013 point 7): `noindex` on every page,
    no share controls, no `og:image`, until T-053 and T-054 are done. The
-   prototype (T-030) is always in this mode.
+   prototype (T-030) is always in this mode. *Settled by T-050 (draft ADR
+   D4):* `sondaje site --mode prelaunch|public`, `prelaunch` by default; the
+   pre-launch build goes to a Cloudflare Pages preview that only invited
+   email addresses can open ([deploy.md](../deploy.md) step 6).
 10. **Share actions** as plain links plus about 40 lines of script for the
     device share menu and the clipboard (§11). No third-party SDK, no
     third-party request when a page loads.
@@ -607,7 +616,13 @@ in the first line of a pollster-card caption (ADR-0010).
    the data date, keep a public changelog), or versioned paths
    (`/v/{data_version}/…`). Not part of this scheme.
 4. **Share measurement** (PLAN Q6): decided with T-050; §4.4 sets the
-   constraints.
+   constraints. *Answered 2026-12-02 (owner: host-level aggregate counts
+   only; T-050 [draft ADR](../decisions/draft-public-web-stack.md) D7):*
+   Cloudflare zone counts read through its analytics API, once the domain's
+   DNS is on Cloudflare: page views per route family, referrer hosts, and
+   requests for `data.csv` and the images. No script, no cookie, and **no
+   parameter on share links** (§4.4 is unchanged). Share clicks are not
+   counted. T-058 implements it.
 5. **Captions:** keep the optional prefilled captions, or share the link
    only? ADR-0013 point 3 allows them; T-054 reviews them.
 6. **Cross-election summary on the pollster-card preview.** ADR-0010 asks
@@ -636,3 +651,4 @@ in the first line of a pollster-card caption (ADR-0010).
 | 2026-11-30 | T-033, per [ADR-0015](../decisions/0015-romanian-url-keywords.md): route keywords are Romanian ASCII (`institute`, `alegeri`, `efecte-de-casa`, `comparatie`, `constatari`, `metodologie`, `surse`, `pentru-jurnalisti`); `measure` ∈ {`finale`, `campanie`}; pooled scope `toate`. Default heatmap `campanie` (§4.1, §14 point 5). The one-election heatmap is generated (no longer reserved). Structure, IDs, slash rule and `?v=` unchanged. Questions 1 and 2 of §15 answered; question 8 added. The mock-up HTML files are not redone and still show the English examples. |
 | 2026-11-30 | T-000, ADR-0015 amendment: `/data/` → `/date/`, `/embed/` → `/incorporare/`; question 8 of §15 answered. |
 | 2026-12-02 | T-045: routes unchanged. `/efecte-de-casa/finale/` shows the pooled `m̄` of M-4.4; `/efecte-de-casa/campanie/` keeps no pooled value, with the reason (§4.1 notes). `/institute/` lists the provisional grades across elections. Grades are never shared (§11). |
+| 2026-12-02 | T-050: Part B only, routes unchanged. §14 points 3, 4 and 9 and §15 question 4 marked as settled by the draft ADR on the public web stack. |
