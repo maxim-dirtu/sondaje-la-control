@@ -26,7 +26,11 @@ and nothing in it reads as an accusation.
     prototype by the owner on 2026-12-02, and the public term is decided
     here);
   - the draft UI labels, preview titles and captions of
-    [sharing.md §13](../docs/ux/sharing.md).
+    [sharing.md §13](../docs/ux/sharing.md). They predate ADR-0016: the
+    single-finding and card copy is peer-relative ("media celorlalte
+    institute"). Rewrite it result-first, and give T-055 one wording per
+    metric (its reference, and its uncertainty or the "no interval"
+    state).
   The methodology page is `templates/methodology.html.j2` with the
   `[methodology]` section; T-045 and T-046 added entries for M-3.3, M-3.4,
   M-4.4 and M-5.1 to M-5.5.

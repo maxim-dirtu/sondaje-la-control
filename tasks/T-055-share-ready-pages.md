@@ -40,15 +40,33 @@ on only in public mode.
   default: the card preview may show the grade only with "provizorie" and
   its certainty in the same line, in public mode. T-054 reviews it and may
   withhold it at launch.
+- **The §8 and §13 preview copy predates ADR-0016.** The single-finding
+  headline says "[X] p.p. peste / sub media celorlalte institute"
+  (peer-relative), and the card preview leads with the error "față de celelalte
+  institute". Since ADR-0016 the pages lead with the official result. The
+  pooled findings of T-052 show `m`, a deviation from the **result**. Using
+  the peer headline for them would be a false statement.
+- **Not every number has an interval.** Final-poll accuracy and `he` have
+  none; the prototype shows a sensitivity range there, which is not a
+  confidence interval. sharing.md §7 asks for "its uncertainty" on every
+  preview.
 
 ## Scope
 **In:**
 - **Metadata:** per-page `<head>` metadata in public mode (sharing.md §8.5):
   `og:title`, `og:description`, `og:image` with `?v=`, `og:url` equal to
   the canonical URL, and the Twitter card tags.
+- **A preview contract per metric** (a table in sharing.md §8.3, with the
+  T-051 copy in §13), stating for each metric:
+  - the reference (the official result, or the other houses);
+  - the result scope (domestic or total);
+  - the uncertainty shown: a credible or confidence interval where `build/`
+    has one; otherwise an approved "no interval" state with a link to the
+    sensitivity, never labelled as an interval.
+  Leads follow ADR-0016: the result first, the peer comparison as context.
 - **Images:** `og.png` (1200×630) for every shareable page (§4.2, §4.3), with
-  the layout and states of §8 and the caveat band of §7. A generic preview
-  (§8.6) for the other pages.
+  the layout and states of §8, the caveat band of §7, and the contract
+  above. A generic preview (§8.6) for the other pages.
 - **Share control (§11):** the device share menu, Facebook, WhatsApp, X and
   copy link, as plain links plus a small script. No SDK and no third-party
   request on page load. Hidden in pre-launch mode.
@@ -81,6 +99,8 @@ on only in public mode.
 - [ ] The caveat band of §7 is on every preview. Five sample previews (card,
       election, heatmap, comparison, single finding) are attached to the Log
       as files or paths.
+- [ ] Tests: a pooled `m` preview never uses the peer baseline; a metric
+      without an interval never shows its sensitivity range as an interval.
 - [ ] The share actions work without any third-party request on page load
       (tested), and are absent in pre-launch mode.
 - [ ] The CI checks of §14 point 11 run and pass.

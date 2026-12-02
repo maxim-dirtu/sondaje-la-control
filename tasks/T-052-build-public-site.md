@@ -3,7 +3,7 @@ id: T-052
 title: Build the public site (pre-launch mode first)
 status: todo            # todo | in-progress | review | done | blocked | dropped
 phase: 5
-depends_on: [T-050, T-051]
+depends_on: [T-050, T-051, T-053]
 owner: null
 branch: null
 methodology: []
@@ -70,8 +70,15 @@ the T-059 checklist.
   - the pooled single-finding pages;
   - "Despre" and contact or corrections slots (the text comes from T-057
     and T-053).
-- **Public-mode grade display (Q4):** remove "uz intern"; keep "provizorie",
-  the certainty, and a slot for the right-of-reply link.
+- **Public-mode grade display (Q4):** remove "uz intern"; keep "provizorie"
+  and the certainty.
+- **Replies:** render the T-053 reply record on the pollster card in its
+  states (reply published, period open, no reply), with the T-053 copy.
+  Tested on fixtures.
+- **Retired URLs** (sharing.md §2): a ledger of published routes, so that an
+  item that is withdrawn or corrected away keeps a notice page instead of a
+  404 (the build deletes its output directory today). Tested by removing a
+  published item from a fixture.
 - **Licences:** a `LICENSE` file (MIT), a data and graphics licence file
   (CC BY 4.0), and the attribution string in the footer.
 - **Deploy:** the GitHub Actions workflow of the ADR (manual dispatch,
@@ -113,8 +120,10 @@ the T-059 checklist.
       the pooled finding pages. All internal links resolve, and unknown paths
       get the 404 page.
 - [ ] In public mode, every grade shows "provizorie" and its certainty, with
-      no "uz intern", and has the right-of-reply slot. In pre-launch mode,
+      no "uz intern", next to the house's reply state. In pre-launch mode,
       "uz intern" stays (tested).
+- [ ] A previously published route that disappears from `build/` gets its
+      notice page (tested).
 - [ ] The licence files and the attribution string are present.
 - [ ] Accessibility and performance results are logged, and blocking issues
       are fixed.

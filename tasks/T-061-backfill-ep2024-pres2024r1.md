@@ -75,12 +75,19 @@ inventory.
     the 3 MVP elections, so every output stays byte-identical. Proposed: a
     field in the methodology configuration; a registry column is the
     alternative (decide).
-  - `prep` (and anything else that reads the elections registry for
-    analysis) honours it. `sondaje validate` still checks every election in
-    `data/`.
-  - A test shows that adding an election outside the scope changes no build
-    table. Show it, for example, by comparing `build/` before and after on the
-    real data, plus a fixture test.
+  - **Everything that reads elections or inventories for output** honours
+    it, not only `prep`:
+    - the report's coverage tables (`report.py` reads every inventory);
+    - the site's source and archive listings (`/surse/`);
+    - any loop over the elections registry in `src/sondaje/site/`.
+    `sondaje validate` still checks every election in `data/`. Grep for every
+    reader and list them in the Log.
+  - Prove it on the real data: build `build/` with the same code revision
+    before and after committing the new data, and compare hashes. Add a
+    fixture test that adds an election outside the scope.
+  - **Merge gate:** T-047 also changes the commands' entry points (`prep`).
+    Start with the registry, results and inventory work. Write the switch
+    only after T-047 is merged, rebased on it.
 - **Registry:**
   - `data/registry/elections.csv`: the rows for `ep-2024` and `pres-2024-r1`
     (`status = annulled` for the latter, with the court decision in `notes`
@@ -128,8 +135,9 @@ inventory.
 
 ## Acceptance criteria
 - [ ] With the new data committed, `uv run sondaje pipeline --site` gives a
-      `build/` byte-identical to `main` (logged with hashes), and the scope
-      switch is tested.
+      `build/` byte-identical to the build of the same code without the new
+      data (logged with hashes), and the scope switch is tested, including
+      the report coverage and the site's source pages.
 - [ ] `uv run sondaje validate --against main` passes. The new results
       reproduce the official national totals (checked per election and
       logged).
@@ -144,7 +152,12 @@ inventory.
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
 (Expected: one poll-collection task per house with polls, and one task that
-brings `ep-2024` and `pres-2024-r1` into the analysis.)
+brings `ep-2024` and `pres-2024-r1` into the analysis. That last task depends
+on the owner approving the annulled-round ADR, and it implements the chosen
+treatment: `prep` does not carry `status` today, so `annulled` by itself
+neither excludes nor down-weights anything. The treatment covers grade
+eligibility, a sensitivity run, and notices on the affected pages and
+exports.)
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.

@@ -71,6 +71,12 @@ place on the site. The owner can run the process from the document alone.
   `published`, and provenance. Add the schema to `docs/DATA_MODEL.md` (shared
   file, **allowed for this task**, a new section only) and a validation rule
   in `sondaje validate`.
+- **What was notified must be identifiable.** Each notice records the
+  `data_version` it showed, and a snapshot of the house's findings: the grade,
+  certainty, score, verdicts and flags, as a committed CSV or a hash of the
+  `build/` rows. A command or test compares a new build with the last notice
+  and lists the material changes; the process defines "material". T-059 runs
+  it before launch, and every deploy after launch runs it too.
 - **The site slot:** the template slot and locale keys that T-052 renders on
   the pollster card ("Răspunsul institutului"), reading the record. Keep it
   small; if T-052 is not merged yet, put the slot spec in this task's Outcome
@@ -101,6 +107,8 @@ place on the site. The owner can run the process from the document alone.
 - [ ] The reply record has a schema in DATA_MODEL and a validation rule
       (tested on a fixture). The real file holds only a header until the owner
       sends the notices.
+- [ ] The comparison between a build and the last notified snapshot exists and
+      is tested: a changed grade is reported as material.
 - [ ] The site slot is specified or implemented (see Scope).
 - [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
       and `uv run sondaje validate` pass.

@@ -35,9 +35,14 @@ The site goes from pre-launch to public in one controlled step:
 ## Scope
 **In:**
 - `docs/launch-checklist.md` (new), filled in and dated:
-  - **Preconditions:** the three above, plus a final data build with
-    `uv run sondaje validate --strict` clean or its warnings explained;
-    `data_version` set; and the changelog's launch entry (T-057).
+  - **Preconditions:** the three above, plus:
+    - a final data build with `uv run sondaje validate --strict` clean or its
+      warnings explained;
+    - `data_version` set;
+    - the changelog's launch entry (T-057);
+    - the launch build compared with the notified snapshots (T-053) and the
+      lawyer-reviewed release (T-054). Any material change means a new
+      notice, and a new legal look if the lawyer asks for one.
   - **Domain:** custom domain and HTTPS (the owner's steps; the agent writes
     them), and the redirects from the preview domain.
   - **The switch:** a public-mode build and a deploy.
@@ -49,7 +54,8 @@ The site goes from pre-launch to public in one controlled step:
       owner may need to run these);
     - no third-party requests;
     - the 301s and cache headers of sharing.md §14.
-  - **Search:** sitemap submission (the owner's accounts).
+  - **Search:** sitemap submission (the owner's accounts). This is
+    post-launch and does not block the launch.
   - **The way back:** how to redeploy pre-launch mode, tested on the preview
     before the switch.
   - **After launch:** first-week checks (errors, reply requests,
@@ -68,7 +74,14 @@ The site goes from pre-launch to public in one controlled step:
 ## Decisions the task must make and log
 1. **The go/no-go criteria:** what blocks the launch and what can wait for
    the first week.
-2. **Deploys on merge** after launch, or stay manual.
+2. **Deploys on merge after launch, or manual deploys.** Either way, every
+   deploy runs the T-053 comparison and stops on a material change that was
+   not notified.
+
+**Owner steps:** the domain, DNS, host settings, the platforms' preview
+debuggers, and search-console accounts. The task stays `blocked` (with the
+owner step named in the Log) until the owner reports each one done, with
+evidence: a screenshot, a URL, or the date.
 
 ## Acceptance criteria
 - [ ] `docs/launch-checklist.md` is complete, with each item dated and

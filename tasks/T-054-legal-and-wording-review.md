@@ -3,7 +3,7 @@ id: T-054
 title: Legal and wording review before launch (review pack for a lawyer)
 status: todo            # todo | in-progress | review | done | blocked | dropped
 phase: 5
-depends_on: [T-051, T-053, T-055, T-056, T-057]
+depends_on: [T-051, T-053, T-055, T-056, T-057, T-058]
 owner: null
 branch: null
 methodology: []
@@ -38,10 +38,12 @@ findings are applied before launch, and the sign-off is recorded.
   7, [ADR-0010](../docs/decisions/0010-grades-and-card-framing.md), the T-051
   copy guidelines, and the excluded-words file.
 - **Measurement (Q6):** host-level aggregate counts only, with no cookies and
-  no script. Check what the host logs (IP addresses?) for the privacy note.
-- Depends on T-055, T-056 and T-057 (changed from the first plan, coordinator,
-  2026-12-02) because the review must cover share images, captions, exports
-  and reuse terms (ADR-0013 point 7).
+  no script. T-058 writes the privacy note and documents what the host logs
+  (IP addresses?). The review pack includes it, and the contact arrangements
+  of T-057.
+- Depends on T-055, T-056, T-057 and T-058 (changed from the first plan,
+  coordinator, 2026-12-02), because the review must cover share images,
+  captions, exports, reuse terms and the privacy note (ADR-0013 point 7).
 
 ## Scope
 **In:**
@@ -81,7 +83,9 @@ findings are applied before launch, and the sign-off is recorded.
   (under T-051's rules).
 - After the lawyer's review: the findings recorded in the Log (summary, date;
   no privileged details if the owner prefers), the changes applied, and the
-  sign-off recorded.
+  sign-off recorded. The record names the reviewed release: the commit and
+  `data_version` of the pack. T-059 launches that release, or one whose
+  differences are listed and judged not material.
 
 **Out:**
 - Legal advice, or any statement that the site is "legally safe".

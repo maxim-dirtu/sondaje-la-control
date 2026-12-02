@@ -39,14 +39,18 @@ data page `/date/` lists every download. Interactive embeds come later.
   whose chart renders cleanly. Pages without such a chart are listed in the
   Log and offer no image.
 - `data.csv` for every shareable page, with the identity and caveat columns
-  of §10.3.
+  of §10.3, and the reference and uncertainty fields of the T-055 preview
+  contract. A metric without an interval says so; it never exports a
+  sensitivity range as an interval.
 - The "Use in an article" panel (§10): download links, the attribution
   string (as reviewed by T-051), and the licence link.
 - `/date/`:
-  - the canonical CSVs and the derived tables;
+  - the canonical CSVs and the derived tables, from an **explicit allowlist**;
   - their licence and data date;
   - a manifest with SHA-256 hashes.
-  Decide whether `data/` is copied as is or exported through the pipeline.
+  Never copy `data/` wholesale: `data/raw/` holds third-party documents kept
+  for verification only (ADR-0014). A test checks that no file outside the
+  allowlist (and no PDF or HTML from `data/raw/`) reaches the output.
 - Tests:
   - each export carries the caveat columns or band, and the attribution;
   - the values equal the page's values (one source, ADR-0013 point 4);

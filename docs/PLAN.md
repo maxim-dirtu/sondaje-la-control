@@ -228,12 +228,12 @@ provisional grades, and "no grade yet" with its reason for Verifield.
 |---|---|---|
 | T-050 | ADR: public web stack, hosting, deployment, pre-launch mode, image renderer, and measurement by Q6, with a spike that renders share images on Windows and Linux | none (M3, T-032 done) |
 | T-051 | Romanian copy guidelines, every site string reviewed, the public methodology page, and one excluded-words file for tests and CI | T-043 |
-| T-052 | Build the public site: one generator with pre-launch and public modes, every route (including the pooled findings), licences, accessibility and performance, and a deploy workflow with a pre-launch preview | T-050, T-051 |
-| T-053 | Right-of-reply process: the procedure, the Romanian letters for the lawyer's review, the public reply record and its site slot | T-043 |
-| T-054 | Legal and wording review: an automated scan, a checklist per page and image type, a risk register and a review pack for a Romanian lawyer (owner-arranged); findings applied | T-051, T-053, T-055, T-056, T-057 |
-| T-055 | Share-ready pages: Open Graph metadata, `og.png` previews, share actions (public mode only), CI checks (I-020, I-021) | T-052 |
-| T-056 | Journalist toolkit: PNG/SVG and CSV exports with caveats and attribution, and the `/date/` page; interactive embeds later (I-022) | T-052, T-055 |
-| T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections and versioning, a public changelog (I-023) | T-051, T-053 |
+| T-052 | Build the public site: one generator with pre-launch and public modes, every route (including the pooled findings), reply rendering, notice pages for retired URLs, licences, accessibility and performance, and a deploy workflow with a pre-launch preview | T-050, T-051, T-053 |
+| T-053 | Right-of-reply process: the procedure, the Romanian letters for the lawyer's review, the public reply record with the notified data version and a findings snapshot, and a check of a build against the last notice | T-043 |
+| T-054 | Legal and wording review: an automated scan, a checklist per page and image type, a risk register and a review pack for a Romanian lawyer (owner-arranged), the reviewed release recorded; findings applied | T-051, T-053, T-055, T-056, T-057, T-058 |
+| T-055 | Share-ready pages: a preview contract per metric (reference, scope, uncertainty; result-first per ADR-0016), Open Graph metadata, `og.png` previews, share actions (public mode only), CI checks (I-020, I-021) | T-052 |
+| T-056 | Journalist toolkit: PNG/SVG and CSV exports with caveats and attribution, and the `/date/` page from an explicit allowlist; interactive embeds later (I-022) | T-052, T-055 |
+| T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections and versioning, a public changelog (I-023) | T-050, T-051, T-052, T-053 |
 | T-058 | Measuring visits, shares and reuse with host-level aggregate counts only (Q6), and the privacy note (I-024) | T-050, T-055 |
 | T-059 | Go-live: preconditions (Q1 name and domain, right-of-reply period ended, lawyer's sign-off), the mode switch, live checks, a tested way back to pre-launch | T-054, T-056, T-057, T-058 |
 
@@ -255,8 +255,9 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
 
 **Execution order.**
 - **Site slot:**
-  1. T-050 (the ADR and spike)
-  2. T-047 (tidy-up)
+  1. T-047 (tidy-up, short; first, so that T-061 builds its scope switch on
+     it)
+  2. T-050 (the ADR and spike)
   3. T-051 (copy)
   4. T-053 (right of reply)
   5. T-052 (the site and its pre-launch preview)
@@ -266,11 +267,15 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
   9. T-058
   10. T-054 (it waits in review for the lawyer)
   11. T-059
-- **Data slot:** T-061, then one poll-collection task per house (IDs
-  assigned from T-061's inventory), then one task that brings `ep-2024` and
-  `pres-2024-r1` into the analysis.
-- T-047 and T-061 both touch the metric commands' entry points (`prep`).
-  The second to merge rebases.
+- **Data slot:**
+  - T-061 starts with the registry, results and inventory work. It writes the
+    analysis-scope switch only after T-047 is merged, since both touch
+    `prep`.
+  - Then one poll-collection task per house (IDs assigned from T-061's
+    inventory).
+  - Then one task that brings `ep-2024` and `pres-2024-r1` into the analysis.
+    It waits for the owner to approve the annulled-round ADR, and implements
+    its treatment.
 
 **Owner actions on the path:**
 1. Create the host account from `docs/deploy.md`, after T-050 and before
@@ -282,8 +287,9 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
 4. Bring the T-054 pack to the lawyer.
 
 **Decision point after T-061:** whether the launch waits until the backfill
-elections enter the analysis. They would change the grades, and changed
-grades need a new right-of-reply notice (T-053).
+elections enter the analysis. They would change the grades, and every deploy
+compares the build with the last notified snapshot (T-053), so a changed grade
+needs a new right-of-reply notice before it goes live.
 
 **Milestone M5:** public launch.
 

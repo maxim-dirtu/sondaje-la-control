@@ -3,7 +3,7 @@ id: T-057
 title: "\"Pentru jurnaliști\" page: reuse terms, citation, corrections and versioning"
 status: todo            # todo | in-progress | review | done | blocked | dropped
 phase: 5
-depends_on: [T-051, T-053]
+depends_on: [T-050, T-051, T-052, T-053]
 owner: null
 branch: null
 methodology: []
@@ -69,7 +69,9 @@ A public changelog records every data or method update.
    correction or an update.
 2. **A changelog page, or a section** of this page; its route.
 3. **The contact route** (owner input: an email alias, a form on the host,
-   or a GitHub issue link; no third-party form script).
+   or a GitHub issue link; no third-party form script). Until the owner
+   chooses it, the task waits in `review` with a placeholder, and the
+   question goes in the final report with a recommended default.
 
 ## Acceptance criteria
 - [ ] `/pentru-jurnalisti/` builds in both modes and covers every point of
