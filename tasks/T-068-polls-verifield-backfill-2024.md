@@ -1,7 +1,7 @@
 ---
 id: T-068
 title: "Polls: Verifield (backfill: Presidential 2024 R1)"
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
 owner: agent (claude-opus)
@@ -62,21 +62,39 @@ Window (fieldwork end date; the MVP convention, owner 2026-12-02):
 - Other houses; the stale pre-T-061 rows (T-070); analysis.
 
 ## Acceptance criteria
-- [ ] The inventory lists every publication found. Each one is extracted or
+- [x] The inventory lists every publication found. Each one is extracted or
       excluded with a reason; the two discrepancies above are resolved or
       explained.
-- [ ] Every extracted poll has an archived original (hash + Web Archive URL).
-- [ ] Every poll transcribed by hand passed the double-entry diff (models of
+- [x] Every extracted poll has an archived original (hash + Web Archive URL).
+- [x] Every poll transcribed by hand passed the double-entry diff (models of
       both passes in the Log).
-- [ ] `uv run sondaje pipeline --site` gives a `build/` byte-identical to
+- [x] `uv run sondaje pipeline --site` gives a `build/` byte-identical to
       main's (hashes in the Log).
-- [ ] `uv run sondaje validate --against main`, `uv run pytest`,
+- [x] `uv run sondaje validate --against main`, `uv run pytest`,
       `uv run ruff check .` and `uv run ruff format --check .` pass.
-- [ ] The Outcome reports polls per election, the final poll's dates, the %
+- [x] The Outcome reports polls per election, the final poll's dates, the %
       from the original source, and the gaps.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **Sociopol (its poll task): the aktual24.ro row.** The T-061 discrepancy "aktual24.ro
+  answered HTTP 403" belongs to `data/polls/sociopol/inventory.csv` (Sociopol 7-9 Oct 2024,
+  values from Wikipedia, `verified = false`). The page answers HTTP 200 on 2026-12-02, so the
+  Sociopol task can open and archive it.
+- **Verifield Bucharest polls of 2024 (for T-062).** 2-9 Mar 2024 (aktual24.ro: mayor of
+  Bucharest and a Bucharest European question) and 10-17 Apr 2024 (G4Media: mayor and General
+  Council), both commissioned by Nicușor Dan, are `out_of_scope` rows under `ep-2024`.
+- **Stale pre-T-061 rows (T-070).** Verifield rows 10-13 are unchanged. Tool note:
+  `sondaje archive` links every inventory row of the URL, also an `excluded` row with an
+  empty `election_id`; rows 10 and 11 had to be restored by hand (as in T-067).
+- **Toolkit (`sondaje archive`, Google Drive).** Save Page Now follows a Drive view link to
+  `drive.usercontent.google.com/download?...` and the tool then finds no snapshot under the
+  view link; it could look up the redirected URL itself (here the snapshot was checked by
+  hand and passed with `--archive-url`).
+- **Client material not archived.** USR's press releases (Agerpres 2024-11-22; the one
+  HotNews quotes on 2024-11-08) and any USR social posts with the slides; Verifield's
+  own reports of the Aug, Oct and 20-21 Nov waves were not found.
+- **Entity colours** are still empty for the 2024 candidates (R-33 warnings, unchanged).
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -169,11 +187,97 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   every candidate they list. Labels keep the printed typos ("Kelement Hunor", "Ana Birchal",
   "indepenedent"), spacing ("( din partea PSD)"), capitals ("Mircea GEOANA") and the two
   truncations with "…" of the PDF chart.
+- 2026-12-02, **choices** (each also stated in the poll `notes`):
+  1. *Bases:* the Aug slide prints "% voturi exprimate" and the Oct graphic "% total voturi
+     exprimate" (`expressed_option`, quoted in the row notes). The other four print no base and
+     show no undecided or non-response option, so `expressed_option` with a note (the
+     established convention). No poll publishes the size of the base.
+  2. *Mode:* "CATI (interviuri telefonice)" or "CATI (telefonic)" in every dated poll → `cati`.
+     Population and geography: no publication states a universe ("reprezentativ pe variabilele
+     socio-demografice", "Național" are not universes), so `population` and `population_geo`
+     are empty and `target_scope = domestic`. Weighting: never described (`false`).
+  3. *Sponsor:* Aug-28 `not_disclosed` (Libertatea: "realizat pentru USR de Verifield, potrivit
+     surselor Libertatea", the owner decision of 2026-11-28 on the same article). 15-30 Aug
+     USR / `party` / `media`: Digi24 states it in its own voice ("Sondaj Verifield la comanda
+     USR") and Ziare.com too ("Sondajul a fost realizat la comanda USR"), although the Ziare.com
+     lead also says "potrivit surselor Ziare.com". 7-9 Oct and 20-21 Nov: USR / `media` (the
+     articles; the Oct graphic is USR's own, credited "Sursă: Verifield"). 1-6 and 8-14 Nov:
+     USR / `pollster`, from the co-branding of `verifield-doc-023` (Verifield and USR logos on
+     both pages; POLL_INGESTION §0.5 item 2). See Open questions.
+  4. *The Verifield/USR PDF (`verifield-doc-023`)* is treated as the pollster's own document
+     (`source_type = pollster`): Verifield's logo on both pages, a methodology page in the
+     wording of Verifield's report of May 2025 (`verifield-doc-001`), linked by B1TV as "sondajul
+     integral". Who uploaded it is not known (PDF author field: a personal name). So the 8-14 Nov
+     poll is `verified = true`; for the 1-6 Nov poll the result rows are `verified = true` (shares
+     checked against the PDF) and the poll row `false`, because its n, mode and margin of error
+     come only from HotNews (DATA_MODEL §5.1: every value of the row).
+  5. *Dates:* Ziare.com prints "în perioada 15-30" without a month; the month is from Digi24
+     ("15-30 august") and the year from the publication date (POLL_INGESTION §0.1). The 1-6 Nov
+     year is from the HotNews article of 2024-11-08. `published_date` is the earliest
+     publication found (ProTV 2024-10-14 22:50 and G4Media 2024-11-22 11:59 are earlier on the
+     same day than the archived articles; not archived).
+  6. *Partial topline:* 15-30 Aug lists 7 candidates (sum 94.7), `topline_coverage = partial`.
+  7. *Entities:* all 15 names are `pres-2024-r1` candidates (Diana Șoșoacă kept as published in
+     the two August polls; her `excluded` entity_map row exists). "Alexandra Păcuraru" →
+     `alexandra-bertalan-pacuraru`. No entity or entity_map row was added.
+  8. *Inventory:* 9 new rows (7 `pres-2024-r1`, 2 `ep-2024` Bucharest `out_of_scope`); the 11
+     T-061 rows resolved (11 + 7 = 18 rows: 11 `verified`, 7 `excluded` / `duplicate`).
+- 2026-12-02, **no change to the analysis (acceptance criterion).** Procedure (as T-066/T-067):
+  `uv run sondaje pipeline --site --build-dir build\t068\bp` with this branch's `data/`, then the
+  same command after deleting `build\t068\bp`, with `--data-dir build\t068\base\data`, which is
+  `data/` of `origin/main` (`fce1469`, the base of this branch, without the T-068 data), extracted
+  with `git archive -o` and `tar`. Same code and the same build directory in both runs. SHA-256 of
+  every file (scratch script, not committed): **193 files in both runs, 0 differences**; tree hash
+  (SHA-256 of the sorted `hash  path` list)
+  `cffbf99f5bfa2a8ba711f48706f1e3654d425d69d188ef88c1f5a1eafd8153eb` in both. Examples:
+  `report/inventory.csv` `a39183fc…c9f8`, `site/surse/index.html` `7c1d53c9…4556`,
+  `trust/scores.csv` `33f6842b…be7f`.
+- 2026-12-02, **checks.** `uv sync` ok; `uv run pytest`: 854 passed; `uv run ruff check .` and
+  `uv run ruff format --check .` pass; `uv run sondaje validate --against main`: 0 errors,
+  104 warnings (R-33 colours, the existing R-83 and R-86, and one new R-86 for the Aug-28 poll,
+  expected under POLL_INGESTION §0.5 item 9).
+- **Gaps.** Aug-28 poll: no fieldwork dates, n, mode, margin of error (R-86). 15-30 Aug: only 7
+  candidates published, no question wording. No poll publishes weighting, a universe, or the
+  size of the expressed base. Four of six polls are media-only (`verified = false`); no
+  Verifield report was found for them. The 1-6 Nov n, mode and margin of error are media-only.
+  The PDF's uploader is not known (Open question 1).
+- **Open questions for the owner** (each with the default applied):
+  1. Is the Verifield/USR PDF on Google Drive the pollster's own document? Default: yes
+     (`source_type = pollster`, `sponsor_source = pollster` by co-branding, 8-14 Nov
+     `verified = true`). Alternative: a client's document crediting the pollster
+     (`media`, `verified = false`, `sponsor_source = media`).
+  2. 1-6 Nov: values from the PDF series rather than from the HotNews slide of the first
+     publication (same 14 shares, other labels), with the poll row `verified = false` and the
+     result rows `true`. Default: keep.
+  3. 15-30 Aug: USR recorded as client (`media`) because Digi24 states it without a sourcing
+     hedge, while the Aug-28 poll stays `not_disclosed`. Default: keep.
 
 ### Next steps
-1. Build identity check (`pipeline --site`, this branch vs `origin/main` data, same build dir).
-2. Checks (pytest, ruff, format, `validate --against main`), Outcome, status `review`.
+1. None for the data. The coordinator reviews; if `main` moves, rebase and rerun the checks
+   and the build comparison.
+2. T-070 brings `pres-2024-r1` into the analysis (stale rows 10-13 are its job).
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+Status: **review**. Branch `task/T-068-polls-verifield-backfill` (commits `T-068: ...`;
+`git log origin/main..task/T-068-polls-verifield-backfill`; key commits `ed28580` status,
+`521f446` inventory and archive, `92d756f` poll data).
+
+| Election | Polls | Final poll | Source |
+|---|---|---|---|
+| `pres-2024-r1` | 6 (Aug [no dates, published 28 Aug], 15-30 Aug, 7-9 Oct, 1-6 Nov, 8-14 Nov, 20-21 Nov 2024) | 20-21 Nov 2024, n = 1,803, CATI, ±2.31%: Ciolacu 24.5, Lasconi 19.0, Simion 19.0, Georgescu 10.6, Ciucă 8.6, Geoană 7.9, Diaconescu 5.1, Kelemen 3.4, Terheș 0.7, Birchall 0.6, Predoiu 0.2, Păcuraru 0.1, Popescu 0.1, Altul 0.3 (fieldwork ended 3 days before the vote) | 2 of 6 from the Verifield/USR PDF (`verifield-doc-023`: 8-14 Nov `verified = true`; 1-6 Nov shares verified, metadata from HotNews); 4 of 6 media-only (`verified = false`): Verifield slides in Libertatea (Aug-28, 20-21 Nov), USR's graphic in Digi24 (7-9 Oct), prose in Ziare.com (15-30 Aug, partial) |
+| `ep-2024` | 0 (confirmed) | – | 2 Verifield Bucharest-only publications (2-9 Mar, 10-17 Apr 2024) listed as `out_of_scope` |
+
+- **Data:** 6 polls, 70 result rows, 10 new archived documents (`verifield-doc-014` to `-023`),
+  9 new inventory rows, 11 T-061 rows resolved (18 `pres-2024-r1` rows: 11 `verified`,
+  7 `excluded` / `duplicate`). No registry or entity_map change.
+- **Discrepancies:** Aug 2024 = two different surveys (values differ; the 15-30 Aug fieldwork
+  ends after the 28 Aug publication). The aktual24.ro 403 row is a Sociopol row (Follow-ups);
+  aktual24.ro answers today.
+- **Found outside the indexes:** the 15-30 Aug poll (Ziare.com, Digi24), the Verifield/USR PDF,
+  the slides of four polls, the Libertatea article of 2024-11-22.
+- **Excluded:** 7 `duplicate` rows (media reports and the HotNews slide of 1-6 Nov; only
+  `verifield-doc-007` and `-019` are archived); 2 `out_of_scope` Bucharest surveys (`ep-2024`).
+- **Gaps:** see the Log.
+- **Verification:** double entry on all six polls (Opus 5.5 vs Sonnet 5.5; final diffs 0
+  mismatches); `pipeline --site` builds identical (193 files, tree hash in the Log); pytest
+  854 passed; ruff check and format pass; `validate --against main` 0 errors.
