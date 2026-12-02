@@ -1,0 +1,94 @@
+---
+id: T-059
+title: Go-live checklist and public launch
+status: todo            # todo | in-progress | review | done | blocked | dropped
+phase: 5
+depends_on: [T-054, T-056, T-057, T-058]
+owner: null
+branch: null
+methodology: []
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+The site goes from pre-launch to public in one controlled step:
+- every precondition is checked and recorded;
+- the live URLs are verified;
+- there is a tested way back to pre-launch if something is wrong.
+
+## Context
+- **No earlier task switched the site on.** T-052 builds both modes and
+  deploys pre-launch. This task flips the mode and verifies it (coordinator,
+  2026-12-02). Milestone M5 is reached when it is done.
+- **Preconditions** (each from an earlier decision):
+  - **Q1:** the public name and domain, decided by the owner before this task
+    starts. The working name until then is "Sondaje la Control".
+  - **Q4:** the right-of-reply period of T-053 has ended for every named
+    house; replies are recorded and published.
+  - The lawyer's review is applied and its sign-off date recorded in T-054.
+  - [ADR-0013](../docs/decisions/0013-distribution-and-reuse.md) point 7:
+    sharing goes live only now.
+- The deploy runs on the stack of the T-050 ADR, with the owner's host
+  account (`docs/deploy.md`).
+
+## Scope
+**In:**
+- `docs/launch-checklist.md` (new), filled in and dated:
+  - **Preconditions:** the three above, plus a final data build with
+    `uv run sondaje validate --strict` clean or its warnings explained;
+    `data_version` set; and the changelog's launch entry (T-057).
+  - **Domain:** custom domain and HTTPS (the owner's steps; the agent writes
+    them), and the redirects from the preview domain.
+  - **The switch:** a public-mode build and a deploy.
+  - **Live checks on the real URLs:**
+    - status 200 for a sample of every route family, and 404 for an unknown
+      path;
+    - canonical tags; `robots.txt` and `sitemap.xml`;
+    - preview images seen through the platforms' preview debuggers (the
+      owner may need to run these);
+    - no third-party requests;
+    - the 301s and cache headers of sharing.md §14.
+  - **Search:** sitemap submission (the owner's accounts).
+  - **The way back:** how to redeploy pre-launch mode, tested on the preview
+    before the switch.
+  - **After launch:** first-week checks (errors, reply requests,
+    corrections), and who does them.
+- The changes needed for the switch itself: the deploy workflow trigger on
+  `main` after launch, as in the ADR.
+- PLAN: M5 marked reached (shared file, **allowed for this task**, that line
+  only).
+
+**Out:**
+- Announcing the launch and outreach to journalists (the owner's; IDEAS
+  I-025).
+- New features or copy changes, except blocking fixes found by the live
+  checks (logged).
+
+## Decisions the task must make and log
+1. **The go/no-go criteria:** what blocks the launch and what can wait for
+   the first week.
+2. **Deploys on merge** after launch, or stay manual.
+
+## Acceptance criteria
+- [ ] `docs/launch-checklist.md` is complete, with each item dated and
+      checked.
+- [ ] The way back to pre-launch was tested on the preview before the switch.
+- [ ] The live checks pass on the production domain.
+- [ ] M5 is marked in PLAN.
+- [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+      and `uv run sondaje validate` pass.
+
+## Follow-ups
+Work discovered during the task, proposed for the coordinator to assign IDs.
+
+## Log
+Dated entries: decisions, dead ends, sources, data discrepancies.
+- 2026-12-02 (coordinator): task created. The Phase 5 plan had no task that
+  switched the site on. Owner decisions: Q1 (name and domain decided before
+  this task), Q4 (after the right-of-reply period), and the lawyer's review
+  before launch.
+
+## Outcome
+Filled in when the task moves to `review`: what was delivered, key commits,
+known limitations.

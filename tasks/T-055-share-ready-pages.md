@@ -1,0 +1,101 @@
+---
+id: T-055
+title: "Share-ready pages: Open Graph metadata, preview images, share actions"
+status: todo            # todo | in-progress | review | done | blocked | dropped
+phase: 5
+depends_on: [T-052]
+owner: null
+branch: null
+methodology: []
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+Every shareable page has per-page metadata and an `og.png` preview generated
+from the same `build/` values as the page, with its caveats. It also has
+share actions that work without third-party scripts. All of this is switched
+on only in public mode.
+
+## Context
+- **The spec is written:** [sharing.md](../docs/ux/sharing.md):
+  - §4.3 per-page assets;
+  - §7 what travels with every preview;
+  - §8 Open Graph previews (layout, legibility at phone width, content per
+    item, states, metadata per page, generic preview);
+  - §11 share control;
+  - §13 copy, as reviewed by T-051;
+  - §14 points 2, 3, 10 and 11.
+  See also [ADR-0013](../docs/decisions/0013-distribution-and-reuse.md) and
+  the mock-ups in `docs/ux/mockups/`.
+- **The T-050 ADR** sets the renderer, the fonts, and the
+  `data_version` cache key. **T-052** sets the modes, canonical tags and
+  routes.
+- **Owner decisions:**
+  - Q4 (2026-12-02): grades are public by name after the right of reply,
+    labelled provisional.
+  - Q6: no tracking parameter on share links. sharing.md §4.4 applies.
+- **Grades on previews.** sharing.md §11 and the T-045 Log keep grades out of
+  share controls and card previews "until Q4". Q4 is now answered. Proposed
+  default: the card preview may show the grade only with "provizorie" and
+  its certainty in the same line, in public mode. T-054 reviews it and may
+  withhold it at launch.
+
+## Scope
+**In:**
+- **Metadata:** per-page `<head>` metadata in public mode (sharing.md §8.5):
+  `og:title`, `og:description`, `og:image` with `?v=`, `og:url` equal to
+  the canonical URL, and the Twitter card tags.
+- **Images:** `og.png` (1200×630) for every shareable page (§4.2, §4.3), with
+  the layout and states of §8 and the caveat band of §7. A generic preview
+  (§8.6) for the other pages.
+- **Share control (§11):** the device share menu, Facebook, WhatsApp, X and
+  copy link, as plain links plus a small script. No SDK and no third-party
+  request on page load. Hidden in pre-launch mode.
+- **CI checks (§14 point 11):**
+  - every public page has a canonical tag equal to its own URL;
+  - every shareable page has an `og.png` of the right size, at most
+    300 KB;
+  - no page links to a non-canonical comparison URL;
+  - generated text passes the excluded-words scan (the T-051 file).
+- `docs/ux/sharing.md`: update §8 and §11 to what was built, and the
+  changelog.
+
+**Out:**
+- Export images (`chart.png`, `chart-portrait.png`, `chart.svg`), CSVs and
+  `/date/` (T-056). The renderer code is shared: T-056 builds on this task.
+- Embeds (later, T-056 or after).
+- Measurement (T-058).
+
+## Decisions the task must make and log
+1. **The grade on the pollster-card preview** (see Context; proposed: only
+   with "provizorie" and certainty, in public mode).
+2. **Build time and the image count** at the current data, and whether
+   images are cached between builds (they must stay deterministic).
+3. **How `og.png` states look** for insufficient data and for "no grade yet".
+
+## Acceptance criteria
+- [ ] In public mode every shareable page has the metadata of §8.5 and an
+      `og.png` that passes the size and weight checks. In pre-launch mode
+      there is none of it (tested).
+- [ ] The caveat band of §7 is on every preview. Five sample previews (card,
+      election, heatmap, comparison, single finding) are attached to the Log
+      as files or paths.
+- [ ] The share actions work without any third-party request on page load
+      (tested), and are absent in pre-launch mode.
+- [ ] The CI checks of §14 point 11 run and pass.
+- [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+      and `uv run sondaje validate` pass.
+
+## Follow-ups
+Work discovered during the task, proposed for the coordinator to assign IDs.
+
+## Log
+Dated entries: decisions, dead ends, sources, data discrepancies.
+- 2026-12-02 (coordinator): task file written for the start of Phase 5. Q4
+  answered, so the "grade out of previews until Q4" rule becomes Decision 1,
+  reviewed by T-054.
+
+## Outcome
+Filled in when the task moves to `review`: what was delivered, key commits,
+known limitations.
