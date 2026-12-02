@@ -1,11 +1,11 @@
 ---
 id: T-066
 title: "Polls: CURS (backfill: EP 2024 and Presidential 2024 R1)"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
-owner: null
-branch: null
+owner: agent (claude-sonnet)
+branch: task/T-066-polls-curs-backfill
 methodology: [M-1.1, M-1.3, M-1.5, M-5.3]
 created: 2026-12-02
 updated: 2026-12-02
