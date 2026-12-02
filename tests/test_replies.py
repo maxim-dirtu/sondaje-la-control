@@ -423,12 +423,17 @@ def test_every_letter_renders_without_a_missing_placeholder() -> None:
     first = letters.notification(notice, graded, 3)
     assert "Notă provizorie C, certitudine medie." in first.body
     assert "15 iun. 2099" in first.body and "300 de cuvinte" in first.body
+    assert "/tree/abcdef1/data/polls/exemplar" in first.body
+    assert "/blob/abcdef1/docs/METHODOLOGY.md" in first.body
+    assert "Exemplar nu are deocamdată o notă" in letters.notification(notice, [], 3).body
     update = Notice(**{**notice.__dict__, "kind": "update", "previous_notice_date": SENT})
     assert "alegerile analizate" in letters.notification(update, graded, 3, ["elections"]).body
     assert "15 iun. 2099" in letters.reminder(notice).subject
-    every_type = ["data_correction", "methodological_objection", "statement", "no_comment"]
+    every_type = ["data_correction", "methodological_objection", "statement"]
     ack = letters.acknowledgement(notice, dt.date(2099, 6, 5), every_type, statement_words=400)
     assert "15 iun. 2099" in ack.body and "400 de cuvinte" in ack.body
+    with pytest.raises(ValueError, match="no_comment"):
+        letters.acknowledgement(notice, dt.date(2099, 6, 5), [*every_type, "no_comment"])
     late = letters.acknowledgement(notice, dt.date(2099, 6, 20), ["statement"], 20)
     assert "după 15 iun. 2099" in late.body
     for letter in (first, ack, late):

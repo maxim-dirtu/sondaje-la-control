@@ -157,9 +157,9 @@ def letter_texts(settings: LetterSettings, letters: Letters | None = None) -> It
     """Every variant of the three letters, for every house of the build, filled in.
 
     Per house: the initial and the update notification (the update names every part of the card
-    that can change), the reminder, an acknowledgement of every reply type before the deadline,
-    and one of a too-long statement after the deadline. Then the card's reply copy for the
-    house, and the templates themselves.
+    that can change), the reminder, an acknowledgement of the three reply types with a text
+    before the deadline, one of "no comment", and one of a too-long statement after the
+    deadline. Then the card's reply copy for the house, and the templates themselves.
     """
     letters = letters or Letters.load()
     site = letters.site
@@ -168,7 +168,7 @@ def letter_texts(settings: LetterSettings, letters: Letters | None = None) -> It
     min_elections = fnd.min_grade_elections(settings.build_dir)
     names = pollster_names(settings.data_dir)
     every_part = list(dict.fromkeys(fnd.CATEGORY.values()))
-    every_type = ["data_correction", "methodological_objection", "statement", "no_comment"]
+    every_type = ["data_correction", "methodological_objection", "statement"]
     for pollster_id, house in sorted(snapshots.items()):
         notice = Notice(
             pollster_id=pollster_id,
@@ -194,6 +194,7 @@ def letter_texts(settings: LetterSettings, letters: Letters | None = None) -> It
             "notification-update": letters.notification(update, house, min_elections, every_part),
             "reminder": letters.reminder(notice),
             "acknowledgement": letters.acknowledgement(notice, early, every_type, 120),
+            "acknowledgement-no-comment": letters.acknowledgement(notice, early, ["no_comment"]),
             "acknowledgement-late-long": letters.acknowledgement(
                 notice, late, ["statement"], replies.MAX_STATEMENT_WORDS + 100
             ),

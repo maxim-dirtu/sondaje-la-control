@@ -47,7 +47,7 @@ def test_real_letters_pass_the_scan(real_pipeline: RealPipeline, tmp_path: Path)
     texts = list(letter_texts(settings))
     houses = {t.source.split("/")[0] for t in texts if not t.placeholders}
     assert houses == {"atlasintel", "curs", "sociopol", "verifield"}
-    assert len([t for t in texts if not t.placeholders]) == 6 * len(houses)
+    assert len([t for t in texts if not t.placeholders]) == 7 * len(houses)
     issues = Checker().run(texts)
     assert not issues, "\n".join(str(i) for i in issues)
     args = ["wording-scan", "--build-dir", str(real_pipeline.build_dir), "--date", str(SENT)]

@@ -3,7 +3,8 @@
 # Romanian public copy: it follows docs/ux/copy-guidelines.md (glossary, the polite plural
 # "dumneavoastră", "noi" for the project's own method, no motive, a grade only with
 # "provizorie" and its certainty) and passes the excluded-words scan
-# (src/sondaje/excluded_words.toml; test tests/test_replies.py).
+# (src/sondaje/excluded_words.toml; test tests/test_replies.py) and the scan of the filled-in
+# letters (`sondaje wording-scan`, T-054; test tests/test_wording_scan.py).
 #
 # Placeholders in {braces} are filled by `sondaje reply-letter` / `sondaje reply-notice` from the
 # record (data/replies/), the build and the procedure's parameters (sondaje.replies). Nothing is
@@ -11,14 +12,16 @@
 # the email client. {n:de} adds the Romanian "de" before the noun when the number needs it.
 #
 # Placeholders: brand, pollster (the registry name), preview_url, pollster_url, grade_line,
-# data_url, methodology_url, spec_url, procedure_url, data_version, data_date, notice_date,
-# previous_notice_date, deadline, period_days, extension_days, answer_days, max_words, context,
-# changes, reply_date, answer_by, words.
+# grade_note, data_url and spec_url (both at the commit of data_version), methodology_url,
+# procedure_url, data_version, data_date, notice_date, previous_notice_date, deadline,
+# period_days, extension_days, answer_days, max_words, context, changes, reply_date, answer_by,
+# words; in [grade_line] also label, certainty, reason and n.
 
 # T-054 stage 1 (the wording scan and the adversarial review by a second model) checks these
 # texts before any notice goes out. `sondaje reply-notice --record` refuses to record a notice
 # until `status` is "passed". T-054 sets status, the date and the commit it reviewed, and logs
-# its findings in docs/legal/adversarial-review.md.
+# its findings in docs/legal/adversarial-review.md. Any later change to a text needs a new
+# stage-1 review of the changed text (RIGHT_OF_REPLY.md §4).
 [review]
 status = "pending"
 reviewed_on = ""
@@ -27,10 +30,10 @@ reviewed_commit = ""
 # --- 1. The notification -----------------------------------------------------------------------
 
 [notification]
-subject_initial = "{brand}: rezultatele despre {pollster}, înainte de publicare"
-subject_update = "{brand}: rezultatele actualizate despre {pollster}, înainte de publicare"
+subject_initial = "{brand}: rezultatele preliminare despre {pollster}, înainte de publicare"
+subject_update = "{brand}: rezultatele preliminare actualizate despre {pollster}, înainte de publicare"
 context_initial = "Vă scriem din partea proiectului {brand}, care compară sondajele de opinie publicate înaintea alegerilor din România cu rezultatele oficiale. Înainte de lansarea publică, fiecare institut analizat primește rezultatele care îl privesc și poate răspunde. Acest mesaj privește {pollster}."
-context_update = "Vă scriem din partea proiectului {brand}. O actualizare a datelor schimbă rezultatele despre {pollster} față de versiunea pe care v-am trimis-o pe {previous_notice_date}. S-au schimbat: {changes}. Înainte de a publica aceste schimbări, vă trimitem rezultatele actualizate și puteți răspunde din nou."
+context_update = "Vă scriem din partea proiectului {brand}. O actualizare a datelor sau a metodei schimbă rezultatele despre {pollster} față de versiunea pe care v-am trimis-o pe {previous_notice_date}. S-au schimbat: {changes}. Înainte de a publica aceste schimbări, vă trimitem rezultatele actualizate și puteți răspunde din nou."
 body = """Bună ziua,
 
 {context}
@@ -38,31 +41,35 @@ body = """Bună ziua,
 Ce vă trimitem
 - Previzualizarea site-ului, care nu este publică: {preview_url}
   Pagina {pollster}: {pollster_url}
-  Intrați cu adresa de e-mail la care ați primit acest mesaj; site-ul vă trimite pe e-mail un cod de unică folosință.
+  Intrați cu adresa de e-mail la care ați primit acest mesaj; site-ul vă trimite pe e-mail un cod de unică folosință. Adresa rămâne în lista de acces doar până la încheierea perioadei de replică.
+  Dacă nu puteți intra sau dacă la răspuns lucrează și alți colegi, scrieți-ne: dăm acces și altor adrese sau vă trimitem pagina {pollster} în format PDF.
 - Pe scurt, pentru {pollster}: {grade_line}
-- Datele folosite, cu sursa fiecărui sondaj (publicația originală și o copie arhivată): {data_url}
-- Cum măsurăm: {methodology_url}
-  Specificația completă, în engleză: {spec_url}
 - Versiunea datelor: {data_version} (date la {data_date}). Toate cifrele din previzualizare sunt din această versiune.
+- Datele folosite în această versiune, cu sursa fiecărui sondaj (legătura către publicația originală și către copia ei din Web Archive): {data_url}
+- Cum măsurăm: {methodology_url}
+  Specificația completă, în engleză, în această versiune: {spec_url}
 
 Ce arată și ce nu arată aceste rezultate
-- Comparăm fiecare sondaj cu rezultatul oficial al alegerilor (AEP și BEC). O abatere arată cât și în ce direcție s-a depărtat un sondaj de rezultat, cu un interval de 90%.
-- O abatere nu arată de ce a apărut și nu spune nimic despre motivele unui institut.
-- Nota este provizorie: se bazează pe sondajele finale de la puține alegeri și se poate schimba cu fiecare alegere adăugată. Lângă notă scrie cât de sigură este (certitudinea).
+- Rezultatele sunt preliminare: analiza cuprinde deocamdată puține alegeri.
+- Comparăm fiecare sondaj cu rezultatul oficial al alegerilor (AEP și BEC). O abatere arată cât și în ce direcție s-a depărtat un sondaj de rezultat. Lângă abateri arătăm cât de sigure sunt, de exemplu printr-un interval de 90%, sau scriem că nu avem încă un interval.
+- O abatere nu arată de ce a apărut și nu spune nimic despre motivele unui institut sau despre sondajele lui viitoare.
+- {grade_note}
 - Un tipar, de exemplu apropierea la final, descrie sondajele, nu motivul lor.
 
 Cum puteți răspunde, până la {deadline} inclusiv
 Răspundeți la acest mesaj, în română sau în engleză. Răspunsul poate fi:
-1. O corectură de date: o valoare din datele noastre diferă de publicația dumneavoastră. Indicați sondajul și valoarea. O verificăm din nou față de publicația originală; dacă diferă, o corectăm și trecem corectura în lista publică de modificări.
-2. O obiecție de metodă: vă răspundem în scris în cel mult {answer_days:de} zile. Cu acordul dumneavoastră, publicăm obiecția împreună cu răspunsul nostru.
-3. O declarație: o publicăm integral, așa cum o primim, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Limita este de {max_words:de} cuvinte. Un text mai lung vă rugăm să îl scurtați sau să îl publicați pe site-ul dumneavoastră; atunci punem și legătura către el.
-Puteți combina aceste forme. Puteți și să nu răspundeți: atunci publicăm rezultatele fără răspuns, iar un răspuns trimis mai târziu îl adăugăm la următoarea actualizare a site-ului.
-Dacă aveți nevoie de mai mult timp, scrieți-ne înainte de {deadline}: putem prelungi perioada o singură dată, cu cel mult {extension_days:de} zile.
+1. O corectură de date: o informație din datele noastre (o valoare, o dată, un detaliu al unui sondaj) diferă de publicația dumneavoastră, sau lipsește un sondaj. Indicați sondajul și publicația. Verificăm din nou față de publicația originală și vă scriem ce am găsit; dacă datele noastre diferă de publicație, le corectăm și trecem corectura în lista publică de modificări.
+2. O obiecție de metodă: vă răspundem în scris în cel mult {answer_days:de} zile. Publicăm obiecția împreună cu răspunsul nostru doar cu acordul dumneavoastră.
+3. O declarație: o publicăm integral, așa cum o primim, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Limita este de {max_words:de} cuvinte. Un text mai lung vă rugăm să îl scurtați sau să îl publicați pe site-ul dumneavoastră; atunci afișăm legătura către el, nu o copie a lui.
+Puteți combina aceste forme; atunci marcați textul de publicat cu „Declarație”. Publicăm doar textul declarației, nu restul mesajului, semnătura sau anexele. Singura modificare pe care o facem: scoatem datele de contact și datele personale ale persoanelor private, le înlocuim cu „[…]” și vă anunțăm.
+Puteți și să nu răspundeți: atunci publicăm rezultatele fără răspuns, iar un răspuns trimis mai târziu îl adăugăm la următoarea actualizare a site-ului.
+Dacă aveți nevoie de mai mult timp, scrieți-ne până la {deadline} inclusiv: putem prelungi perioada o singură dată, cu cel mult {extension_days:de} zile. Vă confirmăm în scris noua dată-limită.
 
 Ce urmează
-- Nu publicăm aceste rezultate înainte de încheierea perioadei de replică. După aceea, paginile pot deveni publice, cu nota marcată „provizorie”.
-- Dacă o corectură sau o actualizare a datelor schimbă nota, certitudinea, alegerile analizate, un verdict sau un tipar pentru {pollster}, vă scriem din nou înainte de publicare, cu o nouă perioadă de {period_days:de} zile.
-- Previzualizarea este confidențială până la lansare. Vă rugăm să nu distribuiți linkul și conținutul ei.
+- Nu publicăm aceste rezultate înainte de încheierea perioadei de replică. După aceea, paginile pot deveni publice; fiecare notă apare marcată „provizorie”, cu certitudinea ei.
+- Dacă o corectură sau o schimbare a datelor ori a metodei schimbă nota, certitudinea, alegerile analizate, un verdict, un tipar sau abaterea medie față de rezultat pentru {pollster}, vă scriem din nou înainte de publicare, cu o nouă perioadă de {period_days:de} zile.
+- Previzualizarea nu este publică. Vă rugăm să nu publicați linkul sau conținutul ei înainte de lansare.
+- Corespondența care nu se publică o păstrăm în căsuța de e-mail a proiectului, nu în datele publice, cât timp rezultatele despre {pollster} sunt pe site.
 - Procedura completă, în engleză: {procedure_url}
 
 Cu stimă,
@@ -78,11 +85,18 @@ flags = "tiparele din campanie"
 pooled_bias = "abaterea medie față de rezultat, pe toate alegerile"
 
 # The grade line of the notification. {label} and {certainty} are the card's own wording
-# (site locale: grade.label, states.certainty_*, states.no_grade, grade.insufficient).
+# (site locale: grade.label, states.certainty_*, states.no_grade, grade.insufficient); {n} is
+# the number of elections with a final poll, as in states.no_grade_reason.
 [grade_line]
-graded = "{label}, {certainty}."
+graded = "{label}, {certainty}. Alegeri cu sondaj final pentru {pollster}: {n}."
 no_grade = "{label}. {reason}"
 other = "{label}."
+
+# What the grade means, in the notification's "Ce arată și ce nu arată" list: for a house with a
+# grade, and for a house without one (no grade yet, or insufficient data).
+[grade_note]
+graded = "Nota este provizorie: se bazează pe puține alegeri și se poate schimba cu fiecare alegere adăugată. Lângă notă scrie cât de sigură este (certitudinea). Nota privește doar sondajele analizate aici, nu activitatea institutului în ansamblu."
+ungraded = "{pollster} nu are deocamdată o notă. Notele din previzualizare sunt provizorii: se bazează pe puține alegeri și se pot schimba cu fiecare alegere adăugată. O notă privește doar sondajele analizate aici, nu activitatea unui institut în ansamblu."
 
 # --- 2. The reminder (one, sent after sondaje.replies.REMINDER_AFTER_DAYS if there is no reply) -
 
@@ -90,12 +104,12 @@ other = "{label}."
 subject = "{brand}: perioada de replică pentru {pollster} se încheie pe {deadline}"
 body = """Bună ziua,
 
-Vă reamintim mesajul nostru din {notice_date} despre rezultatele privind {pollster}, înainte de publicarea lor. Perioada de replică se încheie pe {deadline} inclusiv.
+Vă reamintim mesajul nostru din {notice_date} despre rezultatele preliminare privind {pollster}, înainte de publicarea lor. Perioada de replică se încheie pe {deadline} inclusiv.
 
 - Previzualizarea, care nu este publică: {pollster_url}
-  Intrați cu adresa de e-mail la care ați primit acest mesaj.
+  Intrați cu adresa de e-mail la care ați primit acest mesaj. Dacă nu puteți intra, scrieți-ne.
 - Puteți trimite, ca răspuns la acest mesaj, o corectură de date, o obiecție de metodă sau o declarație de cel mult {max_words:de} cuvinte. Detaliile sunt în primul mesaj și în procedură: {procedure_url}
-- Dacă aveți nevoie de mai mult timp, scrieți-ne înainte de {deadline}: putem prelungi perioada o singură dată, cu cel mult {extension_days:de} zile.
+- Dacă aveți nevoie de mai mult timp, scrieți-ne până la {deadline} inclusiv: putem prelungi perioada o singură dată, cu cel mult {extension_days:de} zile.
 
 Dacă ne-ați scris deja, vă rugăm să nu țineți cont de acest mesaj.
 
@@ -104,21 +118,22 @@ Echipa {brand}
 """
 
 # --- 3. The acknowledgement (sent within 2 working days of a reply) ----------------------------
-# The body is intro + one paragraph per reply type of the record row + closing.
+# The body is intro + one paragraph per reply type of the record row + closing. "no_comment" is
+# never combined with another type (sondaje.replies.letters refuses it).
 
 [acknowledgement]
 subject = "{brand}: am primit răspunsul dumneavoastră"
 intro = """Bună ziua,
 
 Vă mulțumim. Am primit pe {reply_date} răspunsul dumneavoastră despre rezultatele privind {pollster} (versiunea datelor {data_version}). Ce urmează:"""
-data_correction = "- Corectura de date: verificăm fiecare valoare indicată față de publicația originală și vă scriem ce am găsit. Dacă valoarea din datele noastre diferă de publicație, o corectăm și trecem corectura în lista publică de modificări."
-methodological_objection = "- Obiecția de metodă: vă răspundem în scris până pe {answer_by}. Vă întrebăm atunci dacă sunteți de acord să publicăm obiecția împreună cu răspunsul nostru."
-statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii."
-statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de} cuvinte. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte sau linkul către textul integral, publicat pe site-ul dumneavoastră. O publicăm apoi integral."
+data_correction = "- Corectura de date: verificăm fiecare informație indicată față de publicația originală și vă scriem ce am găsit. Dacă datele noastre diferă de publicație, le corectăm și trecem corectura în lista publică de modificări."
+methodological_objection = "- Obiecția de metodă: vă răspundem în scris până pe {answer_by}. Vă întrebăm atunci dacă sunteți de acord să publicăm obiecția împreună cu răspunsul nostru; fără acordul dumneavoastră nu le publicăm."
+statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Nu publicăm restul mesajului, semnătura sau anexele; dacă scoatem date de contact sau date personale ale persoanelor private, vă anunțăm."
+statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de} cuvinte. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte, pe care o publicăm integral, sau linkul către textul integral publicat pe site-ul dumneavoastră, pe care îl afișăm pe pagina {pollster}."
 no_comment = "- Am notat că nu aveți observații."
 closing_open = "Perioada de replică rămâne deschisă până la {deadline} inclusiv; până atunci puteți completa răspunsul."
 closing_late = "Răspunsul a sosit după {deadline}, când perioada de replică se încheiase. Îl tratăm în același fel, iar ce publicăm din el apare la următoarea actualizare a site-ului."
-closing = """Dacă o corectură schimbă nota, certitudinea, alegerile analizate, un verdict sau un tipar pentru {pollster}, vă scriem din nou înainte de publicare.
+closing = """Dacă o corectură sau o schimbare a datelor ori a metodei schimbă nota, certitudinea, alegerile analizate, un verdict, un tipar sau abaterea medie față de rezultat pentru {pollster}, vă scriem din nou înainte de publicare, cu o nouă perioadă de {period_days:de} zile.
 
 Cu stimă,
 Echipa {brand}

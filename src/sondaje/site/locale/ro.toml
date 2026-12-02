@@ -819,9 +819,9 @@ received_late = "Răspuns primit pe {date}, după încheierea perioadei de repli
 house_link = "Textul publicat de {name} pe site-ul propriu"
 objection_title = "Obiecția institutului și răspunsul nostru"
 answer_title = "Răspunsul nostru, din {date}"
-no_text = "Răspuns primit pe {date}, fără un text de publicat. Corecturile de date care au urmat sunt în lista de modificări."
-open = "Perioada de replică pentru aceste rezultate este deschisă până la {deadline}. Un răspuns primit în această perioadă apare aici."
-no_reply = "Nu am primit un răspuns până la {deadline}. Un răspuns trimis mai târziu se publică aici."
+no_text = "Răspuns primit pe {date}, fără un text de publicat. Eventualele corecturi de date care au urmat sunt în lista de modificări."
+open = "Perioada de replică pentru aceste rezultate este deschisă până la {deadline}. O declarație a institutului primită în această perioadă apare aici."
+no_reply = "Nu am primit un răspuns până la {deadline}. Lipsa unui răspuns nu înseamnă că institutul este de acord cu rezultatele. O declarație trimisă mai târziu se publică aici."
 earlier = "Răspunsuri la versiuni anterioare ale rezultatelor"
 how = "Cum funcționează dreptul la replică"
 

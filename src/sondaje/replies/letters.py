@@ -17,6 +17,7 @@ from typing import Any
 
 from sondaje import replies
 from sondaje.replies.findings import Finding
+from sondaje.replies.version import DIRTY
 from sondaje.site import routes
 from sondaje.site.fmt import Locale
 
@@ -25,9 +26,14 @@ PROCEDURE_URL = f"{REPO_URL}/blob/main/docs/RIGHT_OF_REPLY.md"
 REVIEW_PASSED = "passed"
 
 
-def data_url(pollster_id: str) -> str:
-    """The house's poll files on the public repository (polls, toplines, sources)."""
-    return f"{REPO_URL}/tree/main/data/polls/{pollster_id}"
+def data_url(pollster_id: str, ref: str = "main") -> str:
+    """The house's poll files on the public repository (polls, toplines, sources) at ``ref``."""
+    return f"{REPO_URL}/tree/{ref}/data/polls/{pollster_id}"
+
+
+def spec_url(ref: str = "main") -> str:
+    """METHODOLOGY.md on the public repository at ``ref``."""
+    return f"{REPO_URL}/blob/{ref}/docs/METHODOLOGY.md"
 
 
 @dataclass(frozen=True)
@@ -57,6 +63,12 @@ class Notice:
     @property
     def data_date(self) -> str:
         return self.data_version.split(".", 1)[0]
+
+    @property
+    def ref(self) -> str:
+        """The commit of ``data_version``, so that the data and spec links show what was sent."""
+        _, _, commit = self.data_version.partition(".")
+        return commit.removesuffix(DIRTY) or "main"
 
     @property
     def pollster_url(self) -> str:
@@ -98,8 +110,8 @@ class Letters:
             "preview_url": notice.preview_url,
             "pollster_url": notice.pollster_url,
             "methodology_url": notice.methodology_url,
-            "spec_url": routes.SPEC_URL,
-            "data_url": data_url(notice.pollster_id),
+            "spec_url": spec_url(notice.ref),
+            "data_url": data_url(notice.pollster_id, notice.ref),
             "procedure_url": PROCEDURE_URL,
             "data_version": notice.data_version,
             "data_date": date(notice.data_date),
@@ -127,6 +139,8 @@ class Letters:
                 "grade_line.graded",
                 label=self.site(key, grade=values["grade"]),
                 certainty=self.site(f"states.certainty_{values['certainty']}"),
+                pollster=notice.pollster,
+                n=int(values.get("n_elections", "0")),
             )
         if status == "no_grade_yet":
             reason = self.site(
@@ -148,7 +162,12 @@ class Letters:
         changed_categories: Iterable[str] = (),
     ) -> Letter:
         values = self._common(notice)
+        findings = list(findings)
         values["grade_line"] = self.grade_line(notice, findings, min_elections)
+        graded = any(f.kind == "grade_status" and f.value == "graded" for f in findings)
+        values["grade_note"] = self.t(
+            "grade_note.graded" if graded else "grade_note.ungraded", **values
+        )
         if notice.kind == "initial":
             subject = self.t("notification.subject_initial", **values)
             context = self.t("notification.context_initial", **values)
@@ -179,6 +198,9 @@ class Letters:
         statement_words: int | None = None,
     ) -> Letter:
         values = self._common(notice)
+        reply_types = list(reply_types)
+        if "no_comment" in reply_types and len(reply_types) > 1:
+            raise ValueError("'no_comment' cannot be acknowledged together with another reply type")
         values["reply_date"] = self.site.date(reply_date.isoformat())
         answer_by = reply_date + dt.timedelta(days=replies.ANSWER_DAYS)
         values["answer_by"] = self.site.date(answer_by.isoformat())
