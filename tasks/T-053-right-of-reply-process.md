@@ -265,6 +265,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   exits 0 ("not notified yet" for all four houses) and
   `reply-check --publication` exits 1 for all four; the grade-change tests
   pass. The notification letter was read against the copy guidelines.
+- 2026-12-02 (coordinator), **owner decisions on PR #60:** each house sees the
+  whole preview; a score change alone is minor (no new notice); after launch,
+  a material change holds the whole public deploy for 14 days (no per-house
+  "grade pending" state for now); notices are sent from a dedicated project
+  mailbox; a card shows the no-reply line after the deadline.
 
 ## Outcome
 **Delivered (status `review`).** The procedure, the three letters, the
