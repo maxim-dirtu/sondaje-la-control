@@ -266,6 +266,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   6. The sign-off record (point e).
   7. If the owner's answers to Q1 to Q3 change a letter: a short stage-1
      round on the changed sentences first (the digest enforces it).
+- 2026-12-02 (coordinator): stage 1 review passed (865 passed; ruff, format,
+  `validate --against main` 0 errors; `wording-scan` after `pipeline`: 30
+  texts, 0 issues), also on a throw-away merge with T-068. Spot check:
+  finding 3's fixed sentence is in `[notification] body`; `[review]` holds
+  status "passed", the commit and the digest.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
