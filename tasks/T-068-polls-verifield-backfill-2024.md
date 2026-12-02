@@ -1,11 +1,11 @@
 ---
 id: T-068
 title: "Polls: Verifield (backfill: Presidential 2024 R1)"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-068-polls-verifield-backfill
 methodology: [M-1.1, M-1.3, M-1.5, M-5.3]
 created: 2026-12-02
 updated: 2026-12-02
