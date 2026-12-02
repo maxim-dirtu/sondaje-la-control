@@ -189,6 +189,10 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (agent): output defaults tested in `tests/test_pipeline.py` (each of the five
   writes its directory with no `--output`, prints only with `--output -`, the option default
   equals `build/<subdir>` of the step); `--with-sensitivity` tested with fake steps.
+- 2026-12-02 (coordinator), **owner decisions on the PR:** no CI drift check for the report
+  (decision 4 confirmed); sensitivity options such as `errors --zero-floor` keep writing to
+  the default `build/` directory unless `--output` is given (as in AGENTS.md §8); `--output -`
+  stays print-only. Approved and merged.
 
 Next steps: none; the task is in `review`. If something is asked back: rerun
 `uv run pytest; uv run ruff check .; uv run ruff format --check .; uv run sondaje validate`.
