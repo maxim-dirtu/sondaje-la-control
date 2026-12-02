@@ -26,10 +26,10 @@
 # later change to a text changes the digest, so the review no longer holds until the changed
 # text is reviewed again (RIGHT_OF_REPLY.md §4; test_letters_are_marked_for_the_t054_review).
 [review]
-status = "pending"
-reviewed_on = ""
-reviewed_commit = ""
-reviewed_digest = ""
+status = "passed"
+reviewed_on = "2026-12-02"
+reviewed_commit = "c03b5e6"
+reviewed_digest = "a89021f0cab878148cffe2035ff279d285231adb05332b52d58652cddc240b2c"
 
 # --- 1. The notification -----------------------------------------------------------------------
 
