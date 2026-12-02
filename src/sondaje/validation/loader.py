@@ -19,6 +19,8 @@ UTF8_BOM = b"\xef\xbb\xbf"
 IGNORED_FILE_NAMES = (".gitkeep",)
 RAW_DIRECTORY = "raw"
 README = "README.md"
+REPLY_TEXTS = "texts"
+"""``data/replies/texts/``: the reply texts of DATA_MODEL.md §11.4."""
 
 
 def display_path(path: Path) -> str:
@@ -47,6 +49,18 @@ def discover(root: Path, reporter: Reporter) -> Dataset:
             if table is not None:
                 dataset.registry[table.name] = DataFile(table, Location.REGISTRY, None, shown, path)
                 continue
+        elif len(parts) == 2 and parts[0] == Location.REPLIES:
+            table = tables_at(Location.REPLIES).get(parts[1])
+            if table is not None:
+                dataset.replies[table.name] = DataFile(table, Location.REPLIES, None, shown, path)
+                continue
+        elif (
+            len(parts) == 3
+            and parts[:2] == (Location.REPLIES, REPLY_TEXTS)
+            and path.suffix == ".txt"
+        ):
+            dataset.reply_texts.append(path)
+            continue
         elif len(parts) == 3 and parts[0] in (Location.ELECTION, Location.POLL):
             location = Location(parts[0])
             directory_id, filename = parts[1], parts[2]

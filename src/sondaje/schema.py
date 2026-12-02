@@ -47,6 +47,7 @@ class Location(StrEnum):
     REGISTRY = "registry"
     ELECTION = "elections"
     POLL = "polls"
+    REPLIES = "replies"
 
 
 @dataclass(frozen=True)
@@ -470,12 +471,78 @@ TABLES: tuple[Table, ...] = (
 )
 """Every table of DATA_MODEL.md §6, in document order."""
 
-TABLES_BY_NAME = {table.name: table for table in TABLES}
-
 REQUIRED_POLL_FILES = ("polls.csv", "poll_results.csv", "archive_manifest.csv", "inventory.csv")
 """Files every ``data/polls/<pollster_id>/`` directory must have (R-05)."""
 
 
+# --- Right-of-reply record (DATA_MODEL.md §11, T-053) ----------------------------------------
+
+NOTICE_KINDS = ("initial", "update")
+NOTICE_STATUSES = ("open", "replied", "no_reply")
+REPLY_TYPES = ("data_correction", "methodological_objection", "statement", "no_comment")
+FINDING_KINDS = (
+    "grade",
+    "grade_status",
+    "provisional",
+    "certainty",
+    "score",
+    "n_elections",
+    "election",
+    "verdict",
+    "flag_convergence",
+    "flag_herding",
+    "pooled_bias",
+)
+
+REPLIES = Table(
+    name="replies",
+    filename="replies.csv",
+    locations=(Location.REPLIES,),
+    section="11.2",
+    append_only=True,
+    key=("notice_id",),
+    columns=(
+        _col("notice_id", T.SLUG),
+        _col("pollster_id", T.SLUG, references=POLLSTER_REF),
+        _col("notice_kind", T.ENUM, YES, NOTICE_KINDS),
+        _col("data_version", T.TEXT),
+        _col("notice_date", T.DATE),
+        _col("deadline", T.DATE),
+        _col("reminder_date", T.DATE, NO),
+        _col("status", T.ENUM, YES, NOTICE_STATUSES),
+        _col("reply_date", T.DATE, COND),
+        _col("reply_types", T.LIST_ENUM, COND, REPLY_TYPES),
+        _col("published", T.BOOL, COND),
+        _col("acknowledged_date", T.DATE, NO),
+        _col("reply_url", T.URL, NO),
+        *PROVENANCE,
+    ),
+)
+
+NOTIFIED_FINDINGS = Table(
+    name="notified_findings",
+    filename="notified_findings.csv",
+    locations=(Location.REPLIES,),
+    section="11.3",
+    append_only=True,
+    key=("notice_id", "kind", "key"),
+    columns=(
+        _col("notice_id", T.SLUG),
+        _col("pollster_id", T.SLUG, references=POLLSTER_REF),
+        _col("kind", T.ENUM, YES, FINDING_KINDS),
+        _col("key", T.TEXT, COND),
+        _col("value", T.TEXT),
+    ),
+)
+
+REPLY_TABLES: tuple[Table, ...] = (REPLIES, NOTIFIED_FINDINGS)
+"""The right-of-reply record of DATA_MODEL.md §11, kept apart from the §6 tables."""
+
+TABLES_BY_NAME = {table.name: table for table in (*TABLES, *REPLY_TABLES)}
+
+
 def tables_at(location: Location) -> dict[str, Table]:
     """Return the tables allowed in a location, keyed by file name."""
-    return {table.filename: table for table in TABLES if location in table.locations}
+    return {
+        table.filename: table for table in (*TABLES, *REPLY_TABLES) if location in table.locations
+    }

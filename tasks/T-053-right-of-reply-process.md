@@ -129,6 +129,18 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (coordinator): owner decision (afternoon): no lawyer. The
   letters are checked by T-054's wording checks (scan and adversarial
   review, T-054 stage 1) instead of a lawyer's review.
+- 2026-12-02 (agent, claude-opus): started on `task/T-053-right-of-reply`,
+  branched from `origin/task/T-051-romanian-copy` (PR #58 approved, not
+  merged because of a GitHub Actions outage); rebase on `origin/main` once
+  #58 is in. Read: AGENTS, PLAN Phase 5, copy-guidelines, the excluded-words
+  file, ADR-0003/0010/0013/0019/0020, sharing.md §9 and §12, T-043/T-045
+  Outcomes, T-052, T-054, T-057, T-059, T-070.
+- 2026-12-02 (agent): first code commit: `sondaje.replies` (snapshot and
+  comparison, letters, `data_version`, commands `reply-notice`,
+  `reply-check`, `reply-letter`), the record schema (`data/replies/`,
+  `schema.REPLY_TABLES`, `Location.REPLIES`) and rules R-110…R-119.
+  **Next steps:** tests (`tests/test_replies.py`); the `[reply]` locale keys;
+  `docs/RIGHT_OF_REPLY.md`; DATA_MODEL §11; decisions in this Log; Outcome.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
