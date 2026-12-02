@@ -1,7 +1,7 @@
 ---
 id: T-061
 title: "Backfill, part 1: analysis scope switch, EP 2024 and Presidential 2024 R1 results, poll coverage"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: []
 owner: agent (claude-opus)
@@ -503,6 +503,15 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
     the pre-switch build on origin/main's data, so no output changed. Examples:
     `site/surse/index.html` `43938571…47a1`, `report/inventory.csv`
     `a39183fc…c9f8`, `trust/scores.csv` `33f68…be7f`.
+- 2026-12-02 (coordinator): review passed. Checks rerun (799 passed; ruff,
+  format, `validate --against main` 0 errors), also on a throw-away merge
+  with T-050. Spot check: `pres-2024-r1`, `calin-georgescu`, `total`,
+  2,120,401 matches line 11 of the BEC scan (`PV_RFT1.pdf`, page 2; SHA-256
+  as in the manifest) and the live AEP `pv.json` (candidate P11). Build
+  check: `pipeline --site` at this branch and at main (`053f51f`) give the
+  same 193 files; the only difference is the build-directory path printed in
+  one line of `report/first-analysis.md`, an artefact of the two
+  `--build-dir` values.
 
 ### Next steps
 1. None for this task. The coordinator reviews, then the follow-up tasks
