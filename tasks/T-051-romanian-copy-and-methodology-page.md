@@ -304,6 +304,14 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   `/institute/atlasintel/` as "George Simion constant mai jos decât
   rezultatul (−7,5 p.p. în medie)"; `/institute/verifield/` shows "Fără notă
   deocamdată". The owner's review of the sample pages is asked with the PR.
+- 2026-12-02 (coordinator), **owner decisions on PR #58:** the sample pages
+  (`/`, `/institute/atlasintel/#nota`, `/institute/verifield/`,
+  `/metodologie/`) are reviewed and accepted. Terms as recommended: "tipar
+  găsit" / "fără tipar" for flags; "abatere față de celelalte institute", with
+  "efect de casă" defined once; "AUR / George Simion" for the pooled label;
+  "variație mai mică decât cea așteptată" for herding; "a pus constant … mai
+  jos" kept without "pe" (no gender in the registry); methodology links point
+  to `main`.
 
 ## Outcome
 **Status: review** (the owner's sample review is still to come; see below).
