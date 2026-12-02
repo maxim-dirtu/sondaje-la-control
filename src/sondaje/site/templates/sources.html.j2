@@ -16,7 +16,7 @@
     <tbody>
     {% for d in g.docs %}
       <tr id="{{ d.anchor }}">
-        <td><span class="mono text-small">{{ d.document_id }}</span><br>{{ d.title }}<br><span class="subtle text-small">{{ d.date }}{% if d.date and d.format %} · {% endif %}{{ d.format }}{% if d.role %} · {{ d.role }}{% endif %}</span></td>
+        <td><span class="mono text-small">{{ d.document_id }}</span><br><cite>{{ d.title }}</cite><br><span class="subtle text-small">{{ d.date }}{% if d.date and d.format %} · {% endif %}{{ d.format }}{% if d.role %} · {{ d.role }}{% endif %}</span></td>
         <td class="text-small"><a href="{{ d.source_url }}" target="_blank" rel="noopener noreferrer">{{ t('popover.original') }} ↗</a><br>{% if d.archive_url %}<a href="{{ d.archive_url }}" target="_blank" rel="noopener noreferrer">{{ t('popover.archive') }} ↗</a>{% else %}<span class="subtle">{{ t('popover.no_archive') }}</span>{% endif %}</td>
         <td><code class="hash">{{ d.sha256 }}</code></td>
         {% if g.kind == 'pollster' %}

@@ -124,8 +124,11 @@ class SourceLinks:
             else:
                 links.append(f'<span class="subtle">{escape(t("popover.no_archive"))}</span>')
             meta = " · ".join(
-                escape(v)
-                for v in (doc.title, t.date(doc.published_date) if doc.published_date else "")
+                v
+                for v in (
+                    f"<cite>{escape(doc.title)}</cite>" if doc.title else "",
+                    escape(t.date(doc.published_date)) if doc.published_date else "",
+                )
                 if v
             )
             items.append(
@@ -2071,83 +2074,155 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
             break
         window = self.window()
         setting = self.acc_setting
-        sections = [
+        n_elections = len(data.election_ids)
+        campaign_days = self.days(data.config.campaign_days)
+        # (part, [(anchor or None, key, M-IDs, values)]): one section per number the site
+        # shows; the anchor defaults to the first M-ID, the other M-IDs get an anchor too.
+        parts: list[tuple[str, list[tuple[str | None, str, list[str], dict[str, Any]]]]] = [
             (
-                routes.methodology_anchor("M-3.5"),
-                "s_verdict",
-                {
-                    "days": self.days(data.config.campaign_days),
-                    "half_life": self.days(float(setting("half_life_days") or 0)),
-                    "min": self.acc_min_polls(),
-                    "share": t.pct(setting("consistency_min") or None, 0),
-                    "ref_n": t.number(setting("close_ref_n") or None, 0),
-                    "band_min": t.number(setting("close_band_min_pp") or None, 0),
-                },
-            ),
-            ("tabel", "s_grid", {}),
-            ("greseala-comuna", "s_common", {"houses": self.acc_min_houses()}),
-            (routes.methodology_anchor("M-2.1"), "s_error", {"window": window}),
-            (routes.methodology_anchor("M-1.3"), "s_window", {"window": window}),
-            (
-                routes.methodology_anchor("M-2.5"),
-                "s_compare",
-                {"threshold": t.number(EQUAL_WEIGHT_SHOW_PP, 0)},
-            ),
-            (
-                routes.methodology_anchor("M-3.2"),
-                "s_campaign",
-                {"days": self.days(data.config.campaign_days)},
-            ),
-            (
-                routes.methodology_anchor("M-3.3"),
-                "s_convergence",
-                {
-                    "window": self.days(self.convergence_setting("window_days") or 0),
-                    "min": self.convergence_setting("min_early_polls"),
-                    "c1": t.number(self.convergence_setting("c1") or None, 0),
-                    "c2": t.number(self.convergence_setting("c2") or None, 2),
-                },
+                "part_result",
+                [
+                    (None, "s_base", ["M-1.1", "M-1.2", "M-1.4", "M-1.5"], {}),
+                    (None, "s_error", ["M-2.1", "M-2.2", "M-2.8"], {"window": window}),
+                    (None, "s_window", ["M-1.3"], {"window": window}),
+                    (None, "s_logodds", ["M-2.4"], {}),
+                    (
+                        None,
+                        "s_verdict",
+                        ["M-3.5"],
+                        {
+                            "days": campaign_days,
+                            "half_life": self.days(float(setting("half_life_days") or 0)),
+                            "min": self.acc_min_polls(),
+                            "share": t.pct(setting("consistency_min") or None, 0),
+                            "ref_n": t.number(setting("close_ref_n") or None, 0),
+                            "band_min": t.number(setting("close_band_min_pp") or None, 0),
+                        },
+                    ),
+                    ("tabel", "s_grid", ["M-3.5"], {}),
+                    ("greseala-comuna", "s_common", ["M-3.5"], {"houses": self.acc_min_houses()}),
+                    (None, "s_model", ["M-4.4"], {"elections": n_elections}),
+                ],
             ),
             (
-                routes.methodology_anchor("M-3.4"),
-                "s_herding",
-                {
-                    "flag": t.number(self.herding_setting("herding_flag") or None, 2),
-                    "min": self.herding_setting("herding_min_polls"),
-                },
+                "part_peers",
+                [
+                    (
+                        None,
+                        "s_compare",
+                        ["M-2.5", "M-2.6"],
+                        {"threshold": t.number(EQUAL_WEIGHT_SHOW_PP, 0)},
+                    ),
+                    (None, "s_campaign", ["M-3.1", "M-3.2"], {"days": campaign_days}),
+                    (
+                        None,
+                        "s_convergence",
+                        ["M-3.3"],
+                        {
+                            "window": self.days(self.convergence_setting("window_days") or 0),
+                            "min": self.convergence_setting("min_early_polls"),
+                            "c1": t.number(self.convergence_setting("c1") or None, 0),
+                            "c2": t.number(self.convergence_setting("c2") or None, 2),
+                        },
+                    ),
+                    (
+                        None,
+                        "s_herding",
+                        ["M-3.4"],
+                        {
+                            "flag": t.number(self.herding_setting("herding_flag") or None, 2),
+                            "min": self.herding_setting("herding_min_polls"),
+                        },
+                    ),
+                ],
             ),
-            (routes.methodology_anchor("M-4"), "s_sure", {"elections": len(data.election_ids)}),
             (
-                routes.methodology_anchor("M-4.4"),
-                "s_model",
-                {"elections": len(data.election_ids)},
+                "part_grade",
+                [
+                    (None, "s_components", ["M-5.1", "M-5.4"], self.weight_values()),
+                    (None, "s_grade", ["M-5.2"], self.grade_rule_values()),
+                    (None, "s_transparency", ["M-5.3"], {}),
+                    (
+                        None,
+                        "s_conventions",
+                        ["M-5.5"],
+                        {
+                            "half_life": t.number(
+                                float(self.trust_setting("recency_half_life_years") or "nan"), 0
+                            )
+                        },
+                    ),
+                    (
+                        "alegeri",
+                        "s_elections",
+                        ["M-1.6"],
+                        {
+                            "n": n_elections,
+                            "elections": self.join(
+                                [self.election_label(e) for e in data.election_ids]
+                            ),
+                        },
+                    ),
+                ],
             ),
-            (routes.methodology_anchor("M-5.1"), "s_components", self.weight_values()),
-            (routes.methodology_anchor("M-5.2"), "s_grade", self.grade_rule_values()),
-            (routes.methodology_anchor("M-5.3"), "s_transparency", {}),
             (
-                routes.methodology_anchor("M-5.5"),
-                "s_conventions",
-                {
-                    "half_life": t.number(
-                        float(self.trust_setting("recency_half_life_years") or "nan"), 0
-                    )
-                },
+                "part_certainty",
+                [
+                    (None, "s_sure", ["M-4"], {"elections": n_elections}),
+                    (None, "s_sampling", ["M-4.1"], {"deff": t.number(data.config.deff, 1)}),
+                    (
+                        None,
+                        "s_tests",
+                        ["M-4.2", "M-4.3", "M-4.5"],
+                        {"alpha": t.number(ALPHA, 2)},
+                    ),
+                    ("sensibilitate", "s_sensitivity", ["parameters"], {}),
+                    ("not-available", "s_unavailable", [], {}),
+                ],
             ),
-            ("verification", "s_verification", {}),
-            (routes.methodology_anchor("M-1.7"), "s_after_vote", {}),
-            ("not-available", "s_unavailable", {}),
-            ("data", "s_data", {}),
+            (
+                "part_data",
+                [
+                    ("verification", "s_verification", [], {}),
+                    (None, "s_after_vote", ["M-1.7"], {}),
+                    ("data", "s_data", [], {}),
+                ],
+            ),
         ]
-        items = [
-            {
-                "anchor": anchor,
-                "key": key,
-                "title": t(f"methodology.{key}_title", **values),
-                "body": t(f"methodology.{key}_body", **values),
-                "example": example if key == "s_error" else "",
-            }
-            for anchor, key, values in sections
+        used: set[str] = set()
+        groups = []
+        for part, sections in parts:
+            items = []
+            for anchor, key, m_ids, values in sections:
+                anchor = anchor or routes.methodology_anchor(m_ids[0])
+                extra = [
+                    routes.methodology_anchor(m)
+                    for m in m_ids
+                    if m.startswith("M-") and routes.methodology_anchor(m) not in used | {anchor}
+                ]
+                used |= {anchor, *extra}
+                items.append(
+                    {
+                        "anchor": anchor,
+                        "extra_anchors": extra,
+                        "key": key,
+                        "title": t(f"methodology.{key}_title", **values),
+                        "body": t(f"methodology.{key}_body", **values),
+                        "limits": t(f"methodology.{key}_limits", **values),
+                        "specs": [
+                            (
+                                m if m.startswith("M-") else t("methodology.spec_parameters"),
+                                routes.methodology_spec(m),
+                            )
+                            for m in m_ids
+                        ],
+                        "example": example if key == "s_error" else "",
+                    }
+                )
+            groups.append({"title": t(f"methodology.{part}"), "sections": items})
+        summary = [
+            t(f"methodology.summary_{i}", window=window, days=campaign_days, elections=n_elections)
+            for i in range(1, 7)
         ]
         return self._page(
             routes.METHODOLOGY,
@@ -2155,7 +2230,9 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
             "methodology",
             t("methodology.title"),
             links,
-            sections=items,
+            parts=groups,
+            summary=summary,
+            spec_url=routes.SPEC_URL,
         )
 
     def sources(self) -> Page:

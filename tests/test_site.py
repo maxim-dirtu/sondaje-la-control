@@ -10,6 +10,7 @@ import dataclasses
 import datetime as dt
 import re
 import shutil
+import tomllib
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -18,8 +19,8 @@ import pytest
 from markupsafe import escape
 
 from conftest import RealPipeline, real_scope
+from sondaje import wording
 from sondaje.cli import main
-from sondaje.report import BANNED_WORDS
 from sondaje.site import routes
 from sondaje.site.build import build_site, environment
 from sondaje.site.data import PIPELINE, PipelineError, load_site_data
@@ -30,13 +31,9 @@ from sondaje.site.sources import ROLE_INVENTORY, ROLE_NOTES, ROLE_PRIMARY, Sourc
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SITE_SRC = REPO_ROOT / "src" / "sondaje" / "site"
-BANNED_RO = ("manipul", "măslu", "trucat", "fals", "favoriz", "minte ", "intenționat", "plătit")
-BANNED_GRADE = re.compile(
-    r"\b(worst|bad|unreliable|suspicious|cel mai prost|prost|proastă|cel mai rău|cea mai rea"
-    r"|nefiabil\w*|de neîncredere|neserios\w*|suspicios\w*|suspect\w*)\b"
-)
-"""T-045, T-046 (ADR-0003): a grade or a flag names what a number measures or a pattern in the
-polls, never a judgement of the house."""
+EXCLUDED = wording.load()
+"""ADR-0003, T-051: the one excluded-words file (src/sondaje/excluded_words.toml). A grade or a
+flag names what a number measures or a pattern in the polls, never a judgement of the house."""
 
 # --- routes ---------------------------------------------------------------------------------
 
@@ -126,6 +123,10 @@ def test_counts_and_dates(ro: Locale) -> None:
     assert ro.count(120, "common.days_one", "common.days_many") == "120 de zile"
     assert ro.count(105, "common.days_one", "common.days_many") == "105 zile"
     assert ro.date("2024-11-28") == "28 nov. 2024"
+    # {n:de} in a locale string: "de" before the noun from 20 up (copy-guidelines §4).
+    assert ro("site.footer", polls=45, retrieved="x").startswith("45 de sondaje")
+    assert ro("site.footer", polls=17, retrieved="x").startswith("17 sondaje")
+    assert ro("site.footer", polls=101, retrieved="x").startswith("101 sondaje")
 
 
 def test_missing_locale_key_fails(ro: Locale) -> None:
@@ -140,13 +141,22 @@ def test_ui_copy_lives_in_the_locale_file_only() -> None:
         assert not diacritics.search(path.read_text(encoding="utf-8")), path.name
 
 
+def _locale_strings(node: object) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    if isinstance(node, dict):
+        return [s for value in node.values() for s in _locale_strings(value)]
+    if isinstance(node, list):
+        return [s for value in node for s in _locale_strings(value)]
+    return []
+
+
 def test_locale_uses_neutral_language(ro: Locale) -> None:
-    text = (SITE_SRC / "locale" / "ro.toml").read_text(encoding="utf-8")
-    copy = "\n".join(line for line in text.splitlines() if not line.startswith("#")).lower()
-    for word in (*BANNED_WORDS, *BANNED_RO):
-        assert word not in copy, word
-    words = re.sub(r"\{[^}]*\}", " ", copy)  # placeholders are code identifiers, not copy
-    assert not BANNED_GRADE.search(words), BANNED_GRADE.search(words)
+    for path in sorted((SITE_SRC / "locale").glob("*.toml")):
+        strings = _locale_strings(tomllib.loads(path.read_text(encoding="utf-8")))
+        assert strings, path.name
+        hits = EXCLUDED.scan("\n".join(strings), placeholders=True)
+        assert not hits, (path.name, wording.describe(hits))
     # Every T-045 string (grade, components, reasons, explanation, pooled bias) is covered.
     for section in ("grade", "component", "reason", "explain", "pooled", "behaviour"):
         assert isinstance(ro.raw(section), dict) and ro.raw(section), section
@@ -370,6 +380,34 @@ def test_every_internal_link_resolves(built: tuple[Path, Path]) -> None:
                 assert (site_dir / href.lstrip("/") / "index.html").exists(), (path, href)
 
 
+def test_methodology_links_reach_a_section(built: tuple[Path, Path]) -> None:
+    """Every link to /metodologie/#… lands on an id of the methodology page (T-051)."""
+    _, site_dir = built
+    page = _page(site_dir, routes.METHODOLOGY)
+    ids = set(re.findall(r'id="([^"]+)"', page))
+    for path in site_dir.rglob("index.html"):
+        text = path.read_text(encoding="utf-8")
+        for anchor in re.findall(rf'href="{routes.METHODOLOGY}#([^"]+)"', text):
+            assert anchor in ids, (path, anchor)
+    ro = Locale.load()
+    for key in ("summary_title", "part_result", "part_peers", "part_grade", "limits_label"):
+        assert ro(f"methodology.{key}") in page, key
+
+
+def _github_slug(heading: str) -> str:
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def test_methodology_spec_links_match_the_headings() -> None:
+    """Each section of the methodology page links to an existing heading of METHODOLOGY.md."""
+    spec = (REPO_ROOT / "docs" / "METHODOLOGY.md").read_text(encoding="utf-8")
+    slugs = {_github_slug(h) for h in re.findall(r"^#{2,3} (.+)$", spec, flags=re.M)}
+    for m_id, slug in routes.SPEC_HEADINGS.items():
+        assert slug in slugs, (m_id, slug)
+        assert routes.methodology_spec(m_id) == f"{routes.SPEC_URL}#{slug}"
+
+
 def test_leaderboard_shows_the_pipeline_values_per_election(built, site_data) -> None:
     _, site_dir = built
     html = _page(site_dir, routes.POLLSTERS)
@@ -393,10 +431,8 @@ def test_pages_use_neutral_language_and_no_fiction_banner(built) -> None:
     ro = Locale.load()
     for path in site_dir.rglob("index.html"):
         text = path.read_text(encoding="utf-8")
-        lowered = re.sub(r"<[^>]+>", " ", text).lower()
-        for word in (*BANNED_WORDS, *BANNED_RO):
-            assert word not in lowered, (path, word)
-        assert not BANNED_GRADE.search(lowered), (path, BANNED_GRADE.search(lowered))
+        hits = EXCLUDED.scan(text, html=True)
+        assert not hits, (path, wording.describe(hits))
         assert ro("site.fiction_banner") not in text, path
 
 
@@ -692,8 +728,7 @@ def test_result_first_figures_follow_a_changed_pipeline_value(built, site_data) 
     flipped = verdicts.copy()
     flipped.loc[target, "verdict"] = "constant_below"
     html = _render(SiteBuilder(dataclasses.replace(changed, verdicts=flipped), ro).pollster(pid))
-    label = site_data.registry.entity_row(entity)["short_name"]
-    assert ro("verdict.constant_below", party=label, value="+23,5") in html
+    assert ro("verdict.line_constant_below", value="+23,5") in html
 
 
 def test_constant_verdict_is_softer_below_the_threshold(built, site_data) -> None:
@@ -815,7 +850,7 @@ def test_verdict_lines_use_the_adr0016_wording(built, site_data) -> None:
         verdict = row["verdict"]
         if verdict in ("constant_above", "constant_below"):
             key = verdict + ("_soft" if abs(row["mean_w"]) < SOFT_VERDICT_PP else "")
-            text = ro(f"verdict.{key}", party=label, value=ro.signed(row["mean_w"], 1))
+            text = ro(f"verdict.line_{key}", value=ro.signed(row["mean_w"], 1))
         elif verdict == "close":
             text = ro("verdict.close", value=ro.signed(row["mean_w"], 1))
         elif verdict == "unclear":

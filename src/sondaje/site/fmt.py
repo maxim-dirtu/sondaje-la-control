@@ -1,15 +1,34 @@
 """Locale strings and number formatting for the Romanian UI (visual-language.md §4).
 
 Every user-facing string lives in ``locale/<lang>.toml``; code refers to it by key. The copy
-is a draft: the final Romanian wording belongs to T-051.
+follows docs/ux/copy-guidelines.md (T-051).
 """
 
 import math
+import numbers
 import tomllib
 from importlib import resources
 from typing import Any
 
 MINUS = "\u2212"
+
+
+def needs_de(n: int) -> bool:
+    """Romanian puts ``de`` between a number and its noun from 20 up: ``26 de zile``."""
+    return n % 100 >= 20 or (n != 0 and n % 100 == 0)
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, numbers.Integral) and not isinstance(value, bool)
+
+
+class _Count(int):
+    """An integer placeholder value; ``{n:de}`` in a locale string adds ``de`` when needed."""
+
+    def __format__(self, spec: str) -> str:
+        if spec == "de":
+            return f"{int(self)} de" if needs_de(int(self)) else str(int(self))
+        return format(int(self), spec)
 
 
 class Locale:
@@ -33,7 +52,9 @@ class Locale:
         text = self.raw(key)
         if not isinstance(text, str):
             raise KeyError(f"locale key {key!r} is not a string")
-        return text.format(**values) if values else text
+        if not values:
+            return text
+        return text.format(**{k: _Count(v) if _is_int(v) else v for k, v in values.items()})
 
     def has(self, key: str) -> bool:
         try:
@@ -91,7 +112,7 @@ class Locale:
         n = int(n)
         if n == 1:
             return f"{n} {self(one_key)}"
-        linker = f" {self('common.count_linker')}" if n % 100 >= 20 or (n and n % 100 == 0) else ""
+        linker = f" {self('common.count_linker')}" if needs_de(n) else ""
         return f"{n}{linker} {self(many_key)}"
 
     def date(self, iso: Any) -> str:

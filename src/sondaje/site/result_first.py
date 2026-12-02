@@ -162,8 +162,11 @@ class ResultFirst:
 
     # --- wording --------------------------------------------------------------------------------
 
-    def verdict_text(self: "SiteBuilder", row: pd.Series) -> str:
-        """One verdict line in the ADR-0016 wording, with its magnitude or its reason."""
+    def verdict_text(self: "SiteBuilder", row: pd.Series, line: bool = False) -> str:
+        """One verdict line in the ADR-0016 wording, with its magnitude or its reason.
+
+        ``line=True`` gives the form without the party, for a list whose rows are labelled with
+        the party (``verdict.line_*``)."""
         t = self.t
         verdict = str(row["verdict"])
         party = self.entity_label(row["entity_id"])
@@ -172,7 +175,7 @@ class ResultFirst:
         if verdict in CONSTANT:
             mean = _f(row["mean_w"])
             soft = mean is not None and abs(mean) < SOFT_VERDICT_PP
-            key = f"verdict.{verdict}_soft" if soft else f"verdict.{verdict}"
+            key = f"verdict.{'line_' if line else ''}{verdict}{'_soft' if soft else ''}"
             return t(key, party=party, value=value)
         if verdict == "close":
             return t(f"verdict.{verdict}", party=party, value=value)
@@ -345,7 +348,7 @@ class ResultFirst:
                     "verdict": verdict,
                     "label": t(f"verdict.label_{verdict}"),
                     "css": VERDICT_CSS.get(verdict, ""),
-                    "text": self.verdict_text(row),
+                    "text": self.verdict_text(row, line=True),
                     "tags": tags,
                     "mirror": "two_candidate_mirror" in notices,
                 }

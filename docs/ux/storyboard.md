@@ -322,8 +322,9 @@ calculează media celorlalte institute?"; "Datele: cele 8 sondaje".
 
 **Low certainty / few polls:** with fewer than 3 polls in the window the chart
 shows dots only, with no line, no gap tint, and no campaign metric, plus a
-sentence saying so (Delta Opinion example). Herding ("sondaje neobișnuit de
-stabile") is never shown below 5 polls (M-3.4).
+sentence saying so (Delta Opinion example). Herding ("variație mai mică
+decât cea așteptată", T-051; "sondaje neobișnuit de stabile" before) is never
+shown below 5 polls (M-3.4).
 
 **Insufficient data (thin market):** when fewer than 2 other pollsters
 published in a period, the grey band widens; proposed: hatch that period and

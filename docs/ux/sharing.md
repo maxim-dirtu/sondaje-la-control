@@ -236,12 +236,12 @@ Every preview image, export image, CSV and (later) embed carries five
 **caveat elements** next to the number. A format that cannot carry them is
 not offered.
 
-| # | Element | Example (draft RO copy, T-051) |
+| # | Element | Example (RO copy, T-051: `[caveat_band]`, §13.2) |
 |---|---|---|
-| C1 | **Uncertainty** next to the number: the 90% interval, or "≈" and "nu se poate deosebi de zero" when the interval includes zero (M-4) | "interval probabil +1,2 … +4,8 p.p." |
-| C2 | **Certainty / provisional label**: the certainty level in words, "provizoriu" in the MVP (ADR-0007), and for grades "Nota C (provizorie)" or "Fără notă deocamdată" (ADR-0010) | "Rezultat provizoriu · certitudine scăzută (2 alegeri)" |
-| C3 | **Baseline** in one line: what the number is measured against | "Față de media celorlalte 3 institute, raportat la rezultatul oficial" |
-| C4 | **Data date** | "Date la 29.11.2026" |
+| C1 | **Uncertainty** next to the number: the 90% interval, or "≈" and "nu se poate deosebi de zero" when the interval includes zero (M-4) | "interval de 90%: +1,2 … +4,8 p.p." |
+| C2 | **Certainty / provisional label**: the certainty level in words, "preliminar" for results in the MVP (ADR-0007), and for grades "Notă provizorie C" or "Fără notă deocamdată" (ADR-0010) | "Rezultat preliminar · certitudine scăzută (2 alegeri)" |
+| C3 | **Baseline** in one line: what the number is measured against; the official result first (ADR-0016), the other houses only as labelled context | "Față de rezultatul oficial (AEP/BEC, în țară)" |
+| C4 | **Data date** | "Date la 29 nov. 2026" |
 | C5 | **Link back** to the full view, and to the methodology section | "sondaje.example/constatari/alfa/pa/…" (printed), plus a "Metodologie: M-2.5" mark |
 
 Rules:
@@ -338,7 +338,7 @@ Every shareable page has, in the static HTML `<head>` (no JavaScript):
 ```
 
 `{description}` always contains C1 and C2 in words, because some apps show
-the text without the image. Draft templates are in §13.
+the text without the image. The copy is in §13.3 (`[preview]` keys).
 
 ### 8.6 Generic preview
 
@@ -387,14 +387,14 @@ its axis words ("← subestimează" / "supraestimează →"). Minimum text on a
 1200-px-wide export: 28 px (≈ 9–10 px when an article shows it at phone
 width). The portrait variant enlarges everything for phones.
 
-### 10.2 Attribution string (draft for T-051 / T-057)
+### 10.2 Attribution string (`reuse.attribution_text`, T-051; T-057 may extend it)
 
 ```text
 Sursa: {brand}, „{title}”, date la {data_date}, {absolute URL}. Licență CC BY 4.0.
 ```
 
-Example (fictitious): `Sursa: Sondaje la control, „Institutul Alfa și
-Partidul A, sondajele finale”, date la 29.11.2026,
+Example (fictitious): `Sursa: Sondaje la Control, „Institutul Alfa și
+Partidul A, sondajele finale”, date la 29 nov. 2026,
 https://sondaje.example/constatari/alfa/pa/parl-2024-cd/finale/. Licență CC BY 4.0.`
 
 ### 10.3 CSV export
@@ -444,7 +444,7 @@ Mock-up: [mockups/share-control.html](mockups/share-control.html).
   text field with "Copiați linkul de mai sus"; native share cancelled →
   nothing happens (no error).
 - **Optional caption.** Facebook takes no prefilled text. For WhatsApp and
-  X, the caption is a neutral draft (§13.3), visible and editable in the
+  X, the caption is a neutral text (§13.4, `[caption]` keys), visible and editable in the
   app before posting (ADR-0013 point 3). The caption always contains the
   interval or the "≈" wording, so the number never travels without C1.
 - Keyboard: the menu is a `button` + list of links/buttons, `Esc` closes,
@@ -483,76 +483,67 @@ Sections, in order:
 8. **Contact.**
 9. Disabled: "Embed interactiv (în curând)".
 
-## 13. Draft copy (Romanian, for T-051)
+## 13. Copy (Romanian; reviewed by T-051)
 
-**All strings here are drafts for T-051**, written to the tone rules of
-visual-language §8 and ADR-0003. Placeholders are in `{braces}`. They never
-use the words that those two documents exclude, and never imply cause or
-intent: they describe the measured deviation, its interval and its baseline.
+The copy of this part is in `src/sondaje/site/locale/ro.toml`, reviewed
+against [copy-guidelines.md](copy-guidelines.md). This section lists the
+keys and what each is for; the Romanian text is in the locale file only,
+so that it has one source and the excluded-words scan covers it. The T-032
+drafts that stood here predated
+[ADR-0016](../decisions/0016-official-result-as-primary-reference.md): the
+single-finding and card copy led with "media celorlalte institute". They are
+replaced by result-first wording; the comparison with the other houses is
+labelled "context".
 
-### 13.1 UI labels
+### 13.1 UI labels (`[share]`, `[reuse]`)
 
-| Key | Draft (RO) | Meaning (EN) |
-|---|---|---|
-| `share.button` | Distribuie | Share |
-| `share.native` | Trimite… | Device share menu |
-| `share.facebook` | Facebook | |
-| `share.whatsapp` | WhatsApp | |
-| `share.x` | X | |
-| `share.copy` | Copiază linkul | Copy link |
-| `share.copied` | Link copiat | Link copied |
-| `share.fallback` | Copiați linkul de mai sus | Copy the link above (fallback) |
-| `share.copy_failed` | Nu s-a putut copia automat. Selectați linkul și copiați-l. | Could not copy |
-| `share.use_in_article` | Folosește în articol | Use in an article |
-| `reuse.title` | Folosește în articol | |
-| `reuse.png` | Imagine PNG (orizontală) | |
-| `reuse.png_portrait` | Imagine PNG (verticală, pentru telefon) | |
-| `reuse.svg` | Imagine SVG | |
-| `reuse.csv` | Datele (CSV) | |
-| `reuse.attribution` | Cum citați | How to cite |
-| `reuse.copy_attribution` | Copiază textul | |
-| `reuse.embed_later` | Embed interactiv (în curând) | |
-| `reuse.embed_later_why` | Graficele interactive vin după lansare. Până atunci, folosiți imaginea și linkul: ele păstrează intervalul și data datelor. | |
-| `reuse.license` | Grafice și date sub licența CC BY 4.0: le puteți folosi gratuit, cu menționarea sursei și link. | |
-| `caveat.provisional` | Rezultat provizoriu | |
-| `caveat.certainty` | certitudine {scăzută / medie / ridicată} ({n} alegeri) | |
-| `caveat.grade` | Nota {X} (provizorie) | |
-| `caveat.no_grade` | Fără notă deocamdată ({n} alegeri) | |
-| `caveat.ns` | nu se poate deosebi de zero | |
-| `caveat.interval` | interval probabil {low} … {high} p.p. | |
-| `caveat.baseline_final` | Față de media celorlalte {k} institute, raportat la rezultatul oficial | |
-| `caveat.baseline_campaign` | Față de media celorlalte institute în aceeași perioadă a campaniei | |
-| `caveat.baseline_result` | Față de rezultatul oficial (AEP/BEC, {în țară / total}) | |
-| `caveat.data_date` | Date la {dd.mm.yyyy} | |
-| `caveat.method` | Metodologie: {M-ID} | |
-| `caveat.not_intent` | O abatere statistică nu arată o intenție. | |
-| `caveat.no_final_poll` | Fără sondaj final în ultimele 28 de zile | |
-
-### 13.2 Preview titles and descriptions (`og:title`, `og:description`)
-
-| Item | `og:title` (draft) | `og:description` (draft) |
-|---|---|---|
-| Pollster card | {Institut}: cât de aproape de rezultat au fost sondajele | Eroare medie {x} p.p. la sondajele finale, față de {y} p.p. la celelalte institute; {k} abateri clare din {m} partide. {Nota X (provizorie) / Fără notă deocamdată}, certitudine {…}. Date la {d}. |
-| Election page | {Alegerea}: cât de aproape au fost sondajele finale | {k} institute cu sondaj final în ultimele 28 de zile; eroare medie între {a} și {b} p.p. Rezultate preliminare. Date la {d}. |
-| Heatmap | Abaterile sistematice ale institutelor, pe partide | {k} abateri clare din {m} combinații institut–partid; celelalte nu se pot deosebi de zero. Rezultate preliminare. Date la {d}. |
-| Comparison | {Institut 1}, {Institut 2}{, …}: comparație | Eroarea medie a sondajelor finale, pe alegeri, cu intervalele de incertitudine. Rezultate preliminare. Date la {d}. |
-| Single finding | {Institut} și {Partid}, {alegerea / toate alegerile}: {sondajele finale / toată campania} | {Institut} a arătat {Partid} cu {±x} p.p. {peste / sub} media celorlalte institute (interval probabil {low} … {high} p.p.). Rezultat provizoriu, certitudine {…}. Date la {d}. |
-| Single finding, "≈" | (same) | Diferența față de media celorlalte institute este mică ({≈ x} p.p.) și nu se poate deosebi de zero. Date la {d}. |
-
-### 13.3 Optional prefilled captions (WhatsApp, X)
-
-| Item | Draft caption |
+| Key | Purpose |
 |---|---|
-| Pollster card | Cât de aproape de rezultat au fost sondajele {Institut}? Analiza pe {n} alegeri, cu marjele de incertitudine: |
-| Election page | Cât de aproape de rezultat au fost sondajele finale la {Alegerea}? |
-| Heatmap | Care institute s-au abătut sistematic de la celelalte, și la ce partide? Cu intervalele de incertitudine: |
-| Comparison | Comparație între {Institut 1} și {Institut 2}: eroarea sondajelor finale, pe alegeri. |
-| Single finding | {Institut} a arătat {Partid} cu {±x} p.p. {peste / sub} media celorlalte institute ({alegerea}; interval {low} … {high} p.p., rezultat provizoriu). |
-| Single finding, "≈" | La {alegerea}, diferența dintre {Institut} și celelalte institute pentru {Partid} nu se poate deosebi de zero. |
+| `share.button`, `share.native`, `share.facebook`, `share.whatsapp`, `share.x` | The share control (§11) |
+| `share.copy`, `share.copied`, `share.fallback`, `share.copy_failed` | Copy link and its states |
+| `share.use_in_article`, `reuse.title` | Opens the panel of §10 |
+| `reuse.png`, `reuse.png_portrait`, `reuse.svg`, `reuse.csv` | Downloads |
+| `reuse.attribution`, `reuse.copy_attribution`, `reuse.copied`, `reuse.attribution_text` | How to cite (§10.2): `Sursa: {brand}, „{title}”, date la {date}, {url}. Licență CC BY 4.0.` |
+| `reuse.embed_later`, `reuse.embed_later_why` | The disabled embed ("Grafic interactiv (în curând)") |
+| `reuse.license` | CC BY 4.0 in one sentence (T-057 writes the full terms) |
 
-Captions never contain a verdict word ("cel mai bun", "cel mai prost") or
-any word about intent, never a ranking position, and never name a party
-in the first line of a pollster-card caption (ADR-0010).
+### 13.2 The caveat band (`[caveat_band]`, §7 C1 to C5)
+
+| Element | Keys |
+|---|---|
+| C1 uncertainty | `interval` ("interval de 90%: {low} … {high} p.p."), `ns` ("nu se poate deosebi de zero"), `no_interval` ("fără interval de încredere încă"), `sensitivity` (a range labelled as "not a confidence interval") |
+| C2 status | `preliminary` ("Rezultat preliminar"), `certainty`, `grade` ("Notă provizorie {grade}"), `no_grade` ("Fără notă deocamdată ({n})") |
+| C3 baseline | `baseline_result` (the official result, AEP/BEC, in-country or total), `baseline_result_all` (pooled over elections), `baseline_peers_final`, `baseline_peers_campaign` (both labelled "context") |
+| C4 data date | `data_date` ("Date la {date}", the `Locale.date` format) |
+| C5 method | `method` ("Metodologie: {m_id}") |
+| Other | `not_cause`, `no_final_poll`, `annulled` (ADR-0020) |
+
+### 13.3 Preview titles and descriptions (`[preview]`)
+
+Titles and descriptions per shareable item (`generic_*`, `pollster_*`,
+`election_*`, `heatmap_*`, `pooled_*`, `compare_*`). The pollster-card
+description names no party and gives the grade only with "provizorie" and
+the certainty (ADR-0010; T-055 Decision 1).
+
+**One wording per metric** (for T-055's preview contract): each states the
+finding, its reference, then its uncertainty or the "no interval" state.
+
+| Metric | Key | Reference | Uncertainty |
+|---|---|---|---|
+| Campaign verdict (M-3.5) | `metric_verdict`, `metric_verdict_close` | official result | 90% interval of `mean_w` |
+| Final-poll mean error (M-2.2) | `metric_final_error` | official result | none yet: "fără interval de încredere încă" |
+| Pooled deviation `m̄` (M-4.4) | `metric_pooled`, `metric_pooled_ns` | official result, mean over elections | 90% credible interval and P(direction) |
+| Common miss (M-3.5) | `metric_common_miss` | official result | 90% interval |
+| Final-poll house effect (M-2.5) | `metric_peers_final` | the other houses (context) | none yet; the sensitivity range, never called an interval |
+| Campaign house effect (M-3.2) | `metric_peers_campaign`, `metric_peers_campaign_ns` | the other houses (context) | 90% interval |
+
+### 13.4 Optional prefilled captions (`[caption]`)
+
+`caption.pollster`, `caption.election`, `caption.heatmap`, `caption.pooled`,
+`caption.compare`, `caption.finding`, `caption.finding_ns`. A caption never
+contains a ranking word, a motive or a ranking position, never names a party
+in the first line of a pollster-card caption (ADR-0010), and always carries
+the interval or the "≈" wording, so the number never travels without C1.
 
 ## 14. What T-050 needs from the web stack
 
@@ -652,3 +643,4 @@ in the first line of a pollster-card caption (ADR-0010).
 | 2026-11-30 | T-000, ADR-0015 amendment: `/data/` → `/date/`, `/embed/` → `/incorporare/`; question 8 of §15 answered. |
 | 2026-12-02 | T-045: routes unchanged. `/efecte-de-casa/finale/` shows the pooled `m̄` of M-4.4; `/efecte-de-casa/campanie/` keeps no pooled value, with the reason (§4.1 notes). `/institute/` lists the provisional grades across elections. Grades are never shared (§11). |
 | 2026-12-02 | T-050: Part B only, routes unchanged. §14 points 3, 4 and 9 and §15 question 4 marked as settled by the draft ADR on the public web stack. |
+| 2026-12-02 | T-051: Part B only, routes unchanged. §13 drafts replaced by the reviewed copy in the locale file (`[share]`, `[reuse]`, `[caveat_band]`, `[preview]`, `[caption]`), result first (ADR-0016), with one wording per metric for T-055; §7 examples and §10.2 aligned (the 90% interval, "preliminar", the data date format, the brand "Sondaje la Control"). |

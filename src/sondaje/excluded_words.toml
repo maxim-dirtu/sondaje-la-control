@@ -1,0 +1,422 @@
+# Excluded words and characters for every public text (ADR-0003, T-051).
+#
+# One list for the site tests, the pre-launch scan (T-054) and the CI scans of generated text
+# (T-050, T-055). Read it with `sondaje.wording.load()`; rules and reasons are in
+# docs/ux/copy-guidelines.md §6. Edit this file, never a copy of it in a test.
+#
+# [[term]] entries
+#   pattern   lowercase text; letters only, or several words separated by one space
+#   match     "stem":   a word that starts with the pattern ("manipul" finds "manipulare")
+#             "word":   the whole word only ("prost" does not find "prosta")
+#             "phrase": the words in this order, any whitespace between them
+#   lang      "ro", "en" or "any"; a scan names the languages it checks
+#   category  "intent":    says or implies a motive or a deliberate act (ADR-0003)
+#             "deception": says or implies that a poll or a number is false or dishonest
+#             "judgement": judges the house instead of describing a number (T-045, T-046)
+#   reason    why the word is excluded, and what to write instead
+#
+# [[character]] entries: characters that must never appear in public text.
+#   char, codepoint, use (the correct character), reason
+#
+# [[allowed]] entries: fixed phrases that contain an excluded stem but are standard, neutral
+# terms ("intenția de vot" is the usual Romanian for "voting intention"). A match that lies
+# inside an allowed phrase is not reported.
+#   pattern (lowercase words), reason
+#
+# Matching is case-insensitive, on the text with HTML tags removed and placeholders such as
+# {party} left out. A word is a run of letters (Romanian diacritics included). In HTML, text
+# inside <cite> (a third-party document title, quoted as published) is left out.
+
+version = 1
+
+# --- intent: a motive or a deliberate act -----------------------------------------------------
+
+[[term]]
+pattern = "manipul"
+match = "stem"
+lang = "any"
+category = "intent"
+reason = "Statistics cannot show intent. Write 'abatere sistematică' with its size and interval."
+
+[[term]]
+pattern = "intenți"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "'intenție', 'intenționat' name a motive. Even the negation is written without it: 'nu arată de ce', 'nu spunem nimic despre motive'. 'Intenția de vot' is allowed (see [[allowed]])."
+
+[[term]]
+pattern = "deliberat"
+match = "stem"
+lang = "any"
+category = "intent"
+reason = "A motive (RO 'deliberat', EN 'deliberate', 'deliberately')."
+
+[[term]]
+pattern = "favoriz"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "'favorizează', 'favorizat' imply a choice. Write 'a pus constant {partid} mai sus decât rezultatul'."
+
+[[term]]
+pattern = "favorit"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "'partidul favorit' reads as the house's preference (visual-language §8)."
+
+[[term]]
+pattern = "părtini"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "'părtinitor', 'părtinire' judge the house. Write 'înclinație statistică' or 'abatere sistematică'."
+
+[[term]]
+pattern = "plătit"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "Implies a paid result. A poll's client is stated as recorded: 'comandat de {client}'."
+
+[[term]]
+pattern = "cumpărat"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "Implies a bought result."
+
+[[term]]
+pattern = "la comandă"
+match = "phrase"
+lang = "ro"
+category = "intent"
+reason = "'sondaje la comandă' implies made-to-order results. 'comandat de {client}' states a recorded fact and is allowed."
+
+[[term]]
+pattern = "aservit"
+match = "stem"
+lang = "ro"
+category = "intent"
+reason = "Implies the house serves a party."
+
+[[term]]
+pattern = "corupt"
+match = "stem"
+lang = "any"
+category = "intent"
+reason = "An allegation of wrongdoing."
+
+[[term]]
+pattern = "intentional"
+match = "stem"
+lang = "en"
+category = "intent"
+reason = "A motive (EN 'intentional', 'intentionally')."
+
+[[term]]
+pattern = "on purpose"
+match = "phrase"
+lang = "en"
+category = "intent"
+reason = "A motive."
+
+# --- deception: a false or dishonest poll or number ------------------------------------------
+
+[[term]]
+pattern = "măslu"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "'măsluit' alleges falsified numbers."
+
+[[term]]
+pattern = "trucat"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "Alleges a rigged poll."
+
+[[term]]
+pattern = "fals"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "'fals', 'falsificat' allege fabricated numbers. A poll far from the result is 'departe de rezultat'."
+
+[[term]]
+pattern = "fraud"
+match = "stem"
+lang = "any"
+category = "deception"
+reason = "An allegation of fraud (RO 'fraudă', EN 'fraud')."
+
+[[term]]
+pattern = "minte"
+match = "word"
+lang = "ro"
+category = "deception"
+reason = "'minte' (lies). The whole word only, so 'aminte' and 'înainte' pass."
+
+[[term]]
+pattern = "mințit"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "Alleges lying."
+
+[[term]]
+pattern = "mincino"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "'mincinos' alleges lying."
+
+[[term]]
+pattern = "înșel"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "'înșelător', 'a înșela' allege deception."
+
+[[term]]
+pattern = "dezinform"
+match = "stem"
+lang = "ro"
+category = "deception"
+reason = "'dezinformare' alleges deliberate falsehood."
+
+[[term]]
+pattern = "propagand"
+match = "stem"
+lang = "any"
+category = "deception"
+reason = "Calls the polls propaganda."
+
+[[term]]
+pattern = "rigged"
+match = "word"
+lang = "en"
+category = "deception"
+reason = "Alleges a rigged poll (ADR-0003)."
+
+[[term]]
+pattern = "fake"
+match = "stem"
+lang = "en"
+category = "deception"
+reason = "Alleges fabricated numbers (ADR-0003)."
+
+[[term]]
+pattern = "dishonest"
+match = "stem"
+lang = "en"
+category = "deception"
+reason = "Alleges dishonesty."
+
+[[term]]
+pattern = "mislead"
+match = "stem"
+lang = "en"
+category = "deception"
+reason = "Alleges deception."
+
+[[term]]
+pattern = "cheat"
+match = "stem"
+lang = "en"
+category = "deception"
+reason = "Alleges cheating."
+
+# --- judgement: a verdict on the house instead of a description of a number -----------------
+
+[[term]]
+pattern = "prost"
+match = "word"
+lang = "ro"
+category = "judgement"
+reason = "A grade or a flag names what a number measures, never a judgement of the house (T-045)."
+
+[[term]]
+pattern = "proastă"
+match = "word"
+lang = "ro"
+category = "judgement"
+reason = "As 'prost'."
+
+[[term]]
+pattern = "cel mai prost"
+match = "phrase"
+lang = "ro"
+category = "judgement"
+reason = "A ranking word. Rankings show the number and the order only."
+
+[[term]]
+pattern = "cel mai rău"
+match = "phrase"
+lang = "ro"
+category = "judgement"
+reason = "A ranking word."
+
+[[term]]
+pattern = "cea mai rea"
+match = "phrase"
+lang = "ro"
+category = "judgement"
+reason = "A ranking word."
+
+[[term]]
+pattern = "nefiabil"
+match = "stem"
+lang = "ro"
+category = "judgement"
+reason = "Judges the house. Describe the error and its uncertainty."
+
+[[term]]
+pattern = "de neîncredere"
+match = "phrase"
+lang = "ro"
+category = "judgement"
+reason = "Judges the house."
+
+[[term]]
+pattern = "neserios"
+match = "stem"
+lang = "ro"
+category = "judgement"
+reason = "Judges the house."
+
+[[term]]
+pattern = "suspicios"
+match = "stem"
+lang = "ro"
+category = "judgement"
+reason = "Implies wrongdoing. A flag describes a pattern in the polls (T-046)."
+
+[[term]]
+pattern = "suspect"
+match = "stem"
+lang = "any"
+category = "judgement"
+reason = "Implies wrongdoing (RO 'suspect', EN 'suspect', 'suspected')."
+
+[[term]]
+pattern = "inexact"
+match = "stem"
+lang = "ro"
+category = "judgement"
+reason = "Absence of data means 'nothing to measure': write 'fără sondaj final', never 'inexact' (visual-language §8)."
+
+[[term]]
+pattern = "eșec"
+match = "word"
+lang = "ro"
+category = "judgement"
+reason = "Judges the house. Write the size of the error."
+
+[[term]]
+pattern = "eșua"
+match = "stem"
+lang = "ro"
+category = "judgement"
+reason = "'a eșuat' judges the house. Write the size of the error."
+
+[[term]]
+pattern = "worst"
+match = "word"
+lang = "en"
+category = "judgement"
+reason = "A ranking judgement (T-046)."
+
+[[term]]
+pattern = "bad"
+match = "word"
+lang = "en"
+category = "judgement"
+reason = "A judgement of the house."
+
+[[term]]
+pattern = "unreliable"
+match = "word"
+lang = "en"
+category = "judgement"
+reason = "A judgement of the house (T-046)."
+
+[[term]]
+pattern = "untrustworthy"
+match = "word"
+lang = "en"
+category = "judgement"
+reason = "A judgement of the house."
+
+[[term]]
+pattern = "suspicious"
+match = "word"
+lang = "en"
+category = "judgement"
+reason = "Implies wrongdoing (T-046)."
+
+# --- characters --------------------------------------------------------------------------------
+
+[[character]]
+char = "ş"
+codepoint = "U+015F"
+use = "ș"
+reason = "Romanian s with cedilla; the correct letter is s with comma below (U+0219, ADR-0019 D6)."
+
+[[character]]
+char = "Ş"
+codepoint = "U+015E"
+use = "Ș"
+reason = "Capital S with cedilla; use U+0218."
+
+[[character]]
+char = "ţ"
+codepoint = "U+0163"
+use = "ț"
+reason = "Romanian t with cedilla; the correct letter is t with comma below (U+021B)."
+
+[[character]]
+char = "Ţ"
+codepoint = "U+0162"
+use = "Ț"
+reason = "Capital T with cedilla; use U+021A."
+
+[[character]]
+char = "ã"
+codepoint = "U+00E3"
+use = "ă"
+reason = "a with tilde, a legacy-encoding substitute for ă (U+0103)."
+
+[[character]]
+char = "Ã"
+codepoint = "U+00C3"
+use = "Ă"
+reason = "A with tilde, a legacy-encoding substitute for Ă (U+0102)."
+
+# --- allowed phrases ---------------------------------------------------------------------------
+
+[[allowed]]
+pattern = "intenția de vot"
+reason = "The standard Romanian term for voting intention."
+
+[[allowed]]
+pattern = "intenție de vot"
+reason = "As above."
+
+[[allowed]]
+pattern = "intenției de vot"
+reason = "As above (genitive)."
+
+[[allowed]]
+pattern = "intențiile de vot"
+reason = "As above (plural)."
+
+[[allowed]]
+pattern = "intenții de vot"
+reason = "As above (plural)."
+
+[[allowed]]
+pattern = "intențiilor de vot"
+reason = "As above (plural genitive)."
