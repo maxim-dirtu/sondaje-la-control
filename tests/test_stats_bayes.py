@@ -43,6 +43,9 @@ from test_stats_significance import Poll, metrics_of
 FAST = BayesSettings()
 """The default settings (64 cells per axis; the grid check runs on 32)."""
 
+COARSE = BayesSettings(grid_points=32)
+"""For tests of structure, status and determinism, which do not depend on the grid's accuracy."""
+
 
 def units_of(*rows: tuple) -> pd.DataFrame:
     """Model inputs from ``(house, election, entity, e, sigma[, input_status])`` tuples."""
@@ -150,7 +153,7 @@ def test_a_unit_without_sigma_is_insufficient_and_never_estimated() -> None:
         ("hb", "e1", "p1", 1.0, 1.0),
         ("hc", "e1", "p1", 9.0, math.nan, Z_NO_SAMPLE_SIZE),
     )
-    result = estimate(units, FAST)
+    result = estimate(units, COARSE)
     bias = row(result.bias, pollster_id="hc", lean_id="p1")
     assert bias["status"] == STATUS_INSUFFICIENT
     assert bias["b_status"] == STATUS_INSUFFICIENT
@@ -181,7 +184,7 @@ def test_a_failed_fit_check_empties_every_estimate() -> None:
 
 def test_status_ok_needs_two_units_and_every_row_is_preliminary_up_to_three() -> None:
     rows = [(h, el, "p1", 1.0, 0.5) for h in ("ha", "hb") for el in ELECTIONS]
-    result = estimate(units_of(*rows), FAST)
+    result = estimate(units_of(*rows), COARSE)
     assert set(result.bias["status"]) == {STATUS_OK}
     assert result.bias["preliminary"].all()
     assert (result.bias["b_status"] == STATUS_OK).all()
@@ -189,8 +192,8 @@ def test_status_ok_needs_two_units_and_every_row_is_preliminary_up_to_three() ->
 
 def test_the_output_is_deterministic() -> None:
     rows = [(h, el, "p1", i - 1.5, 0.7) for i, h in enumerate(HOUSES) for el in ELECTIONS]
-    first = estimate(units_of(*rows), FAST)
-    second = estimate(units_of(*rows), FAST)
+    first = estimate(units_of(*rows), COARSE)
+    second = estimate(units_of(*rows), COARSE)
     pd.testing.assert_frame_equal(first.bias, second.bias)
     pd.testing.assert_frame_equal(first.house_election_error, second.house_election_error)
 
@@ -201,14 +204,14 @@ def test_tau_eps_off_is_the_sampling_only_model() -> None:
     diag = off.diagnostics.set_index("name")["value"]
     assert diag["tau_eps_prior"] == "fixed at 0"
     assert "tau_eps_posterior_median" not in diag
-    on = estimate(units_of(*rows), FAST)
+    on = estimate(units_of(*rows), COARSE)
     assert float(on.diagnostics.set_index("name")["value"]["tau_eps_posterior_median"]) > 0
 
 
 def test_a_house_with_one_election_gets_rows_for_that_election_only() -> None:
     rows = [(h, el, "p1", 1.0, 0.5) for h in HOUSES[:3] for el in ELECTIONS]
     rows.append(("hd", "e3", "p1", 4.0, 0.5))
-    result = estimate(units_of(*rows), FAST)
+    result = estimate(units_of(*rows), COARSE)
     house = result.house_election_error[result.house_election_error["pollster_id"] == "hd"]
     assert list(house["election_id"]) == ["e3"]
     bias = row(result.bias, pollster_id="hd", lean_id="p1")
@@ -273,7 +276,7 @@ def test_inputs_use_one_final_poll_per_house_and_election() -> None:
     assert mirror["notices"].str.contains(NOTICE_N_METHOD).all()
     assert not units[units["pollster_id"] == "ha"]["notices"].str.contains("mirror").any()
     # Extra (non-final) polls never add a unit.
-    result = estimate(units, FAST)
+    result = estimate(units, COARSE)
     assert row(result.bias, pollster_id="ha", lean_id="p1")["n_units"] == 1
 
 

@@ -6,9 +6,12 @@ import io
 import shutil
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, NamedTuple
 
 import pytest
 
+from sondaje.pipeline import run_pipeline
+from sondaje.report import Report
 from sondaje.validation import Issue, ValidationConfig, validate
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +86,37 @@ class DataDir:
 
 
 type DataDirFactory = Callable[[str], DataDir]
+
+
+class RealPipeline(NamedTuple):
+    build_dir: Path
+    """The tables of the whole pipeline run on the real ``data/``."""
+    report: Report
+    """The :class:`Report` that the pipeline's ``report`` step built (same run, same tables)."""
+
+
+@pytest.fixture(scope="session")
+def real_pipeline(tmp_path_factory: pytest.TempPathFactory) -> RealPipeline:
+    """Run ``sondaje pipeline`` once on the real data, for every module that needs its tables.
+
+    Read-only: tests that change a table work on a copy. The report built by the ``report`` step
+    is kept, so that no test builds it a second time.
+    """
+    from sondaje import report as report_module
+
+    built: list[Report] = []
+    original = report_module.build_report
+
+    def capture(*args: Any, **kwargs: Any) -> Report:
+        built.append(original(*args, **kwargs))
+        return built[-1]
+
+    build_dir = tmp_path_factory.mktemp("pipeline")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(report_module, "build_report", capture)
+        run_pipeline(REPO_ROOT / "data", build_dir)
+    assert len(built) == 1
+    return RealPipeline(build_dir, built[0])
 
 
 @pytest.fixture

@@ -43,6 +43,7 @@ from scipy import stats
 from sondaje.config import MethodologyConfig
 from sondaje.metrics.errors import ErrorMetrics, MetricsInputError, compute_errors
 from sondaje.metrics.relative import WEIGHTINGS, compute_relative
+from sondaje.pipeline import add_output_argument
 from sondaje.prep import OTHERS, PrepError, prepare
 
 if TYPE_CHECKING:
@@ -639,19 +640,14 @@ def register(subparsers: "Subparsers") -> None:
             "(house, entity), a sign test (M-4.2) and a t-test (M-4.3) of the house effect "
             "across elections, one value per (house, election) (M-1.6). Combinations with "
             f"fewer than {MIN_ELECTIONS} elections are reported as insufficient, not tested. "
-            "With --output, also write z_scores.csv, lean_units.csv and tests.csv to that "
-            "directory."
+            "Also write z_scores.csv, lean_units.csv and tests.csv to the output directory "
+            "(default build/significance; --output - writes nothing)."
         ),
     )
     parser.add_argument(
         "--data-dir", type=Path, default=Path("data"), help="data directory (default: data)"
     )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help="directory for the CSV outputs (e.g. build/significance)",
-    )
+    add_output_argument(parser, "significance")
     parser.add_argument(
         "--weighting",
         choices=WEIGHTINGS,

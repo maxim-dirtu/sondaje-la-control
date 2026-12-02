@@ -19,12 +19,16 @@ from sondaje.metrics.trust import BUILD_INPUTS
 from sondaje.pipeline import (
     NOT_IN_PIPELINE,
     PIPELINE,
+    SENSITIVITY_STEPS,
     SITE_STEP,
     PipelineError,
     PipelineStep,
+    default_output,
+    pipeline_steps,
     run_pipeline,
     step_argv,
 )
+from test_prep import synthetic
 
 EXPECTED_ORDER = [
     ("prep", "prep"),
@@ -100,7 +104,7 @@ def test_every_command_writing_to_build_is_a_step_or_explicitly_excluded() -> No
         for name, sub in subparsers.choices.items()
         if any("--output" in action.option_strings for action in sub._actions)
     }
-    steps = {step.command for step in PIPELINE}
+    steps = {step.command for step in PIPELINE} | {step.command for step in SENSITIVITY_STEPS}
     assert steps <= writers
     assert set(NOT_IN_PIPELINE) <= writers
     assert writers - steps - set(NOT_IN_PIPELINE) == set(), "decide it in sondaje/pipeline.py"
@@ -180,6 +184,92 @@ def test_site_flag_adds_a_last_step_that_reuses_the_tables(
     assert site[site.index("--output") + 1] == str(Path("b") / "site")
     assert site[site.index("--build-dir") + 1] == "b"
     assert SITE_STEP not in PIPELINE
+
+
+def test_with_sensitivity_runs_the_slow_tables_just_before_the_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorder = Recorder()
+    monkeypatch.setattr(pipeline, "_invoke_cli", recorder)
+    assert main(["pipeline", "--with-sensitivity", "--site", "--build-dir", "b"]) == 0
+    commands = [c[0] for c in recorder.calls]
+    report = commands.index("report")
+    assert commands[report - 2 : report] == ["bayes", "campaign-sensitivity"]
+    assert commands.count("bayes") == 2  # the plain run stays where trust reads it
+    assert commands[: report - 2] + commands[report:-1] == [c for c, _ in EXPECTED_ORDER]
+    assert commands[-1] == "site"
+    bayes = recorder.calls[report - 2]
+    assert "--sensitivity" in bayes
+    assert bayes[bayes.index("--output") + 1] == str(Path("b") / "bayes")
+    other = recorder.calls[report - 1]
+    assert other[other.index("--output") + 1] == str(Path("b") / "campaign_sensitivity")
+    assert [c for c in recorder.calls if c[0] == "bayes"][1].count("--sensitivity") == 0
+
+
+def test_the_default_steps_are_unchanged_without_the_flag() -> None:
+    assert pipeline_steps() == PIPELINE
+    assert pipeline_steps(site=True) == (*PIPELINE, SITE_STEP)
+    assert [s.command for s in SENSITIVITY_STEPS] == ["bayes", "campaign-sensitivity"]
+
+
+def test_progress_names_the_sensitivity_run_of_bayes() -> None:
+    progress = io.StringIO()
+    run_pipeline(
+        Path("d"),
+        Path("b"),
+        pipeline_steps(with_sensitivity=True),
+        progress=progress,
+        invoke=Recorder(),
+    )
+    lines = progress.getvalue().splitlines()
+    assert any("bayes --sensitivity ... ok" in line for line in lines)
+    assert any("] campaign-sensitivity ... ok" in line for line in lines)
+
+
+# --- Output defaults (T-047) ----------------------------------------------------------------
+
+DEFAULTED = ("prep", "errors", "relative", "market", "significance")
+OUTPUT_FILES = {
+    "prep": ("rows", "polls", "adjustments"),
+    "errors": ("entity_errors", "poll_errors", "final_polls"),
+    "relative": ("comparison_sets", "house_effects", "relative_accuracy"),
+    "market": ("campaign", "market", "deviations", "effects"),
+    "significance": ("z_scores", "lean_units", "tests"),
+}
+
+
+@pytest.fixture(scope="module")
+def synthetic_data(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return synthetic().write(tmp_path_factory.mktemp("defaults") / "data")
+
+
+@pytest.mark.parametrize("command", DEFAULTED)
+def test_the_option_defaults_to_the_directory_of_the_pipeline_step(command: str) -> None:
+    subdir = next(step.subdir for step in PIPELINE if step.command == command)
+    assert default_output(command) == Path("build") / subdir
+    assert build_parser().parse_args([command]).output == Path("build") / subdir
+    assert build_parser().parse_args([command, "--output", "-"]).output is None
+
+
+@pytest.mark.parametrize("command", DEFAULTED)
+def test_a_command_without_output_writes_its_build_directory(
+    command: str,
+    synthetic_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main([command, "--data-dir", str(synthetic_data)]) == 0
+    written = tmp_path / default_output(command)
+    assert {p.stem for p in written.glob("*.csv")} == set(OUTPUT_FILES[command])
+    assert f"to {default_output(command)}" in capsys.readouterr().out
+    print_only = tmp_path / "print-only"
+    print_only.mkdir()
+    monkeypatch.chdir(print_only)
+    assert main([command, "--data-dir", str(synthetic_data), "--output", "-"]) == 0
+    assert list(print_only.iterdir()) == []
+    assert "wrote" not in capsys.readouterr().out
 
 
 def test_the_site_command_runs_the_same_list(monkeypatch: pytest.MonkeyPatch) -> None:

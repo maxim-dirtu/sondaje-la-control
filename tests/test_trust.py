@@ -14,6 +14,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from conftest import RealPipeline
 from sondaje.cli import main
 from sondaje.config import MethodologyConfig
 from sondaje.metrics.trust import (
@@ -619,21 +620,8 @@ def test_cli_reports_missing_inputs(tmp_path: Path, capsys: pytest.CaptureFixtur
 
 
 @pytest.fixture(scope="module")
-def real_build(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    build = tmp_path_factory.mktemp("build")
-    data = REPO_ROOT / "data"
-    for command, (rel, _) in {
-        "errors": BUILD_INPUTS["final_polls"],
-        "relative": BUILD_INPUTS["relative_accuracy"],
-        "bayes": BUILD_INPUTS["bias"],
-        "convergence": BUILD_INPUTS["convergence"],
-        "herding": BUILD_INPUTS["herding"],
-        "campaign-accuracy": BUILD_INPUTS["verdicts"],
-    }.items():
-        output = build / rel.split("/")[0]
-        with contextlib.redirect_stdout(io.StringIO()):
-            assert main([command, "--data-dir", str(data), "--output", str(output)]) == 0
-    return build
+def real_build(real_pipeline: RealPipeline) -> Path:
+    return real_pipeline.build_dir
 
 
 def test_real_data(real_build: Path, tmp_path: Path) -> None:

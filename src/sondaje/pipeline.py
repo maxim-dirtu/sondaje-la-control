@@ -9,8 +9,9 @@ Order. Every metric command reads only ``data/`` and recomputes what it needs in
 only command that requires other commands' tables is ``trust`` (``BUILD_INPUTS`` in
 ``sondaje.metrics.trust``, checked by ``tests/test_pipeline.py``), so it runs after the commands
 that write them. ``report`` also gets ``--build-dir``, but only to read the optional
-``bayes --sensitivity`` summary (T-046), which it checks against its own baseline. The site
-reads the tables of the steps that list them in ``tables`` and is built last.
+``bayes --sensitivity`` summary (T-046), which it checks against its own baseline;
+``--with-sensitivity`` (T-047) runs that command, and ``campaign-sensitivity``, before ``report``.
+The site reads the tables of the steps that list them in ``tables`` and is built last.
 """
 
 import argparse
@@ -39,6 +40,8 @@ class PipelineStep:
     """The command also reads other commands' tables: it gets ``--build-dir`` (``trust``
     requires them; ``report`` reads the optional ``bayes --sensitivity`` summary)."""
     extra_args: tuple[str, ...] = ()
+    title: str = ""
+    """Name shown in the progress line when it differs from ``command``."""
 
 
 PIPELINE: tuple[PipelineStep, ...] = (
@@ -84,11 +87,60 @@ SITE_STEP = PipelineStep("site", "site", reads_build=True, extra_args=("--skip-p
 """Optional last step (``sondaje pipeline --site``); the tables already exist, so it runs none."""
 
 NOT_IN_PIPELINE: dict[str, str] = {
-    "campaign-sensitivity": "feeds only a report section that `report` regenerates on demand",
     "site": "built after the pipeline (`sondaje site`, or `sondaje pipeline --site`)",
 }
 """Commands with an ``--output`` option that the pipeline deliberately does not run (the guard
-test in ``tests/test_pipeline.py`` fails for any other command that writes to ``build/``)."""
+test in ``tests/test_pipeline.py`` fails for any other command that writes to ``build/``).
+``campaign-sensitivity`` is not here: ``--with-sensitivity`` runs it (:data:`SENSITIVITY_STEPS`)."""
+
+
+SENSITIVITY_STEPS: tuple[PipelineStep, ...] = (
+    PipelineStep("bayes", "bayes", extra_args=("--sensitivity",), title="bayes --sensitivity"),
+    PipelineStep("campaign-sensitivity", "campaign_sensitivity"),
+)
+"""Slow runs behind ``sondaje pipeline --with-sensitivity`` (T-047): the prior-sensitivity table
+that ``report`` reads (section 9) and the M-3.5 sensitivity tables. They run just before ``report``
+(see :func:`pipeline_steps`); ``bayes --sensitivity`` writes the same tables as the plain run and
+adds ``prior_sensitivity_summary.csv`` and its detail table; the plain run follows later and
+rewrites the same values."""
+
+DEFAULT_BUILD_DIR = Path("build")
+PRINT_ONLY = "-"
+"""``--output -`` prints the summary and writes no file."""
+
+
+def default_output(command: str) -> Path:
+    """The default ``--output`` of a pipeline command: ``build/<subdir of its step>``."""
+    step = next(s for s in PIPELINE if s.command == command)
+    return DEFAULT_BUILD_DIR / step.subdir
+
+
+def _output_path(value: str) -> Path | None:
+    return None if value == PRINT_ONLY else Path(value)
+
+
+def add_output_argument(parser: argparse.ArgumentParser, command: str) -> None:
+    """Add ``--output`` with the default :func:`default_output`; ``--output -`` writes no file."""
+    default = default_output(command)
+    parser.add_argument(
+        "--output",
+        type=_output_path,
+        default=default,
+        help=f"directory for the CSV outputs (default: {default.as_posix()}); "
+        f"'{PRINT_ONLY}' prints the summary only and writes no file",
+    )
+
+
+def pipeline_steps(
+    *, site: bool = False, with_sensitivity: bool = False
+) -> tuple[PipelineStep, ...]:
+    """:data:`PIPELINE`, with :data:`SENSITIVITY_STEPS` just before ``report`` (which reads the
+    prior-sensitivity table) and :data:`SITE_STEP` last, as asked."""
+    steps = PIPELINE
+    if with_sensitivity:
+        at = next(i for i, step in enumerate(steps) if step.command == "report")
+        steps = (*steps[:at], *SENSITIVITY_STEPS, *steps[at:])
+    return (*steps, SITE_STEP) if site else steps
 
 
 class PipelineError(RuntimeError):
@@ -152,7 +204,7 @@ def run_pipeline(
 
     for number, step in enumerate(steps, start=1):
         argv = step_argv(step, data_dir, build_dir)
-        label = f"[{number:>{width}}/{total}] {step.command}"
+        label = f"[{number:>{width}}/{total}] {step.title or step.command}"
         say(f"{label} ...\n" if verbose else f"{label} ... ")
         step_started = time.perf_counter()
         sink = io.StringIO()
@@ -193,13 +245,19 @@ def register(subparsers: "Subparsers") -> None:
         "--site", action="store_true", help="also build the site into <build-dir>/site at the end"
     )
     parser.add_argument(
+        "--with-sensitivity",
+        action="store_true",
+        help="also run 'bayes --sensitivity' (about 85 s) and 'campaign-sensitivity', before "
+        "report, so that a following 'sondaje report' regenerates the committed report (T-047)",
+    )
+    parser.add_argument(
         "--verbose", action="store_true", help="show the output of every command, not only failures"
     )
     parser.set_defaults(handler=run)
 
 
 def run(args: argparse.Namespace) -> int:
-    steps = (*PIPELINE, SITE_STEP) if args.site else PIPELINE
+    steps = pipeline_steps(site=args.site, with_sensitivity=args.with_sensitivity)
     try:
         run_pipeline(
             args.data_dir, args.build_dir, steps, progress=sys.stdout, verbose=args.verbose

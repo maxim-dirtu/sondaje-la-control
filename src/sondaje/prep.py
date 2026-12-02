@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from sondaje.config import MethodologyConfig
+from sondaje.pipeline import add_output_argument
 from sondaje.schema import VOTE_OPTION_TYPES
 from sondaje.validation.loader import load
 from sondaje.validation.model import Dataset, Reporter, Row, Severity
@@ -742,16 +743,14 @@ def register(subparsers: "Subparsers") -> None:
         description=(
             "Load the canonical CSVs, apply METHODOLOGY M-1 (normalization, comparison set, "
             "windows and weights, target scope, alliances and withdrawals, publication timing) "
-            "and print a summary. With --output, also write rows.csv, polls.csv and "
-            "adjustments.csv to that directory."
+            "and print a summary. Also write rows.csv, polls.csv and adjustments.csv to the "
+            "output directory (default build/prep; --output - writes nothing)."
         ),
     )
     parser.add_argument(
         "--data-dir", type=Path, default=Path("data"), help="data directory (default: data)"
     )
-    parser.add_argument(
-        "--output", type=Path, default=None, help="directory for the CSV outputs (e.g. build/prep)"
-    )
+    add_output_argument(parser, "prep")
     parser.set_defaults(handler=run)
 
 
