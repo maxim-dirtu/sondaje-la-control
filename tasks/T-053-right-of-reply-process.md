@@ -1,11 +1,11 @@
 ---
 id: T-053
 title: Right-of-reply process for pollsters
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-043]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-053-right-of-reply
 methodology: []
 created: 2026-12-02
 updated: 2026-12-02
