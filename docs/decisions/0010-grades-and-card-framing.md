@@ -4,7 +4,9 @@
   [ADR-0016](0016-official-result-as-primary-reference.md) (accuracy against the
   official result, not against the other houses)
 - **Date:** 2026-11-22
-- **Related:** T-031, T-043, T-051, M-5.2
+- **Related:** T-031, T-043, T-051, M-5.2; PLAN Q4 (answered 2026-12-02:
+  grades are published by name at launch, labelled provisional, after the
+  right-of-reply period of T-053)
 
 ## Context
 The T-031 UX review raised three product questions:

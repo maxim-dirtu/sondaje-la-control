@@ -1,6 +1,6 @@
 # Project Plan
 
-**Last updated:** 2026-12-01 · **Current phase:** 4 (Advanced models & trust score). Phase 4 core tasks T-040 to T-043 are merged (T-041 and T-042 in #37 and #38; T-040 in #44; T-043 in #46), as are the result-first follow-ups T-036 (#43) and T-037 (#45). The follow-up tasks T-044 to T-046 are ready to start. Phases 0–3 (M0–M3) are reached; M4 is reached for the data and not yet shown on the prototype (T-045).
+**Last updated:** 2026-12-02 · **Current phase:** 5 (Public website), starting 2026-12-03, with the first backfill (T-061, Phase 6) in parallel. Phase 4 is complete: T-040 to T-046 are merged (the last three in #49, #50 and #51); its tidy-up T-047 is ready. Milestones M0 to M4 are reached.
 
 The task files in [tasks/](../tasks/) are the source of truth for status. This
 document defines **what** gets built and **in which order**. It does not track
@@ -49,8 +49,9 @@ the visuals; it does not give final verdicts.
 ## Phases & tasks
 
 Legend: tasks without dependencies inside the same phase can run **in parallel**.
-Task files exist for Phases 0–4 (T-030 to T-037 and T-040 to T-046 included).
-Later phases are refined into task files when they start.
+Task files exist for Phases 0–5 (T-030 to T-037, T-040 to T-047 and T-050 to
+T-059 included) and for T-061. Other Phase 6 tasks are refined into task files
+when they start.
 
 ### Phase 0: Foundations
 | ID | Task | Depends on |
@@ -160,6 +161,7 @@ refined it; its follow-ups are T-036 and T-037.
 | T-044 | Pipeline runner: `sondaje pipeline` runs every command that writes to `build/` in dependency order (the `trust` command needs six others first) and stops at the first failure; the site uses the same list | T-043 |
 | T-045 | Grades and pooled bias in the prototype: the T-043 provisional grades, certainty and explanations, and the T-040 pooled `m` (`b` secondary); lifts the cross-election restriction for the trust score; grades labelled provisional and internal | T-044, T-043, T-040 |
 | T-046 | Phase 4 in the first-analysis report (bias model, convergence, herding, trust score, with sensitivity), and the herding and convergence flags on the prototype | T-045 |
+| T-047 | Phase 4 tidy-up: `--output` defaults to `build/` in every metric command, `sondaje pipeline --with-sensitivity` so the committed report regenerates from a clean checkout, a faster test suite | T-046 |
 
 The four core tasks write tables to `build/` through `sondaje` subcommands, so
 the prototype can read them. Each reports "insufficient data" explicitly where
@@ -172,55 +174,122 @@ the 3-election MVP dataset cannot support an estimate. Task files:
 [T-045](../tasks/T-045-grades-and-pooled-bias-in-prototype.md),
 [T-046](../tasks/T-046-phase4-report-and-behaviour-flags.md).
 
-**Status (2026-12-01).** T-040 to T-043 are merged. On the MVP data every
-estimate is preliminary: Verifield has "no grade yet" (a final poll in one
-election), and AtlasIntel, Sociopol and CURS have provisional grades (certainty
-medium, maximum score 75, owner decisions OI-1 to OI-3 in the T-043 Log). The
-grades exist only in `build/trust/` and are not on the prototype yet (T-045).
-Convergence and herding are evaluable for one house only (Sociopol,
-`pres-2025-r1`). T-044 to T-046 collect the follow-ups of T-036 to T-043 that
-need work; the T-044 to T-046 chain is sequential because T-045 and T-046 both
-change the site pages and T-045 reads the list that T-044 owns. Phase 5 is not
-started.
+**Status (2026-12-02): Phase 4 complete.** T-040 to T-046 are merged. On the
+MVP data every estimate is preliminary:
+- AtlasIntel, Sociopol and CURS have provisional grades (certainty medium,
+  maximum score 75, owner decisions OI-1 to OI-3 in the T-043 Log);
+- Verifield has "no grade yet" (a final poll in one election);
+- convergence and herding are evaluable for one house only (Sociopol,
+  `pres-2025-r1`).
 
-**Unassigned follow-ups** (from T-036 to T-043; no task yet, the coordinator
-assigns an ID when one is needed):
-- Coordinator chores, done in a `T-000` PR when the time comes: give the draft
-  ADRs a number when merging (`draft-bayes-exact-engine.md`, which also amends
-  the M-4.4 line of ADR-0005; `draft-static-site-from-build.md`); update the
-  `deff` tunable row of METHODOLOGY ("literature; T-040 kept 1.5, sensitivity
-  1.0 and 2.0: no change of sign"); add the M-3.3 tunable rows
-  `final_measure`, `min_early_polls`, `early_regimes`.
-- Model refinements that change METHODOLOGY, for a later version of M-4.4 and
-  only if the data call for them: a scale per entity size for `τ_b`, `τ_γ` and
-  `τ_ε` (proportional to `sqrt(r̄(1−r̄))`); counting a two-candidate round once
-  in the shared scales.
-- A herding test pooled across elections (`Σ df·ratio ~ χ²(Σ df)`): useful only
-  when houses have several elections with few polls each, not with three.
-- **M-5.4 weight validation** waits for more elections (T-061); there is no
-  task until then, and the M-5.1 weights stay as defaults.
-- Q8 (the `τ_ε` term of M-4.4) is answered: keep it (owner, PR #44).
-- Decided against, not tasks: a band for every poll row and the reclassification
-  of AtlasIntel's 2025-04-13 poll (T-036); a tie band for percentiles and
-  scoring affiliations (T-043).
+`sondaje pipeline` builds every table in order (T-044). The prototype shows
+the grades, the pooled `m`, and the herding and convergence flags (T-045,
+T-046). The first-analysis report covers Phase 4 (§9 to §12). Owner decisions
+on these tasks:
+- `sondaje site` runs all 11 steps;
+- "transparency" is no longer listed as unavailable;
+- the leaderboard headline stays "per election";
+- the `campaign_days` 60/180 variants stay in the §7 grid;
+- the report reads the prior-sensitivity table from `build/`;
+- "semnal" is the term on the internal prototype only.
+All are in the task Logs.
+
+**Follow-ups of T-036 to T-046, as decided by the coordinator on 2026-12-02:**
+- **Done in T-000 (#52):** ADR-0017 (static site from `build/`) and ADR-0018
+  (exact bias model, amending ADR-0005) are numbered. METHODOLOGY's tunable
+  table has the `deff` row, the M-3.3 rows (`final_measure`,
+  `min_early_polls`, `early_regimes`) and the `campaign_days` sensitivity.
+- **T-047:** `--output` defaults; `pipeline --with-sensitivity` (a
+  reproducible report); a faster test suite.
+- **Into Phase 5:**
+  - pooled single-finding pages and the per-election `m` on the card go to
+    T-052;
+  - every draft Romanian string, the pooled-identity label and the public
+    flag term go to T-051.
+- **Deferred until more elections (T-061 and the tasks after it); no task
+  yet:**
+  - a scale per entity size for `τ_b`, `τ_γ` and `τ_ε`, and counting a
+    two-candidate round once in the shared scales (a later M-4.4);
+  - a herding test pooled across elections;
+  - M-5.4 weight validation (the M-5.1 weights stay as defaults).
+- **Decided against, not tasks:**
+  - a band for every poll row, and the reclassification of AtlasIntel's
+    2025-04-13 poll (T-036);
+  - a tie band for percentiles, and scoring affiliations (T-043);
+  - a `detail` column in `trust/explanations.csv`, `--steps` / `--skip` on
+    the pipeline, and a CI job that runs the pipeline (T-044 to T-046).
 
 **Milestone M4:** every pollster has a grade, a certainty level, and an
-explanation.
+explanation. **Reached 2026-12-02** on the MVP data (T-043, T-045): three
+provisional grades, and "no grade yet" with its reason for Verifield.
 
 ### Phase 5: Public website
 | ID | Task | Depends on |
 |---|---|---|
-| T-050 | ADR: public web stack & hosting. It must serve crawlable per-page social metadata and preview images generated from `build/` (ADR-0013), and settle Q6 | M3, T-032 |
-| T-051 | Romanian UX copy guidelines & methodology page | T-043 |
-| T-052 | Build the public site | T-050, T-051 |
-| T-053 | Right-of-reply process for pollsters | T-043 |
-| T-054 | Legal/wording review before launch, including share images, captions and reuse terms | T-051, T-053, T-057 |
-| T-055 | Share-ready pages: canonical URLs, Open Graph metadata and preview images, share actions (I-020, I-021) | T-052 |
-| T-056 | Journalist toolkit: PNG/SVG and CSV exports with attribution; interactive embeds later (I-022) | T-052 |
-| T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections/versioning policy (I-023) | T-051 |
-| T-058 | Measuring shares and reuse, by the method chosen in Q6 (I-024) | T-050, T-055 |
+| T-050 | ADR: public web stack, hosting, deployment, pre-launch mode, image renderer, and measurement by Q6, with a spike that renders share images on Windows and Linux | none (M3, T-032 done) |
+| T-051 | Romanian copy guidelines, every site string reviewed, the public methodology page, and one excluded-words file for tests and CI | T-043 |
+| T-052 | Build the public site: one generator with pre-launch and public modes, every route (including the pooled findings), reply rendering, notice pages for retired URLs, licences, accessibility and performance, and a deploy workflow with a pre-launch preview | T-050, T-051, T-053 |
+| T-053 | Right-of-reply process: the procedure, the Romanian letters for the lawyer's review, the public reply record with the notified data version and a findings snapshot, and a check of a build against the last notice | T-043 |
+| T-054 | Legal and wording review: an automated scan, a checklist per page and image type, a risk register and a review pack for a Romanian lawyer (owner-arranged), the reviewed release recorded; findings applied | T-051, T-053, T-055, T-056, T-057, T-058 |
+| T-055 | Share-ready pages: a preview contract per metric (reference, scope, uncertainty; result-first per ADR-0016), Open Graph metadata, `og.png` previews, share actions (public mode only), CI checks (I-020, I-021) | T-052 |
+| T-056 | Journalist toolkit: PNG/SVG and CSV exports with caveats and attribution, and the `/date/` page from an explicit allowlist; interactive embeds later (I-022) | T-052, T-055 |
+| T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections and versioning, a public changelog (I-023) | T-050, T-051, T-052, T-053 |
+| T-058 | Measuring visits, shares and reuse with host-level aggregate counts only (Q6), and the privacy note (I-024) | T-050, T-055 |
+| T-059 | Go-live: preconditions (Q1 name and domain, right-of-reply period ended, lawyer's sign-off), the mode switch, live checks, a tested way back to pre-launch | T-054, T-056, T-057, T-058 |
 
 Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](decisions/0013-distribution-and-reuse.md)).
+
+**Owner decisions for Phase 5 (2026-12-02):**
+- **Q4:** grades are published by name at launch, labelled provisional, after
+  the right-of-reply period. ADR-0010 stands.
+- **Q6:** host-level aggregate counts only (no script, no cookies, no
+  banner).
+- **Hosting:** free tier, the host chosen by T-050 (it must support 301s and
+  headers).
+- **Q1:** "Sondaje la Control" is the working name; the name and domain are
+  decided before T-059.
+- **Legal:** T-054 prepares the pack, and a Romanian lawyer arranged by the
+  owner reviews before launch.
+- **Parallel work:** at most **2 task agents at once**, so one site or docs
+  slot and one data slot. The backfill (T-061) runs in the data slot.
+
+**Execution order.**
+- **Site slot:**
+  1. T-047 (tidy-up, short; first, so that T-061 builds its scope switch on
+     it)
+  2. T-050 (the ADR and spike)
+  3. T-051 (copy)
+  4. T-053 (right of reply)
+  5. T-052 (the site and its pre-launch preview)
+  6. T-057
+  7. T-055
+  8. T-056
+  9. T-058
+  10. T-054 (it waits in review for the lawyer)
+  11. T-059
+- **Data slot:**
+  - T-061 starts with the registry, results and inventory work. It writes the
+    analysis-scope switch only after T-047 is merged, since both touch
+    `prep`.
+  - Then one poll-collection task per house (IDs assigned from T-061's
+    inventory).
+  - Then one task that brings `ep-2024` and `pres-2024-r1` into the analysis.
+    It waits for the owner to approve the annulled-round ADR, and implements
+    its treatment.
+
+**Owner actions on the path:**
+1. Create the host account from `docs/deploy.md`, after T-050 and before
+   T-052 deploys.
+2. Have the right-of-reply letters (T-053) reviewed by the lawyer early, so
+   that the notices go out as soon as the pre-launch preview (T-052) is
+   online and the 14-day period runs during T-055 to T-058.
+3. Decide the name and domain (Q1) before T-059.
+4. Bring the T-054 pack to the lawyer.
+
+**Decision point after T-061:** whether the launch waits until the backfill
+elections enter the analysis. They would change the grades, and every deploy
+compares the build with the last notified snapshot (T-053), so a changed grade
+needs a new right-of-reply notice before it goes live.
 
 **Milestone M5:** public launch.
 
@@ -231,7 +300,7 @@ pollsters, more elections, and less manual work.
 | ID | Task | Depends on |
 |---|---|---|
 | T-060 | Adjusted poll feature (M-6) | T-040, T-052 |
-| T-061 | Backfill elections: EP 2024, Presidential 2024 R1, then 2014–2020 | M1 |
+| T-061 | Backfill elections. Part 1 ([task file](../tasks/T-061-backfill-ep2024-pres2024r1.md)): an analysis-scope switch, then the EP 2024 and Presidential 2024 R1 registry rows and results, the 4 houses' poll coverage, and a draft ADR on the annulled round. It runs in parallel with Phase 5 (owner, 2026-12-02). Then the per-house poll tasks, the analysis step, and later 2014–2020 | M1 |
 | T-062 | Local elections (selected races) | M1 |
 | T-063 | Ongoing ingestion of new polls | T-052 |
 | T-064 | Extend coverage to all active pollsters | M1 |
@@ -241,11 +310,11 @@ pollsters, more elections, and less manual work.
 
 | # | Question | Blocks |
 |---|---|---|
-| Q1 | Public project/brand name and domain | T-052 |
+| Q1 | Public project/brand name and domain. Working name "Sondaje la Control" (owner, 2026-12-02); to decide before the launch | T-059 |
 | Q2 | ~~License for code and data~~ Answered 2026-11-29: MIT for code, CC BY 4.0 for data and graphics (ADR-0014) | none |
 | Q3 | Confirm proposed ADRs 0003–0006 | none (they are working defaults) |
-| Q4 | Publish pollster grades by name from day one, or only after the right-of-reply period? | T-053 |
+| Q4 | ~~Publish pollster grades by name from day one, or only after the right-of-reply period?~~ Answered 2026-12-02: by name at launch, labelled provisional, after the right-of-reply period (T-053); ADR-0010 stands | none |
 | Q5 | ~~Approve the MVP pollster selection~~ Answered 2026-11-22: ADR-0012 | none |
-| Q6 | How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none? To decide with T-050 | T-058 |
+| Q6 | ~~How to measure shares and reuse: full analytics with a consent banner, cookieless aggregate counts, or none?~~ Answered 2026-12-02: host-level aggregate counts only (no script, no cookies, no banner); T-050 checks what the host offers | none |
 | Q7 | ~~What does the Bayesian bias model (M-4.4) report as the result-anchored quantity?~~ Answered 2026-12-01: `m = b + γ` as the primary output, `b` as context (option 1, T-040 Log) | T-040, T-043 |
 | Q8 | ~~Keep the non-sampling error term `τ_ε` (T-040 D-7) in M-4.4?~~ Answered 2026-12-01: keep it (owner, PR #44; T-040 Log) | none |

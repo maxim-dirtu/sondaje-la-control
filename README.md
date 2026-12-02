@@ -62,4 +62,6 @@ Then open http://127.0.0.1:8000/. The pages show the real MVP results from
 
 ## Status
 
-Phase 0 (Foundations). See [docs/PLAN.md](docs/PLAN.md).
+Phases 0 to 4 are complete (MVP data, metrics, internal prototype, trust
+score). Phase 5 (the public website) starts in December 2026. See
+[docs/PLAN.md](docs/PLAN.md).

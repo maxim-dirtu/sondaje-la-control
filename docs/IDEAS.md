@@ -31,5 +31,5 @@ Only the coordinator adds new IDs. Agents propose ideas in their task's
 | I-021 | "Share this finding": a generated image of one finding that keeps its uncertainty, provisional label and link back | planned | ADR-0013, T-032, T-055 |
 | I-022 | Journalist toolkit: PNG/SVG and CSV exports with attribution first, interactive embeds later | planned | ADR-0013, ADR-0014, T-032, T-056 |
 | I-023 | A "Pentru jurnaliști" page: how to cite, embed and download, the reuse terms (CC BY 4.0), the methodology, and a corrections/versioning policy | planned | ADR-0014, T-057 |
-| I-024 | Measure shares and reuse (share clicks, downloads, embed copies, referrals). The method is open: PLAN Q6 | captured | ADR-0013, T-058 |
+| I-024 | Measure shares and reuse (share clicks, downloads, embed copies, referrals). Method decided (PLAN Q6, 2026-12-02): host-level aggregate counts only, with no script and no cookies; share clicks are not counted | planned | ADR-0013, T-050, T-058 |
 | I-025 | Outreach to journalists and publishers with curated example charts | captured | owner (not a task) |

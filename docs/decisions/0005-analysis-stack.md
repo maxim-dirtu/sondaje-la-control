@@ -11,7 +11,7 @@ statistics libraries.
 ## Decision
 - **Python ≥ 3.12**, managed by **uv**. uv also installs the Python
   interpreter, so no system Python is required.
-- Libraries: pandas, DuckDB, SciPy/statsmodels (M-4.1–M-4.3), PyMC + ArviZ (M-4.4).
+- Libraries: pandas, DuckDB, SciPy/statsmodels (M-4.1–M-4.3), NumPy/SciPy, exact (M-4.4; PyMC + ArviZ if the model leaves the Gaussian family; amended by [ADR-0018](0018-bayes-exact-engine.md)).
 - Quality: ruff (lint + format) and pytest. Pyright/mypy are optional, added
   later if needed.
 - Layout: `src/sondaje/` package, `tests/`, `notebooks/` for exploration only.

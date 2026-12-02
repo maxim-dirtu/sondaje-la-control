@@ -783,7 +783,7 @@ T-020 task Log.
 | `tau` | 7 | M-1.3 | T-025 |
 | `small_party_threshold` | 1% | M-1.2 | T-025 |
 | market weights (`weighting`) | recency | M-2.8 | T-025 (sensitivity: equal) |
-| `campaign_days` | 120 | M-3.2 | T-025 (kept at 120 by T-023) |
+| `campaign_days` | 120 | M-3.2 | T-025 (kept at 120 by T-023); T-046 sensitivity 60 and 180: 60 days makes 5 more of the 58 campaign house-effect signs unstable (7 in all), 180 days changes none |
 | `bandwidth_days` | 14 days | M-3.1 | T-025 (incl. 7 and 21 days) |
 | `max_gap_days` | 28 days | M-3.1 | T-025 |
 | `max_extrapolation_days` | 7 days | M-3.1 | T-025 |
@@ -794,9 +794,12 @@ T-020 task Log.
 | `min_polls` (campaign house effect) | 3 | M-3.2 | T-025 |
 | `attribution` | nominated | M-4.5 | owner decision 2026-11-28 (options: `party`, `entity`) |
 | `rounds` | separate | M-1.6 | owner decision 2026-11-28 (sensitivity: `combined`) |
-| `deff` | 1.5 | M-4.1 | literature / T-040 |
+| `deff` | 1.5 | M-4.1 | literature; T-040 kept 1.5 (sensitivity 1.0 and 2.0: no change of sign); T-046 adds them to the report grid |
 | `c1`, `c2` | 2 pp, 0.33 | M-3.3 | T-042 (not validated) |
 | `require_early_interval` | true | M-3.3 | T-042 (sensitivity: false) |
+| `final_measure` | `final_poll` | M-3.3 | T-042 (sensitivity: `final_window_mean`, `m25_he`) |
+| `min_early_polls` | M-3.2 `min_polls` (3) | M-3.3 | T-042 |
+| `early_regimes` | all | M-3.3 | T-042 (sensitivity: `final_ballot`) |
 | `herding_flag` | 0.5 | M-3.4 | T-041 |
 | `herding_min_polls` | 5 | M-3.4 | T-041 |
 | `half_life_days` | 28 days | M-3.5 | T-034 (not validated); T-036 sensitivity 14, 56, equal weights: 1 to 3 of 17 verdicts change |

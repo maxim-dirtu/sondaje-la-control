@@ -6,7 +6,7 @@ pooled bias), T-046 (herding and convergence flags) · **Status:** internal prot
 owner review · **Related:**
 ADR-0003, ADR-0008, ADR-0009, ADR-0010, ADR-0012, ADR-0013, ADR-0015,
 ADR-0016, [storyboard.md](storyboard.md), [visual-language.md](visual-language.md),
-[draft ADR: static site from build/](../decisions/draft-static-site-from-build.md)
+[ADR-0017: static site from build/](../decisions/0017-static-site-from-build.md)
 
 **Result first (T-035, ADR-0016).** The screens that judge a house compare its
 polls with the **official result** (METHODOLOGY M-3.5,
