@@ -26,7 +26,10 @@ The site goes from pre-launch to public in one controlled step:
     starts. The working name until then is "Sondaje la Control".
   - **Q4:** the right-of-reply period of T-053 has ended for every named
     house; replies are recorded and published.
-  - The lawyer's review is applied and its sign-off date recorded in T-054.
+  - The owner's written sign-off (T-054, `docs/legal/sign-off.md`) on the
+    launched release: the launch is that release (commit and
+    `data_version`), or one whose differences are listed and judged not
+    material.
   - [ADR-0013](../docs/decisions/0013-distribution-and-reuse.md) point 7:
     sharing goes live only now.
 - The deploy runs on the stack of the T-050 ADR, with the owner's host
@@ -41,8 +44,9 @@ The site goes from pre-launch to public in one controlled step:
     - `data_version` set;
     - the changelog's launch entry (T-057);
     - the launch build compared with the notified snapshots (T-053) and the
-      lawyer-reviewed release (T-054). Any material change means a new
-      notice, and a new legal look if the lawyer asks for one.
+      signed-off release (T-054). Any material change means a new notice;
+      any changed public text reruns T-054's scan and adversarial review on
+      the changed texts, and a new sign-off if it is material.
   - **Domain:** custom domain and HTTPS (the owner's steps; the agent writes
     them), and the redirects from the preview domain.
   - **The switch:** a public-mode build and a deploy.
@@ -101,6 +105,9 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   switched the site on. Owner decisions: Q1 (name and domain decided before
   this task), Q4 (after the right-of-reply period), and the lawyer's review
   before launch.
+- 2026-12-02 (coordinator), **owner decision, afternoon: no lawyer.** This
+  replaces the lawyer's review above. The precondition becomes the owner's
+  written sign-off (T-054) on the launched release.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
