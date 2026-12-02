@@ -1,7 +1,7 @@
 ---
 id: T-051
 title: Romanian copy guidelines, reviewed site copy and the public methodology page
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-043]
 owner: agent (claude-opus)
@@ -119,25 +119,52 @@ and nothing in it reads as an accusation.
    linking to METHODOLOGY.md.
 
 ## Acceptance criteria
-- [ ] `docs/ux/copy-guidelines.md` exists with the parts listed in Scope.
-- [ ] Every section of `ro.toml` is reviewed. The Log lists the sections
+- [x] `docs/ux/copy-guidelines.md` exists with the parts listed in Scope.
+- [x] Every section of `ro.toml` is reviewed. The Log lists the sections
       rewritten and the terms changed (old → new).
-- [ ] The methodology page covers every number and flag shown on the site
+- [x] The methodology page covers every number and flag shown on the site
       (accuracy, deviation from the result, campaign verdicts, common miss,
       house effects, pooled `m`, convergence, herding, the grade and its
       components), each with its limits, and links to METHODOLOGY.
-- [ ] One excluded-words file is read by both neutral-language tests, and
+- [x] One excluded-words file is read by both neutral-language tests, and
       every string passes.
-- [ ] No Romanian string in Python or templates (the existing check passes).
+- [x] No Romanian string in Python or templates (the existing check passes).
 - [ ] The owner has reviewed a sample (home, one pollster card, the grade
       block, the methodology page) and the changes asked for are applied.
-      The coordinator collects the review in one form.
-- [ ] `uv run sondaje site` builds; all internal links resolve; `uv run pytest`,
+      The coordinator collects the review in one form. *(Pending: the sample
+      is listed in Outcome; the agent cannot reach the owner.)*
+- [x] `uv run sondaje site` builds; all internal links resolve; `uv run pytest`,
       `uv run ruff check .`, `uv run ruff format --check .` and
       `uv run sondaje validate` pass.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **T-052 (modes):** wire the two sets of keys by `--mode`. Pre-launch:
+  `site.prelaunch_banner`, `site.right_of_reply`, `grade.internal`,
+  `grade.internal_title`, `grade.internal_long`; the production placeholder
+  `site.placeholder_title` / `site.placeholder_body`. Public: no banner,
+  `site.right_of_reply_public` + `site.right_of_reply_link`,
+  `grade.public_title`, `grade.public_long`, `grade.reply_line` +
+  `grade.reply_link` (T-053's record). `site.data_date` is ready for the
+  `data_date` of ADR-0019 D3.
+- **T-055:** build on `[preview]`, `[caption]`, `[caveat_band]` (one wording
+  per metric in sharing.md §13.3); §8.3's single-finding headline and §11's
+  "grades are not shared until Q4" still predate ADR-0016 and Q4.
+- **The task that brings `pres-2024-r1` into the analysis (ADR-0020):** use
+  `election_names.presidential_annulled`, `election_short.presidential_annulled`,
+  `caveat_band.annulled` and `methodology.s_elections_body_split` (they exist,
+  unused, because `prep` carries no status yet).
+- **One list everywhere:** `report.BANNED_WORDS` / `BANNED_JUDGEMENTS`
+  (`src/sondaje/report.py`) and `FORBIDDEN` in
+  `tests/test_metrics_accuracy_campaign.py` duplicate part of the file; point
+  them to `sondaje.wording.load().scan(text, langs=("en",))` (out of this
+  Scope: report code).
+- **A scan command for T-054:** `sondaje scan-wording <dir>` over built pages,
+  letters, CSV headers and image text, reusing `sondaje.wording`.
+- **Affiliation dates:** `explain.affiliation_since` shows the stored ISO
+  month ("din 2025-03"); format it as "din mar. 2025" in `trust_view.py`.
+- **Mock-ups** (`docs/ux/mockups/*.html`) still show "sondaje neobișnuit de
+  stabile" and "semnalat"; they are superseded and not redone.
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -216,7 +243,7 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
      them.
   5. **Methodology page:** question and answer; "Pe scurt" (six sentences);
      five parts in ADR-0016 order (against the result; context against the
-     other houses; the grade; certainty; data), 23 sections, each with a
+     other houses; the grade; certainty; data), 25 sections, each with a
      body (what and how to read, with the stored parameters), "Limite:", and
      links to the exact METHODOLOGY.md headings on the public repository
      (`routes.SPEC_URL`, `SPEC_HEADINGS`, `methodology_spec`; a test checks
@@ -267,14 +294,46 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   to the guidelines; `prototype.md` updated (flag term, methodology anchors).
 
 ### Next steps (updated with each commit)
-1. Run the full checks (`uv sync; uv run pytest; uv run ruff check .; uv run
-   ruff format --check .; uv run sondaje validate`).
-2. Write the owner's review sample (home, a pollster card, the grade block,
-   the methodology page) into the final report; apply the owner's changes
-   when the coordinator collects them.
-3. Fill in Follow-ups and Outcome; set `status: review`; rebase on
-   `origin/main` if it moved.
+1. Done: guidelines, excluded-words file and scan, every locale section,
+   the methodology page, sharing.md section 13; full checks pass.
+2. Waiting: the owner's review of the sample (Outcome); apply the changes the
+   coordinator collects, on this branch.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+**Status: review** (the owner's sample review is still to come; see below).
+
+- **Delivered:**
+  - `docs/ux/copy-guidelines.md`: the reader and the form of address, a
+    glossary of 30 concepts tied to METHODOLOGY IDs, numbers and dates,
+    uncertainty and missing data, the excluded words, names (pooled label,
+    annulled round), grade wording in both modes, the methodology page
+    structure, a checklist for new strings.
+  - `src/sondaje/excluded_words.toml` + `src/sondaje/wording.py`: one
+    machine-readable list (46 terms, 6 characters including the cedilla
+    forms, 6 allowed phrases) and a scanner; both neutral-language tests use
+    it; `tests/test_wording.py`.
+  - `ro.toml`: all 40 sections reviewed, 143 strings rewritten, 139 added
+    (pre-launch / public grade and banner copy, `[share]`, `[reuse]`,
+    `[caveat_band]`, `[preview]`, `[caption]`, the methodology page),
+    `{n:de}` for Romanian counts.
+  - The "Cum măsurăm" page: summary, five parts, 25 sections with limits
+    and links to the exact METHODOLOGY.md headings; tests for the spec
+    anchors and for every `/metodologie/#…` link.
+  - `docs/ux/sharing.md` §13 points to the keys; `visual-language.md` §8,
+    `prototype.md` and `storyboard.md` aligned.
+- **Key commits:** `T-051: one excluded-words file …` (74f617e),
+  `T-051: copy guidelines, reviewed ro.toml, layered methodology page`
+  (35ac62b), and the wording fixes and review commit after it.
+- **Checks:** `uv run pytest` 806 passed; `uv run ruff check .` and
+  `uv run ruff format --check .` clean; `uv run sondaje validate` 0 errors
+  (103 existing warnings); `uv run sondaje site` writes 138 pages; the scan
+  finds no excluded word on any page.
+- **Owner review sample** (to collect in one form): home `/`, the AtlasIntel
+  card `/institute/atlasintel/` (lead, verdict lines, behaviour block), the
+  grade block on the same card (`#nota`) and Verifield's "Fără notă
+  deocamdată" (`/institute/verifield/`), the methodology page
+  `/metodologie/`.
+- **Known limitations:** the mode switch is T-052's (both key sets exist);
+  the share/preview keys are unused until T-055; the annulled-round keys are
+  unused until `prep` carries `status`; "a pus constant {partid}" keeps the
+  ADR-0016 form without "pe" for candidates (open question).
