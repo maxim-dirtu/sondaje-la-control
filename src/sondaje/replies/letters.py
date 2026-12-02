@@ -8,6 +8,8 @@ that a letter says exactly what the card says.
 """
 
 import datetime as dt
+import hashlib
+import json
 import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -24,6 +26,23 @@ from sondaje.site.fmt import Locale
 REPO_URL = "https://github.com/maxim-dirtu/sondaje-la-control"
 PROCEDURE_URL = f"{REPO_URL}/blob/main/docs/RIGHT_OF_REPLY.md"
 REVIEW_PASSED = "passed"
+SITE_KEYS = (
+    "site.brand",
+    "grade.label",
+    "grade.label_final",
+    "grade.insufficient",
+    "states.no_grade",
+    "states.no_grade_reason",
+    "states.certainty_low",
+    "states.certainty_medium",
+    "states.certainty_high",
+    "common.list_sep",
+    "common.list_and",
+    "common.months",
+    "common.count_linker",
+    "common.na",
+)
+"""The site locale strings that a letter can contain (the card's grade wording, lists, dates)."""
 
 
 def data_url(pollster_id: str, ref: str = "main") -> str:
@@ -97,8 +116,24 @@ class Letters:
 
     @property
     def reviewed(self) -> bool:
-        """Whether T-054 stage 1 passed the texts (``[review] status``)."""
-        return self.strings.get("review", {}).get("status") == REVIEW_PASSED
+        """Whether T-054 stage 1 passed these exact texts.
+
+        ``[review] status`` is "passed" and ``reviewed_digest`` is the :meth:`texts_digest` of the
+        current texts, so that a text changed after the review counts as not reviewed.
+        """
+        review = self.strings.get("review", {})
+        return (
+            review.get("status") == REVIEW_PASSED
+            and review.get("reviewed_digest") == self.texts_digest()
+        )
+
+    def texts_digest(self) -> str:
+        """SHA-256 of every text a letter can contain: ``letters_ro.toml`` without ``[review]``
+        and the :data:`SITE_KEYS` of the site locale."""
+        letters = {key: value for key, value in self.strings.items() if key != "review"}
+        site = {key: self.site.raw(key) for key in SITE_KEYS}
+        payload = json.dumps({"letters": letters, "site": site}, ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     # --- shared values -------------------------------------------------------------------------
 

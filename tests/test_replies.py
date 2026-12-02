@@ -88,6 +88,7 @@ def reviewed_letters() -> Letters:
     text = resources.files("sondaje.replies").joinpath("letters_ro.toml").read_text("utf-8")
     strings = tomllib.loads(text)
     strings["review"]["status"] = "passed"
+    strings["review"]["reviewed_digest"] = Letters(strings).texts_digest()
     return Letters(strings)
 
 
@@ -273,10 +274,15 @@ def test_recording_needs_reviewed_letters_and_a_clean_build(
         "brand": "Sondaje la Control",
         "notice_date": SENT,
     }
-    unreviewed = Letters.load()
+    unreviewed = reviewed_letters()
+    unreviewed.strings["review"]["status"] = "pending"
     prepared = command.prepare(**kwargs, version=VERSION, letters=unreviewed)
     with pytest.raises(command.ReplyError, match="T-054 stage 1"):
         command.record_notices(prepared, data.root, unreviewed)
+    changed = reviewed_letters()
+    changed.strings["reminder"]["subject"] += "!"
+    with pytest.raises(command.ReplyError, match="changed after the review"):
+        command.record_notices(prepared, data.root, changed)
     dirty = command.prepare(**kwargs, version=f"{VERSION}-dirty", letters=reviewed_letters())
     with pytest.raises(command.ReplyError, match="clean, committed build"):
         command.record_notices(dirty, data.root, reviewed_letters())
@@ -399,11 +405,16 @@ def test_letters_use_neutral_language_and_comma_below() -> None:
 
 
 def test_letters_are_marked_for_the_t054_review() -> None:
-    review = Letters.load().strings["review"]
+    """A passed review holds only for the texts it reviewed (``reviewed_digest``)."""
+    letters = Letters.load()
+    review = letters.strings["review"]
     assert review["status"] in ("pending", "passed")
     assert "T-054 stage 1" in resources.files("sondaje.replies").joinpath(
         "letters_ro.toml"
     ).read_text("utf-8")
+    if review["status"] == "passed":
+        assert letters.reviewed, "a letter text changed after T-054 stage 1: review it again"
+        assert re.fullmatch(r"[0-9a-f]{7,40}", review["reviewed_commit"])
 
 
 def test_every_letter_renders_without_a_missing_placeholder() -> None:

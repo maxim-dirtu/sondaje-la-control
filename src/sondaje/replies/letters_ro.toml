@@ -19,13 +19,17 @@
 
 # T-054 stage 1 (the wording scan and the adversarial review by a second model) checks these
 # texts before any notice goes out. `sondaje reply-notice --record` refuses to record a notice
-# until `status` is "passed". T-054 sets status, the date and the commit it reviewed, and logs
-# its findings in docs/legal/adversarial-review.md. Any later change to a text needs a new
-# stage-1 review of the changed text (RIGHT_OF_REPLY.md §4).
+# until `status` is "passed" and `reviewed_digest` equals the digest of the current texts
+# (sondaje.replies.letters.Letters.texts_digest: this file without [review], plus the site
+# locale strings a letter quotes). T-054 sets the status, the date, the commit whose texts it
+# reviewed and their digest, and logs its findings in docs/legal/adversarial-review.md. Any
+# later change to a text changes the digest, so the review no longer holds until the changed
+# text is reviewed again (RIGHT_OF_REPLY.md §4; test_letters_are_marked_for_the_t054_review).
 [review]
 status = "pending"
 reviewed_on = ""
 reviewed_commit = ""
+reviewed_digest = ""
 
 # --- 1. The notification -----------------------------------------------------------------------
 
