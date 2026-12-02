@@ -8,6 +8,8 @@ that a letter says exactly what the card says.
 """
 
 import datetime as dt
+import hashlib
+import json
 import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -17,17 +19,40 @@ from typing import Any
 
 from sondaje import replies
 from sondaje.replies.findings import Finding
+from sondaje.replies.version import DIRTY
 from sondaje.site import routes
 from sondaje.site.fmt import Locale
 
 REPO_URL = "https://github.com/maxim-dirtu/sondaje-la-control"
 PROCEDURE_URL = f"{REPO_URL}/blob/main/docs/RIGHT_OF_REPLY.md"
 REVIEW_PASSED = "passed"
+SITE_KEYS = (
+    "site.brand",
+    "grade.label",
+    "grade.label_final",
+    "grade.insufficient",
+    "states.no_grade",
+    "states.no_grade_reason",
+    "states.certainty_low",
+    "states.certainty_medium",
+    "states.certainty_high",
+    "common.list_sep",
+    "common.list_and",
+    "common.months",
+    "common.count_linker",
+    "common.na",
+)
+"""The site locale strings that a letter can contain (the card's grade wording, lists, dates)."""
 
 
-def data_url(pollster_id: str) -> str:
-    """The house's poll files on the public repository (polls, toplines, sources)."""
-    return f"{REPO_URL}/tree/main/data/polls/{pollster_id}"
+def data_url(pollster_id: str, ref: str = "main") -> str:
+    """The house's poll files on the public repository (polls, toplines, sources) at ``ref``."""
+    return f"{REPO_URL}/tree/{ref}/data/polls/{pollster_id}"
+
+
+def spec_url(ref: str = "main") -> str:
+    """METHODOLOGY.md on the public repository at ``ref``."""
+    return f"{REPO_URL}/blob/{ref}/docs/METHODOLOGY.md"
 
 
 @dataclass(frozen=True)
@@ -59,6 +84,12 @@ class Notice:
         return self.data_version.split(".", 1)[0]
 
     @property
+    def ref(self) -> str:
+        """The commit of ``data_version``, so that the data and spec links show what was sent."""
+        _, _, commit = self.data_version.partition(".")
+        return commit.removesuffix(DIRTY) or "main"
+
+    @property
     def pollster_url(self) -> str:
         return self.preview_url.rstrip("/") + routes.pollster(self.pollster_id)
 
@@ -85,8 +116,24 @@ class Letters:
 
     @property
     def reviewed(self) -> bool:
-        """Whether T-054 stage 1 passed the texts (``[review] status``)."""
-        return self.strings.get("review", {}).get("status") == REVIEW_PASSED
+        """Whether T-054 stage 1 passed these exact texts.
+
+        ``[review] status`` is "passed" and ``reviewed_digest`` is the :meth:`texts_digest` of the
+        current texts, so that a text changed after the review counts as not reviewed.
+        """
+        review = self.strings.get("review", {})
+        return (
+            review.get("status") == REVIEW_PASSED
+            and review.get("reviewed_digest") == self.texts_digest()
+        )
+
+    def texts_digest(self) -> str:
+        """SHA-256 of every text a letter can contain: ``letters_ro.toml`` without ``[review]``
+        and the :data:`SITE_KEYS` of the site locale."""
+        letters = {key: value for key, value in self.strings.items() if key != "review"}
+        site = {key: self.site.raw(key) for key in SITE_KEYS}
+        payload = json.dumps({"letters": letters, "site": site}, ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     # --- shared values -------------------------------------------------------------------------
 
@@ -98,8 +145,8 @@ class Letters:
             "preview_url": notice.preview_url,
             "pollster_url": notice.pollster_url,
             "methodology_url": notice.methodology_url,
-            "spec_url": routes.SPEC_URL,
-            "data_url": data_url(notice.pollster_id),
+            "spec_url": spec_url(notice.ref),
+            "data_url": data_url(notice.pollster_id, notice.ref),
             "procedure_url": PROCEDURE_URL,
             "data_version": notice.data_version,
             "data_date": date(notice.data_date),
@@ -127,6 +174,8 @@ class Letters:
                 "grade_line.graded",
                 label=self.site(key, grade=values["grade"]),
                 certainty=self.site(f"states.certainty_{values['certainty']}"),
+                pollster=notice.pollster,
+                n=int(values.get("n_elections", "0")),
             )
         if status == "no_grade_yet":
             reason = self.site(
@@ -148,7 +197,12 @@ class Letters:
         changed_categories: Iterable[str] = (),
     ) -> Letter:
         values = self._common(notice)
+        findings = list(findings)
         values["grade_line"] = self.grade_line(notice, findings, min_elections)
+        graded = any(f.kind == "grade_status" and f.value == "graded" for f in findings)
+        values["grade_note"] = self.t(
+            "grade_note.graded" if graded else "grade_note.ungraded", **values
+        )
         if notice.kind == "initial":
             subject = self.t("notification.subject_initial", **values)
             context = self.t("notification.context_initial", **values)
@@ -179,6 +233,9 @@ class Letters:
         statement_words: int | None = None,
     ) -> Letter:
         values = self._common(notice)
+        reply_types = list(reply_types)
+        if "no_comment" in reply_types and len(reply_types) > 1:
+            raise ValueError("'no_comment' cannot be acknowledged together with another reply type")
         values["reply_date"] = self.site.date(reply_date.isoformat())
         answer_by = reply_date + dt.timedelta(days=replies.ANSWER_DAYS)
         values["answer_by"] = self.site.date(answer_by.isoformat())

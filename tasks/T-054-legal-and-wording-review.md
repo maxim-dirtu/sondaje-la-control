@@ -1,11 +1,11 @@
 ---
 id: T-054
 title: "Pre-launch wording and risk review: automated scan, checklists, risk register, adversarial review, owner sign-off"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-051, T-053, T-055, T-056, T-057, T-058]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-054-stage1-letters
 methodology: []
 created: 2026-12-02
 updated: 2026-12-02
@@ -129,7 +129,7 @@ and T-059 launches that release.
 4. **The form of the sign-off record** in a public repository.
 
 ## Acceptance criteria
-- [ ] Stage 1: the right-of-reply texts pass the scan and the adversarial
+- [x] Stage 1: the right-of-reply texts pass the scan and the adversarial
       review, with the findings applied, before the notices go out.
 - [ ] The automated scan runs in CI or as a test, covers text and image text,
       and passes on the public-mode build.
@@ -146,6 +146,23 @@ and T-059 launches that release.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **AGENTS.md §8 (shared, coordinator):** add `uv run sondaje wording-scan`
+  (the pre-launch scan; `--out <dir>` writes the filled-in texts), next to
+  T-053's `reply-notice`, `reply-check` and `reply-letter`.
+- **Reply record (T-053 area, DATA_MODEL §11 is shared):** a validation rule
+  that `no_comment` is never combined with another type in `reply_types`.
+  The letters already refuse to acknowledge such a row (adversarial finding 2).
+- **Update letter:** quote the previously notified grade line next to the
+  current one, so a house sees what changed without opening the preview
+  (finding 25, rejected for stage 1). A text change: it needs a stage-1 review.
+- **T-058:** the privacy note names who processes the reply correspondence
+  (mail provider, the coordinator agent and its model provider) and what the
+  preview's access service logs (risk entries R-S1-01, R-S1-02); the letter
+  can then link it (a text change: stage-1 review).
+- **T-052:** render `reply.open` only in pre-launch mode (already in the T-053
+  slot spec; adversarial finding 22 relies on it).
+- **Procedure:** how an erratum that a house publishes after the fact is
+  handled (R-S1-06).
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -166,7 +183,133 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   instead of by a lawyer, so the task runs in two stages (letters first).
 - 2026-12-02 (coordinator), **owner decision on PR #53:** the two stages are
   approved (stage 1, the letters, right after T-053).
+- 2026-12-02 (agent, claude-opus): **stage 1 started** on
+  `task/T-054-stage1-letters`, branched from `origin/main` (`fce1469`, T-051,
+  T-053 and T-067 merged). Read: AGENTS, PLAN Phase 5, T-053 (Log, Outcome,
+  owner decisions on PR #60), RIGHT_OF_REPLY.md, `letters_ro.toml`, the copy
+  guidelines, `excluded_words.toml`, `sondaje.wording`, ADR-0003, 0010, 0013,
+  0019 D4, 0020.
+  **Next steps:** the scan of the rendered letters; the adversarial review
+  (gpt-6.1-sol); fixes; the `[review]` mark; Log and stage 1 outcome.
+- 2026-12-02 (agent), **stage 1 decisions:**
+  1. **The scan (point a, first version): `sondaje wording-scan`**
+     (`src/sondaje/wording_scan.py`, `tests/test_wording_scan.py`). It
+     renders every letter variant for every house of the current `build/`
+     (initial and update notification, reminder, acknowledgement with the
+     three text types, "no comment", a late too-long statement) and the
+     card's reply copy, and checks the **filled-in** text: the T-051
+     excluded words and characters; a grade without "provizorie" or without
+     its certainty in the line; a value in p.p. without an interval, "≈" or
+     the no-interval wording; an e-mail address or a Romanian phone number;
+     an unfilled placeholder, `None` or `nan`; a `{n:de}` with no noun after
+     it. The templates are scanned too, with placeholders removed. The check
+     words come from the site locale (`grade.label`, `states.certainty_*`),
+     so they follow the copy. A source is a function yielding texts
+     (`SOURCES`), so stage 2 adds pages, images and exports without a new
+     command. A command rather than only a test, so T-059 and the deploy can
+     run it on a given build; the test runs it on the real pipeline output.
+     The rendered notification and reminder are byte-identical to the
+     `reply-notice` dry run (checked for the four houses).
+  2. **The reviewer (point d): `gpt-6.1-sol`**, a different model family
+     from the letters' author and this agent (`claude-opus`). Inputs: only
+     the rendered letters of the four houses, the copy guidelines, ADR-0003,
+     ADR-0010 and a brief (six categories, severity, exact text, suggested
+     fix), in a folder outside the repository; it was told to open nothing
+     else and to follow no link. Three rounds: the full texts (26 findings),
+     the changed texts (verdicts and 2 new findings), and the last changed
+     lines (confirmation, no new finding), so that the reviewed commit is
+     the commit of the final texts.
+  3. **What was fixed and what went to the owner.** A finding was fixed when
+     the letter could say what the procedure already does, or with a small
+     clarification of the procedure (RIGHT_OF_REPLY.md updated: pinned data
+     link, access help, extension until the deadline inclusive, wider
+     correction, only the marked statement published, edited text sent
+     before publication). A finding that needs a new commitment of the
+     project (a date for publishing a late reply, settling corrections
+     before launch, a time to check an edited statement) went to the owner
+     as an open question with a recommended default, and to the risk
+     register. Findings against owner decisions (materiality by category,
+     PR #60) or the T-053 slot spec were rejected with that reason.
+  4. **Code beside the copy**, needed by the fixes: a grade note per state
+     (Verifield has no grade), the number of elections in the grade line,
+     the data and spec links at the commit of `data_version` (`main` moves
+     during the 14 days: T-068 adds Verifield polls in parallel), and the
+     acknowledgement refusing `no_comment` with another type.
+  5. **The review mark.** `reviewed_commit = "c03b5e6"`, the commit of the
+     texts the reviewer read last (round 3); later commits change no text.
+     The code did not compare the reviewed commit with the texts, so a
+     `reviewed_digest` was added: the SHA-256 of `letters_ro.toml` without
+     `[review]` plus the site locale strings a letter quotes
+     (`Letters.texts_digest`). `Letters.reviewed` needs status "passed" and
+     a matching digest, so a changed text blocks `reply-notice --record` and
+     fails `test_letters_are_marked_for_the_t054_review`. A digest rather
+     than a git comparison, so it holds without git history; the digest is
+     the same at `c03b5e6` and at the marking commit (checked with
+     `git show`).
+- 2026-12-02 (agent), **scan and review results:** the scan found one
+  problem itself ("peste limita de 300 de.", fixed `1c725b0`); the agent's
+  own reading one (`reply.no_text`); the reviewer 26 + 2. Final scan: 30
+  texts (28 filled in, 2 templates), 0 issues. Every finding is fixed,
+  rejected with a reason, or in `docs/legal/risk-register.md` (stage-1 part,
+  R-S1-01 to R-S1-09); details in `docs/legal/adversarial-review.md`.
+  **Next steps (stage 2, new branch once T-055 to T-058 are merged):**
+  1. Extend `sondaje wording-scan` with the public-mode pages (text,
+     `og:title`, `og:description`), captions, CSV headers and caveat
+     columns, image text (T-055) and exports (T-056); run it in CI.
+  2. The checklist per page type and image type (point b), in this Log.
+  3. The full risk register (point c), including a mitigation or the owner's
+     acceptance for R-S1-01 to R-S1-09.
+  4. The adversarial review of the pages, images, exports, the journalist
+     page and the privacy note, by a model that wrote none of that copy.
+  5. Review the card's `[reply]` copy again with the pages, and
+     `grade.reply_line` / `site.right_of_reply_public` (R-S1-07).
+  6. The sign-off record (point e).
+  7. If the owner's answers to Q1 to Q3 change a letter: a short stage-1
+     round on the changed sentences first (the digest enforces it).
+- 2026-12-02 (coordinator): stage 1 review passed (865 passed; ruff, format,
+  `validate --against main` 0 errors; `wording-scan` after `pipeline`: 30
+  texts, 0 issues), also on a throw-away merge with T-068. Spot check:
+  finding 3's fixed sentence is in `[notification] body`; `[review]` holds
+  status "passed", the commit and the digest.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
 known limitations.
+
+### Stage 1 outcome (2026-12-02; the task stays `in-progress`)
+**Delivered:** the right-of-reply letters pass the wording scan and the
+adversarial review, with the findings applied; `letters_ro.toml [review]
+status = "passed"`.
+- **Scan:** `uv run sondaje wording-scan` (`src/sondaje/wording_scan.py`,
+  registered in `cli.py`; `tests/test_wording_scan.py`, 11 tests). Final
+  result on the real build: 30 texts (28 filled in for the four houses, 2
+  template files), 0 issues.
+- **Review:** `docs/legal/adversarial-review.md` (reviewer `gpt-6.1-sol`,
+  three rounds, 26 + 2 findings plus one scan and one own finding, each
+  fixed, rejected with a reason, or in the register);
+  `docs/legal/risk-register.md` (stage-1 part, R-S1-01 to R-S1-09).
+- **Letters** (`letters_ro.toml`) and card copy (`ro.toml [reply]`: `open`,
+  `no_reply`, `no_text`) changed; `letters.py`: grade note per state,
+  elections count in the grade line, links at the notified commit,
+  `no_comment` alone, `reviewed_digest`; `docs/RIGHT_OF_REPLY.md` follows
+  (v1.1, changelog); `tests/test_replies.py` adjusted and extended.
+- **Checks:** `uv sync`; `uv run pytest` 865 passed; `uv run ruff check .`
+  clean; `uv run ruff format --check .` clean; `uv run sondaje validate` 0
+  errors, 103 warnings (all pre-existing); `validate --against origin/main`
+  0 errors.
+- **Key commits:** `7c50076` (start), `1c725b0` (scan; dangling "de"),
+  `4b6da89` (round-1 fixes), `c03b5e6` (round-2 fixes; the reviewed texts),
+  `fd7cb9b` (review digest), `ffe86ca` (review record and risk entries),
+  `3cb92e4` (review mark), and the Log/Outcome commit.
+- **Open questions for the owner** (each changes a letter only if the owner
+  chooses it; a changed sentence then gets a short stage-1 round):
+  Q1 a date for publishing a late statement (default: within 7 days of
+  receipt); Q2 settle corrections and objections received in time before
+  launch (default: yes); Q3 time to check an edited statement (default: 3
+  working days unless the house confirms earlier).
+- **Known limitations:** the scan covers the letters and the card's reply
+  copy only (pages, images, exports are stage 2); its uncertainty check is
+  line-based and its contact check knows e-mail addresses and Romanian
+  phone numbers only; the digest covers the letters, not the card's
+  `[reply]` copy (reviewed again with the pages in stage 2). No text is
+  "legally safe": the register lists risks, not legal conclusions.

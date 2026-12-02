@@ -1,8 +1,9 @@
 # Right of reply for pollsters
 
-**Status:** v1, T-053 (2026-12-02). The three letters are **drafts until T-054
-stage 1 passes them** (the wording scan and the adversarial review by a second
-model). Nothing is sent before that.
+**Status:** v1.1, T-053 (2026-12-02), wording checked by T-054 stage 1
+(2026-12-02: the wording scan and the adversarial review by a second model,
+[adversarial-review.md](legal/adversarial-review.md)). A later change to a
+letter needs a new stage-1 review of the changed text (§4).
 
 Every house named on the site sees its findings and its provisional grade
 before they are published, and can reply. This document is the procedure: the
@@ -57,15 +58,24 @@ others; its letter says that it has no grade yet and why.
   certitudine medie." or "Fără notă deocamdată. O notă cere sondaje finale la
   cel puțin 3 alegeri. …" (copy-guidelines §8);
 - **its data and sources**: the link to `data/polls/<pollster_id>/` on the
-  public repository, where every poll has its original publication and an
-  archived copy;
+  public repository **at the commit of the notified `data_version`** (so the
+  link shows what was sent even if `main` moves during the period), where
+  every poll has its original publication and its Web Archive copy;
 - **the methodology**: the public page "Cum măsurăm" on the preview, and the
   full specification (METHODOLOGY.md, in English);
-- **what the grade means and does not mean**: a deviation shows how much and
-  in which direction a poll was away from the result, with a 90% interval; it
-  does not show why, and says nothing about the house's motives; the grade is
-  provisional, rests on few elections, and changes as elections are added;
-- **the `data_version`** of the build the preview shows, and the deadline.
+- **what the grade means and does not mean**: the results are preliminary; a
+  deviation shows how much and in which direction a poll was away from the
+  result, with its uncertainty (a 90% interval, or the note that there is no
+  interval yet); it does not show why, and says nothing about the house's
+  motives or its future polls; the grade is provisional, rests on few
+  elections, changes as elections are added, and covers only the polls
+  analysed, not the house's work as a whole (a house without a grade is told
+  so, and that the other houses' grades are provisional);
+- **the `data_version`** of the build the preview shows, and the deadline;
+- **access help**: if the house cannot log in, or colleagues work on the
+  reply, the owner adds their addresses to the access policy or sends the
+  PDF below; after the period the addresses are removed, and access is given
+  again on request.
 
 No PDF is attached. If a house cannot open the preview, the owner sends, on
 request, a PDF of its card printed from the browser (the footer carries the
@@ -98,7 +108,7 @@ Then, counted in calendar days from the day the notices are sent (day 0):
 | 14 | | **Deadline**, inclusive (end of the day, Romanian time). |
 | 15 | coordinator | Records the outcome of each notice (`replied` or `no_reply`). Starts the follow-ups: correction tasks (§5.1), answers to objections (§5.2, within 10 days of receipt), statements ready for the site (§5.3). |
 | 15+ | coordinator | `uv run sondaje reply-check` on the corrected build. A material change for a house (§8) means an **update notice** to that house, with a new 14-day period, before the launch. |
-| end of the last period | owner | Removes the contacts from the access policy ([deploy.md](deploy.md) step 4.3). |
+| end of the last period | owner | Removes the contacts from the access policy ([deploy.md](deploy.md) step 4.3); gives access again to a house that asks (the letter offers it). |
 
 The 14 days run while T-055 to T-058 are built (PLAN, owner action 2). After
 the period: T-054 stage 2 reviews everything, including the published replies,
@@ -114,8 +124,9 @@ The earliest launch is day 15 with no material change; with an update notice,
 - **One reminder**, on day 7, only to a house that has not replied. Its text is
   §4's reminder. The coordinator records `reminder_date`; `reply-check` lists
   the reminders that are due.
-- **One extension**, if the house asks before the deadline: at most 7 more
-  days, granted by the owner. The new deadline goes in the record with the
+- **One extension**, if the house asks by the deadline (the deadline day
+  included): at most 7 more days, granted by the owner, who confirms the new
+  deadline in writing. The new deadline goes in the record with the
   request date in `notes` (R-111). An extension moves the earliest launch.
 - A reply **after the deadline** is still taken: it is recorded (`replied`,
   with its late `reply_date`), acknowledged, and what is published from it
@@ -156,7 +167,8 @@ A reply is an email to the owner, in Romanian or English. It can contain any
 mix of the four types recorded in `reply_types`:
 
 ### 5.1 A data correction (`data_correction`)
-The house says that a value differs from its publication.
+The house says that a piece of information (a value, a date, a detail of a
+poll) differs from its publication, or that a poll is missing.
 1. The coordinator opens a correction task (an ID it assigns) that re-checks
    the value against the **original** publication and the archived copy
    (AGENTS §6). The house's word alone does not change data.
@@ -186,11 +198,14 @@ The house disagrees with how something is measured.
   version within the limit, or for a link to the full text published on its
   own site (we show the link, `reply_url`). Until then the statement is not
   shown (`published = false`).
+- **Only the statement is published**: if a reply mixes types, the house marks
+  the text to publish with "Declarație"; the rest of the email, the signature
+  and attachments are never published.
 - **The only edits:** contact details and personal data of private persons
   (not of public figures acting in their public role) are removed and marked
-  "[…]", and the house is told. If the owner declines to publish a statement
-  for another reason, the house is told why and may send a new version; the
-  reason goes in `notes`.
+  "[…]", and the house is sent the edited text before publication. If the
+  owner declines to publish a statement for another reason, the house is told
+  why and may send a new version; the reason goes in `notes`.
 - A statement is the house's text, not ours: it is not scanned for our
   excluded words, and the site marks it as a quotation.
 
@@ -299,7 +314,8 @@ the preview, for example `https://prelaunch.<project>.pages.dev`.
       address published on its site. Keep the addresses outside the
       repository.
    2. Add each address to the access policy ([deploy.md](deploy.md) step 4.3)
-      and check with a private window that the preview asks for a code.
+      and check with a private window that the preview asks for a code. Add
+      a colleague's address when a house asks (the letter offers it).
    3. Send each house its `notification.txt`: the first line is the subject,
       the rest is the body. Use the project's mailbox, one email per house,
       all on the same day. Keep the sent emails.
@@ -374,3 +390,10 @@ The five decisions of T-053 (reasons in the task's Log):
 
 Changelog:
 - 2026-12-02 (T-053): first version.
+- 2026-12-02 (T-054 stage 1): the letters changed after the wording scan and
+  the adversarial review ([adversarial-review.md](legal/adversarial-review.md)):
+  §1 (pinned data link, what the results and the grade do not show, access
+  help), §2 (access again on request), §3 (extension requests until the
+  deadline inclusive, confirmed in writing), §5.1 (wider data correction),
+  §5.3 (only the marked statement is published; the edited text is sent
+  before publication).
