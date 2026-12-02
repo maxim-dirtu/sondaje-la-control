@@ -83,6 +83,74 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (coordinator): task created from T-061's coverage inventory
   (owner approval, 2026-12-02). Model: Opus (media-only sources, provenance
   judgment), second double-entry pass on Sonnet.
+- 2026-12-02, **setup.** Branch `task/T-068-polls-verifield-backfill` from
+  `origin/main` (`fce1469`), worktree `E:\Projects\sondaje-wt\T-068`. `data/raw/` was
+  empty; the already archived documents (`verifield-doc-003`, `-005`, `-007`) were not
+  archived again (re-archiving changed HTML would update their manifest rows, which the
+  `parl-2024-cd` polls use); they were read from their Wayback snapshots.
+- 2026-12-02, **discovery.** Sources searched:
+  (1) EN Wikipedia "Opinion polling for the 2024 Romanian presidential election" (raw
+  wikitext; index only): Verifield for USR "Aug 2024" (Libertatea), 7-9 Oct (ProTV),
+  1-6 Nov (HotNews), 8-14 Nov (Libertatea, n = 968), 20-21 Nov (HotNews);
+  (2) RO and EN Wikipedia search for "Verifield" (presidential, European, local and Bucharest
+  pages): the RO European-election page lists a Verifield **Bucharest** poll of 2-9 Mar 2024
+  (aktual24.ro), and the local-election pages a Bucharest poll of 10-17 Apr 2024 (G4Media);
+  (3) sondajeromania.ro `/institute/verifield` (no 2024 poll listed) and `/sondaje/2024`
+  (no Verifield);
+  (4) the T-061 inventory rows and every article they point to (images and links read);
+  (5) web searches: Verifield by month (Aug, Sep, Oct, Nov 2024), the 15-30 Aug figures, the
+  20-21 Nov figures, USR press releases (Agerpres), "sondaj intern USR".
+  **Found outside T-061's list:** the Ziare.com article of 2024-09-12 09:04 (first
+  publication of the 15-30 Aug poll, 7 candidates), the presidential slides embedded in the
+  Libertatea (Aug), Digi24 (Oct), HotNews (1-6 Nov) and Libertatea (20-21 Nov) articles, the
+  Libertatea article of 2024-11-22, and the **Verifield/USR PDF** linked by B1TV
+  ("sondajul integral", Google Drive: methodology page plus a chart with the 1-6 and
+  8-14 Nov waves). No other wave was found (none in Sep or late Oct 2024). Media reprints
+  of polls already captured from a closer source were not added (owner decision, T-066):
+  Libertatea 2024-10-14, Euronews 2024-10-15, zch.ro, bunaziuamaramures.ro, ziaruldeiasi.ro.
+  USR's own press release of 2024-11-22 on Agerpres (dates, n, CATI, MoE; Lasconi and
+  Simion 19%, Ciucă 8.6% only) was read but not archived (the client is stated by the
+  archived Libertatea article too).
+- 2026-12-02, **ep-2024 confirmed: no national Verifield poll.** The two Verifield
+  publications of the window are Bucharest-only surveys commissioned by Nicușor Dan:
+  2-9 Mar 2024 (a Bucharest European question, slide "Vot Europarlamentare") and
+  10-17 Apr 2024 (mayor and General Council only). Both are listed under `ep-2024` as
+  `excluded` / `out_of_scope` (POLL_INGESTION §0.5 item 8; local questions left to T-062),
+  not archived, as T-066 did for the CURS Bucharest reports.
+- 2026-12-02, **discrepancy 1 (Aug 2024: one poll or two?) resolved: two polls.** The
+  Libertatea poll of 2024-08-28 (slide: Geoană 21.0, Ciolacu 17.2, Lasconi 15.3, Simion 14.1,
+  Șoșoacă 13.9, Ciucă 7.3, Diaconescu 6.0, Kelemen 2.3, Birchall 1.7, Altul 1.1; no dates)
+  and the 15-30 Aug poll (Ziare/Digi24 2024-09-12: Ciolacu 21.9, Geoană 17.8, Lasconi 16.3,
+  Simion 14.9, Șoșoacă 12.9, Ciucă 5.9, Diaconescu 5; n = 1793) differ in every value, and
+  the 15-30 Aug fieldwork ends after the 28 Aug publication, so the Libertatea poll cannot be
+  that survey. Both are recorded; the first with empty dates (R-86, POLL_INGESTION §0.5
+  item 9, as T-015 did for its parliamentary question).
+- 2026-12-02, **discrepancy 2 (aktual24.ro HTTP 403) explained: not a Verifield row.** The
+  aktual24.ro row that T-061 took from Wikipedia is in `data/polls/sociopol/inventory.csv`
+  (Sociopol 7-9 Oct 2024), outside this task's scope; it was not changed. aktual24.ro
+  answers HTTP 200 today (checked 2026-12-02, also for that Sociopol URL), so the Sociopol
+  task can open it (Follow-ups). The only aktual24.ro Verifield publication is the Bucharest
+  article above.
+- 2026-12-02, **archive.** `verifield-doc-014` to `-023` (10 documents) with
+  `sondaje archive`; titles passed through Python `subprocess` (no PowerShell encoding).
+  Images (`-014`, `-017`, `-019`, `-022`) and the HotNews HTML (`-018`) are byte-identical to
+  their snapshots (`-017` and `-019` are existing captures of 2026-11-27 and 2026-02-12).
+  HTML `-015`, `-016`, `-020`, `-021` differ in bytes; each snapshot text was checked for the
+  figures, dates, n and client (manifest notes). The Drive PDF (`-023`): Save Page Now followed
+  the link to `drive.usercontent.google.com` and the tool did not find the snapshot under the
+  view link; the snapshot was downloaded, its SHA-256 equals the download's, and it was passed
+  with `--archive-url`. `sondaje archive` linked the Digi24 (2024-09-12) and B1TV URLs to the
+  stale pre-T-061 rows 10 and 11 too; both lines were restored byte-identical (T-070 handles
+  them).
+
+### Next steps
+1. Double entry (pass A Opus, pass B Sonnet) for the six presidential polls:
+   `-20240828` (doc-014), `-20240830` (doc-015 prose, doc-016), `-20241009` (doc-017),
+   `-20241106` and `-20241114` (doc-023 PDF chart; doc-018/-019 for 1-6 Nov metadata),
+   `-20241121` (doc-022, doc-021).
+2. Review against the originals, write polls/poll_results, move the inventory rows to
+   `verified` / `excluded duplicate`.
+3. Build identity check, checks, Outcome.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
