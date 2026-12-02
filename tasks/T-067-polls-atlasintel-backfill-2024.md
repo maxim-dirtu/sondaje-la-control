@@ -80,6 +80,18 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   (owner approval, 2026-12-02). The one `ep-2024` poll is included here rather
   than in a task of its own. Model: Sonnet (follows T-012's protocol), second
   double-entry pass on Opus.
+- 2026-12-02, **setup.** Branch `task/T-067-polls-atlasintel-backfill` from
+  `origin/task/T-066-polls-curs-backfill` (PR #59 not merged yet; rebase on `main`
+  when it is). Worktree `E:\Projects\sondaje-wt\T-067`.
+- 2026-12-02, **data recorded (interim entry; see Next steps).** 4 polls
+  (`pres-2024-r1`: 9-12, 15-20 and 20-22 Nov 2024; `ep-2024`: 5-9 Apr 2024), 68 result
+  rows, 7 new archived documents (`atlasintel-doc-022` to `-028`), inventory
+  rows for every publication found, one `not_registered` entity_map row.
+
+### Next steps
+1. Build-identity check (`pipeline --site`, same `--build-dir`, with and without
+   this data), then the full Log (discovery, double entry, choices, gaps).
+2. Outcome, `status: review`, final checks.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
