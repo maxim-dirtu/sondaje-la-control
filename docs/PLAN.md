@@ -229,13 +229,13 @@ provisional grades, and "no grade yet" with its reason for Verifield.
 | T-050 | ADR: public web stack, hosting, deployment, pre-launch mode, image renderer, and measurement by Q6, with a spike that renders share images on Windows and Linux | none (M3, T-032 done) |
 | T-051 | Romanian copy guidelines, every site string reviewed, the public methodology page, and one excluded-words file for tests and CI | T-043 |
 | T-052 | Build the public site: one generator with pre-launch and public modes, every route (including the pooled findings), reply rendering, notice pages for retired URLs, licences, accessibility and performance, and a deploy workflow with a pre-launch preview | T-050, T-051, T-053 |
-| T-053 | Right-of-reply process: the procedure, the Romanian letters for the lawyer's review, the public reply record with the notified data version and a findings snapshot, and a check of a build against the last notice | T-043 |
-| T-054 | Legal and wording review: an automated scan, a checklist per page and image type, a risk register and a review pack for a Romanian lawyer (owner-arranged), the reviewed release recorded; findings applied | T-051, T-053, T-055, T-056, T-057, T-058 |
+| T-053 | Right-of-reply process: the procedure, the Romanian letters (checked by T-054's wording checks), the public reply record with the notified data version and a findings snapshot, and a check of a build against the last notice | T-043 |
+| T-054 | Pre-launch wording and risk review (no lawyer): an automated scan of every generated text and image, a checklist per page and image type, a risk register (each risk with a mitigation the project controls, or accepted by the owner), an independent adversarial review by a second model, and the owner's written sign-off on the reviewed release (commit and `data_version`); findings applied | T-051, T-053, T-055, T-056, T-057, T-058 |
 | T-055 | Share-ready pages: a preview contract per metric (reference, scope, uncertainty; result-first per ADR-0016), Open Graph metadata, `og.png` previews, share actions (public mode only), CI checks (I-020, I-021) | T-052 |
 | T-056 | Journalist toolkit: PNG/SVG and CSV exports with caveats and attribution, and the `/date/` page from an explicit allowlist; interactive embeds later (I-022) | T-052, T-055 |
 | T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections and versioning, a public changelog (I-023) | T-050, T-051, T-052, T-053 |
 | T-058 | Measuring visits, shares and reuse with host-level aggregate counts only (Q6), and the privacy note (I-024) | T-050, T-055 |
-| T-059 | Go-live: preconditions (Q1 name and domain, right-of-reply period ended, lawyer's sign-off), the mode switch, live checks, a tested way back to pre-launch | T-054, T-056, T-057, T-058 |
+| T-059 | Go-live: preconditions (Q1 name and domain, right-of-reply period ended, the owner's sign-off (T-054) on the launched release), the mode switch, live checks, a tested way back to pre-launch | T-054, T-056, T-057, T-058 |
 
 Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](decisions/0013-distribution-and-reuse.md)).
 
@@ -248,8 +248,13 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
   headers).
 - **Q1:** "Sondaje la Control" is the working name; the name and domain are
   decided before T-059.
-- **Legal:** T-054 prepares the pack, and a Romanian lawyer arranged by the
-  owner reviews before launch.
+- **Legal (revised 2026-12-02, afternoon): no lawyer.** This replaces the
+  earlier decision that a Romanian lawyer reviews before launch. T-054 is the
+  pre-launch gate instead: an automated scan, checklists, a risk register in
+  which every risk has a mitigation the project controls or is accepted by
+  the owner, an independent adversarial review by a second model, and the
+  owner's written sign-off on the reviewed release. The agents give no legal
+  advice.
 - **Parallel work:** at most **2 task agents at once**, so one site or docs
   slot and one data slot. The backfill (T-061) runs in the data slot.
 
@@ -259,13 +264,14 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
      it)
   2. T-050 (the ADR and spike)
   3. T-051 (copy)
-  4. T-053 (right of reply)
+  4. T-053 (right of reply), then T-054 stage 1 (the wording checks of the
+     letters, so that the notices can go out once the preview is online)
   5. T-052 (the site and its pre-launch preview)
   6. T-057
   7. T-055
   8. T-056
   9. T-058
-  10. T-054 (it waits in review for the lawyer)
+  10. T-054 (it waits in review for the owner's sign-off)
   11. T-059
 - **Data slot:**
   - T-061 starts with the registry, results and inventory work. It writes the
@@ -280,11 +286,14 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
 **Owner actions on the path:**
 1. Create the host account from `docs/deploy.md`, after T-050 and before
    T-052 deploys.
-2. Have the right-of-reply letters (T-053) reviewed by the lawyer early, so
-   that the notices go out as soon as the pre-launch preview (T-052) is
-   online and the 14-day period runs during T-055 to T-058.
+2. Send the right-of-reply notices as soon as T-053's letters pass the T-054
+   wording checks (scan and adversarial review of the letters) and the
+   pre-launch preview (T-052) is online, so that the 14-day period runs
+   during T-055 to T-058.
 3. Decide the name and domain (Q1) before T-059.
-4. Bring the T-054 pack to the lawyer.
+4. Sign off in writing the release that T-054 reviewed (its commit and
+   `data_version`), after reading the risk register and the adversarial
+   review's findings.
 
 **Decision point after T-061:** whether the launch waits until the backfill
 elections enter the analysis. They would change the grades, and every deploy

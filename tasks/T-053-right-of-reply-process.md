@@ -14,7 +14,7 @@ updated: 2026-12-02
 ## Goal
 A written, fair process by which every pollster named on the site sees its
 findings and provisional grade before launch and can reply. The texts sent
-are ready for the lawyer's review (T-054). Replies have a data format and a
+are ready for T-054's wording checks (its stage 1). Replies have a data format and a
 place on the site. The owner can run the process from the document alone.
 
 ## Context
@@ -31,7 +31,11 @@ place on the site. The owner can run the process from the document alone.
   add elections, and then the findings change. The process must say when a
   change triggers a new notice.
 - **Owner decisions (2026-12-02):**
-  - a Romanian lawyer reviews before launch, arranged by the owner (T-054);
+  - **no lawyer** (afternoon; this replaces the earlier lawyer review). The
+    letters are reviewed by T-054's wording checks: the automated scan and an
+    adversarial review by a second model, in T-054's stage 1, right after
+    this task is merged. The notices go out once they pass and the T-052
+    preview is online;
   - outreach (sending, phone calls) is the owner's.
 - **Public data versus private contacts.** The repository is public. Contact
   details must not go into it, even business ones: they stay with the owner.
@@ -85,7 +89,7 @@ place on the site. The owner can run the process from the document alone.
 **Out:**
 - Sending anything, collecting contacts, or the replies themselves (the
   owner's).
-- The legal review of the texts (T-054).
+- The wording checks of the texts (T-054, stage 1).
 - The corrections policy for readers (T-057), beyond linking to it.
 
 ## Decisions the task must make and log
@@ -122,6 +126,9 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   decisions: Q4 (grades by name at launch after the right-of-reply period);
   a Romanian lawyer reviews before launch (T-054); outreach is the owner's.
   Contact details stay out of the public repository.
+- 2026-12-02 (coordinator): owner decision (afternoon): no lawyer. The
+  letters are checked by T-054's wording checks (scan and adversarial
+  review, T-054 stage 1) instead of a lawyer's review.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
