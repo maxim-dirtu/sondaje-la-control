@@ -158,6 +158,40 @@ treatment: `prep` does not carry `status` today, so `annulled` by itself
 neither excludes nor down-weights anything. The treatment covers grade
 eligibility, a sensitivity run, and notices on the affected pages and
 exports.)
+- **Poll collection, per house** (sizes from the coverage summary in the Log):
+  CURS (ep-2024: 3 polls; pres-2024-r1: 5 polls, all 5 PDFs already archived),
+  Sociopol (ep-2024: 3; pres-2024-r1: 7–8, media-only), Verifield
+  (pres-2024-r1: 5–6, media-only), AtlasIntel (pres-2024-r1: 3; ep-2024: 1). The
+  AtlasIntel ep-2024 poll could be added to its pres-2024-r1 task. No Verifield
+  ep-2024 task is needed (no poll found).
+- **Stale inventory rows.** Before T-061, the poll tasks recorded the 2024
+  presidential publications as `excluded` / `out_of_scope` with an empty
+  `election_id` ("election not in the registry"): atlasintel row 4, sociopol
+  rows 12–19, verifield rows 10–13. T-061 left them unchanged, because changing
+  them would change the report's coverage table (the `(no election)` counts) and
+  break the byte-identical build. T-061 added new `pres-2024-r1` rows for the same
+  URLs. When pres-2024-r1 enters the analysis, the poll-collection tasks should
+  drop or re-point those rows (sociopol row 19, the annulled round 2, stays
+  `out_of_scope`).
+- **Entity colours** for the 10 new ep-2024 entities and for `mircea-geoana`
+  and `cristian-diaconescu` are empty (R-33 warnings), as for T-004's minor
+  entities.
+- **Endorsements in pres-2024-r1** are not recorded (only the BEC
+  `Apartenență`). Wikipedia and the media list others (for example Ludovic
+  Orban's withdrawal in favour of Elena Lasconi on 22 Nov 2024, while staying on
+  the ballot). They need sources.
+- **Polled names not on the ballot** (pres-2024-r1: e.g. Nicușor Dan, Gabriela
+  Firea, Dacian Cioloș in early polls; ep-2024: POT, PNȚCD, Pro România). The poll
+  tasks add an entity and a `not_registered` entity_map row when they meet them,
+  as T-004 did for 2025.
+- **DATA_MODEL §2.2 note:** `ingest-results` now has a per-bureau layout
+  (`county_pvs`) and `contestant_ids`. DATA_MODEL §6.8 says nothing about the
+  `source_url` differing by scope (ep-2024 cites the station file, the abroad
+  bureau's PV and the BEC scan). Consider a sentence in §6.8 (shared file, not in
+  scope).
+- **ep-2024 diaspora `registered_voters` = 0.** The abroad bureau's PV prints
+  `a = 0` (every voter abroad votes on supplementary lists, field b3). This is
+  published and kept, with a note. Turnout code must not divide by it.
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -165,6 +199,241 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   of EP 2024 and Presidential 2024 R1 for the 4 MVP houses now, and run it in
   parallel with Phase 5 (at most 2 task agents at once). The scope switch keeps
   the parallel site work stable.
+- 2026-12-02: Locked the task (branch `task/T-061-backfill-part1`, worktree
+  `sondaje-wt/T-061`). Phase A (data) first; the scope switch waits for T-047's
+  merge (merge gate).
+
+### Official results (Phase A)
+- **pres-2024-r1** fits the T-010 pipeline (`pv.json` with the BEC national PV,
+  the constituency PVs and the BEC PV PDF with a text layer). New `SOURCES` entry:
+  site `prezidentiale24112024`, BEC PV `pv_prsd_bec_gnrtd_1732629425.pdf`, BEC
+  report `https://prezidentiale2024.bec.ro/wp-content/uploads/2024/11/PV_RFT1.pdf`
+  (no. RFT1 of 26.11.2024, signed scan). The BEC national PV check (14
+  contestants, 4 totals fields) passes, and the station cross-check (18,968
+  domestic and 1,091 abroad PV rows, stations and postal votes) has 0 differences.
+- **The recount.** BEC PV 935C of 02.12.2024
+  (https://prezidentiale2024.bec.ro/wp-content/uploads/2024/12/PV_935C.pdf) reports
+  the recount ordered by the Constitutional Court on 28.11.2024. It was partial
+  (161 polling stations abroad were not recounted by then). No new national
+  result was issued, so RFT1 is the official result used.
+- **ep-2024 has no `pv.json`** on prezenta.roaep.ro (302), and the BEC national
+  PV (PVCVAM_1, no. 1 PVCVAM/BEC 2024 of 18.06.2024) is a signed scan without a
+  text layer. AEP publishes one JSON per bureau (`pv_<code>_final.json`). Each
+  holds the PV of the county bureau (`EUP_BEJ`), of a Bucharest sector bureau
+  (`EUP_BESMB`; there is no Bucharest-wide PV) or of the bureau abroad
+  (`EUP_BESVS`, code `SR`), plus its stations. **Design:** `ingest-results` gets a
+  second layout, `county_pvs`, with these steps:
+  - domestic = the sum of the 47 in-country bureau PVs;
+  - diaspora = the `SR` PV;
+  - total = the sum of all 48;
+  - the total is checked against the BEC national figures transcribed from the
+    scan, which are stored in the configuration (`BecControl`; any difference
+    stops the command);
+  - the station file `pv_final_cntry_eup.csv` is the cross-check.
+  There was no postal vote (`*_c.csv` answers 302), so `postal_fields` became
+  optional.
+- **Transcription of PVCVAM_1** (pages 1–2, rendered with `sondaje render-pdf`,
+  read by eye): a 18,025,329; a1 18,015,630; a2 9,699; b 9,444,894; b1 8,704,557;
+  b2 4,181; b3 736,156; c 22,347,542; d 12,907,541; e 8,942,629; f 488,551; and the
+  16 contestants. Before any code was written, a throwaway sum of the 48 bureau
+  PVs matched every field and every contestant exactly, which confirmed the
+  transcription.
+- **Provenance per scope (ep-2024).** No single file holds all three scopes, so:
+  - `total` cites the BEC scan;
+  - `diaspora` cites `pv_sr_final.json`;
+  - `domestic` cites the station file, whose in-country rows give exactly the
+    same values (0 differences; the totals note says so, computed at run time).
+  `results_totals.notes` names the 47 bureau documents.
+- **Totals fields.** ep-2024 has registered_voters = a (permanent lists and
+  copies of the special lists, a = a1 + a2), voters = b, valid = e and invalid = f.
+  pres-2024-r1 uses the presidential fields of T-010 (a, b, c, d).
+- **Ballot names that differ from the registry** (`contestant_ids` in the
+  configuration; the command checks that each target exists with an allowed
+  type):
+  - ep-2024 lists REPER as "PARTIDUL REÎNNOIM PROIECTUL EUROPEAN AL ROMÂNIEI"
+    (BEC communiqué 11CP lists "Partidul Reînnoim Proiectul European al României
+    (REPER)"; the registry `reper` has the shorter parl-2024 name);
+  - ADU is listed as "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI";
+  - the four independents are printed family name first.
+- **National totals check** (committed `total` rows = BEC):
+
+  | Election | BEC report | registered | voters | valid | invalid | Contestants |
+  |---|---|---|---|---|---|---|
+  | ep-2024 | PVCVAM_1, 18.06.2024 | 18,025,329 (a) | 9,444,894 | 8,942,629 | 488,551 | 16/16 match |
+  | pres-2024-r1 | RFT1, 26.11.2024 | 18,021,800 | 9,465,650 | 9,242,186 | 223,132 | 14/14 match |
+
+  Split by scope (domestic + diaspora = total for every row; R-51):
+
+  | Election | valid domestic | valid diaspora | voters domestic | voters diaspora |
+  |---|---|---|---|---|
+  | ep-2024 | 8,732,219 | 210,410 | 9,228,896 | 215,998 |
+  | pres-2024-r1 | 8,440,365 | 801,821 | 8,643,950 | 821,700 |
+
+  Largest contestants (domestic / diaspora / total):
+  - ep-2024: `psd-pnl` 4,296,761 / 44,925 / 4,341,686; `alianta-aur`
+    1,304,075 / 30,830 / 1,334,905; `adu` 744,528 / 34,373 / 778,901.
+  - pres-2024-r1: `calin-georgescu` 1,774,298 / 346,103 / 2,120,401;
+    `elena-lasconi` 1,556,339 / 216,161 / 1,772,500; `marcel-ciolacu`
+    1,746,764 / 22,996 / 1,769,760.
+- **Reproducibility.**
+  - Re-running `ingest-results` for both new elections reports "unchanged"
+    for every file.
+  - Re-running it for `parl-2024-cd`, `pres-2025-r1` and `pres-2025-r2` with the
+    changed code (fresh downloads) also reports "unchanged" for all 9 committed
+    files. The refactor did not change the MVP outputs.
+- **Not separate:** EP 2024 was held the same day as the local elections. Only
+  the `EUP` category is read; the local results (`locale09062024`) are not
+  touched.
+
+### Registry (Phase A)
+- `elections.csv`: rows for `ep-2024` (held; date from PVCVAM_1) and
+  `pres-2024-r1` (`annulled`). The notes cite the Constitutional Court decision
+  (Hotărârea) no. 32 of 6 Dec 2024, Monitorul Oficial no. 1231 of 6 Dec 2024,
+  source https://www.ccr.ro/wp-content/uploads/2024/12/Hotarare_32_2024.pdf
+  (official; its operative part was read). The date comes from RFT1.
+- `entities.csv`: 17 new rows.
+  - ep-2024 (10): `psd-pnl` and `alianta-aur` (alliances),
+    `prm`, `partidul-patriotilor`, `partidul-alternativa-dreapta`,
+    `partidul-diaspora-unita` (parties), and the independents
+    `paula-pirvanescu`, `vlad-gheorghe`, `nicolae-stefanuta`, `dumitru-sosoaca`.
+    Names come from BEC communiqué 21CP of 29.04.2024 (final candidacies).
+  - pres-2024-r1 (7): `marcel-ciolacu`, `nicolae-ciuca`, `hunor-kelemen`,
+    `mircea-geoana`, `alexandra-bertalan-pacuraru`, `ludovic-orban`,
+    `cristian-diaconescu`. Names come from RFT1.
+
+  Existing entities reused: `udmr`, `sos`, `pusl`, `rs`, `reper`, `adu`,
+  `george-simion`, `elena-lasconi`, `calin-georgescu`, `cristian-terhes`,
+  `ana-birchall`, `sebastian-popescu`, `silviu-predoiu`.
+- **ID decisions.**
+  - `psd-pnl`: slug of the short name; no acronym is printed.
+  - `alianta-aur`: the alliance is a different entity from the party `aur`.
+  - `prm`: acronym from the BEC list file name `candidati_PRM.pdf` (the T-004
+    rule).
+  - The other new parties: slug of the name (the file names `candidati_PP`,
+    `candidati_PAA` are ambiguous).
+  - Persons: the first given name, or the public one where it is also on the
+    ballot.
+  - Colours: candidates get the registry colour of the party in their BEC
+    `Apartenență` (T-004 convention).
+- **EP joint lists (decision 2).** `entity_map.csv` (ep-2024), all
+  `alliance_member`, with official sources:
+  - `psd`, `pnl` → `psd-pnl`: the BEC-registered list (candidates' affiliation
+    PSD or PNL; 36 PSD, 32 PNL on the BEC page).
+  - `usr`, `pmp`, `fd` → `adu`: the ballot name and the BEC list.
+  - `aur`, `pncr`, `partidul-republican-din-romania` → `alianta-aur`: the AEP
+    campaign-finance report published in Monitorul Oficial no. 826 of 20 Aug 2024,
+    which names "Alianța AUR - Partidul Alianța pentru Unirea Românilor, Partidul
+    Național Conservator Român și Partidul Republican din România" for the
+    elections of 9 June 2024
+    (https://legislatie.just.ro/Public/DetaliiDocument/287491); the BEC page
+    shows AUR, PNCR and PRR candidates.
+  - `psr`, `psdm` → `rs`: the BEC list of the political alliance, signed for
+    the alliance by the presidents of PSR and PSDM, whose candidates are PSR or
+    PSDM members (pages 1, 2 and 5 read). PCR-XXI (a member in parl-2024-cd) is
+    not named on those pages, so it is not mapped.
+- **pres-2024-r1.**
+  - `candidate_support.csv`: 10 `nominated` rows from the `Apartenență` column of
+    BEC PV 222C/BEC/PR2024 of 10.10.2024 on the final candidacies
+    (https://prezidentiale2024.bec.ro/candidati/).
+  - `diana-iovanovici-sosoaca` → `sos`, also `nominated`. Source: the
+    Constitutional Court decision no. 2 of 5 Oct 2024
+    (https://legislatie.just.ro/Public/DetaliiDocument/289202), which states that
+    she ran for S.O.S. România.
+  - `entity_map.csv`: `diana-iovanovici-sosoaca` `excluded` (effective
+    2024-10-05). That decision admitted the contestations and annulled BEC
+    decision 18/D; BEC 20/D rejected her second filing.
+  - Independents (Georgescu, Geoană, Diaconescu, Birchall) have no support row.
+- **Unverifiable values left empty:**
+  - `announced_date` of every pres-2024-r1 nomination (the PV gives no date);
+  - `effective_date` of the ep-2024 alliance memberships (registration dates
+    not found);
+  - colours of 12 new entities.
+
+### Poll coverage inventory (Phase A)
+- **Windows** (the MVP convention, 120 days before election day):
+  ep-2024 runs from 2024-02-10 to 2024-06-08, pres-2024-r1 from 2024-07-27 to
+  2024-11-23. Polls found outside the window are listed as `out_of_window`, and
+  exit polls as `exit_poll`.
+- **What was searched (2026-12-02):**
+  - EN Wikipedia "2024 European Parliament election in Romania" (opinion
+    polling section; the "Opinion polling for the 2024 European Parliament
+    election in Romania" page does not exist) and "Opinion polling for the 2024
+    Romanian presidential election" (raw wikitext);
+  - sondajeromania.ro `/sondaje/2024` (lists Atlas Intel 2024-04-09, CURS
+    2024-02-14 and 2024-03-28, Sociopol 2024-02-29, 2024-04-02 and 2024-05-22);
+  - the curs.ro post sitemap (all 2024 posts);
+  - the România TV post sitemaps 280–339 (slugs with "sociopol" or "palada");
+  - atlasintel.org (its API now returns only the latest 10 polls; T-012's
+    listing of the Romanian entries was used);
+  - web searches for AtlasIntel and Verifield EP 2024 polls and AtlasIntel
+    October 2024;
+  - the existing inventories of the four houses (2024 presidential
+    publications already excluded by T-012–T-015).
+- **Inventory rows added:** 46 (atlasintel 5, curs 10, sociopol 20, verifield
+  11).
+  - Status `found`, except where the same URL was already archived by a
+    parl-2024-cd task: then `archived` with that `document_id` (curs-doc-001 to
+    005, sociopol-doc-003, verifield-doc-003, -005, -007). Nothing new was
+    downloaded.
+  - `out_of_window`: CURS Jan 2024 and Jul 2024, Sociopol Jan 2024 and Jul 2024.
+  - `exit_poll`: Sociopol, 24 Nov 2024.
+- **Polls found outside the indexes:** CURS 23–30 May 2024 (ep-2024; on curs.ro
+  only) and CURS 13–27 Aug 2024 (pres-2024-r1; not in the Wikipedia
+  presidential table).
+- **Discrepancies to resolve in the poll tasks:**
+  - The Sociopol România TV article of 2024-11-10 is dated 4–8 Nov by Wikipedia,
+    but its text also carries "28 octombrie – 1 noiembrie" (left empty).
+  - Sociopol's 2024-10-10 article quotes older fieldwork (left empty).
+  - Sociopol "Feb 2024" (60m.ro) has no fieldwork dates.
+  - Verifield's 2024-08-28 Libertatea poll has no fieldwork dates, while
+    Digi24's August poll is dated 15–30 Aug.
+  - aktual24.ro answered HTTP 403, so that row is from Wikipedia with
+    `verified = false`.
+- **Coverage summary (decision 3).** Distinct surveys in the window; "final"
+  = the latest poll published before election day; days = election day minus
+  `fieldwork_end`.
+
+  | House | Election | Polls | Fieldwork range | Final poll | Days | Formats |
+  |---|---|---|---|---|---|---|
+  | AtlasIntel | ep-2024 | 1 | 5–9 Apr 2024 | 5–9 Apr | 61 | media (Digi24 articles); no report found |
+  | CURS | ep-2024 | 3 | 3 Feb – 30 May 2024 | 23–30 May | 10 | text PDFs on curs.ro |
+  | Sociopol | ep-2024 | 3 (one undated) | Feb? – 22 May 2024 | 17–22 May | 18 | media only (România TV, EVZ, Q Magazine, 60m.ro) |
+  | Verifield | ep-2024 | 0 | – | – | – | – |
+  | AtlasIntel | pres-2024-r1 | 3 | 9–22 Nov 2024 | 20–22 Nov | 2 | own report PDF (9–12 Nov), media (Euronews, HotNews) |
+  | CURS | pres-2024-r1 | 5 | 6 Aug – 5 Nov 2024 | 30 Oct–5 Nov | 19 | text PDFs, all already archived |
+  | Sociopol | pres-2024-r1 | 7–8 | 15 Aug – 8 Nov 2024 | 4–8 Nov (to confirm; else 28 Oct–1 Nov) | 16 (or 23) | media only (România TV and others) |
+  | Verifield | pres-2024-r1 | 5–6 | Aug – 21 Nov 2024 | 20–21 Nov | 3 | media only (client USR; slides in some articles) |
+
+  **Too little for a task of its own:** Verifield ep-2024 (no poll found) and
+  AtlasIntel ep-2024 (one poll, 61 days out, so no final-window poll; it
+  could be part of the AtlasIntel pres-2024-r1 task). Every house has a final
+  pres-2024-r1 poll within the 28-day window, and so do CURS and Sociopol for
+  ep-2024.
+
+### Draft ADR (decision 4)
+- `docs/decisions/draft-annulled-election-in-analysis.md`. Recommended default:
+  descriptive metrics with a notice, outside the grades (a second scope list,
+  `graded_elections`), plus a `trust` sensitivity variant that includes the
+  round. It records the consequences for `N`, the common miss `γ` and the
+  wording.
+
+### Next steps
+1. Phase B is blocked until T-047 is merged (merge gate). Then rebase on
+   origin/main.
+2. Write the analysis-scope switch. Proposal: a field `analysis_elections` in
+   `MethodologyConfig` (default: the 3 MVP elections). Make every reader honour
+   it:
+   - `prep`;
+   - the report coverage (`report.py` `_coverage`);
+   - the site source and archive listings (`site/data.py` inventories,
+     `site/sources.py`);
+   - any loop over the elections registry in `src/sondaje/site/`.
+   Grep and list them here.
+3. Prove it on the real data: `uv run sondaje pipeline --site` at the same code
+   revision, with and without the T-061 data commits, then compare the hashes of
+   `build/`. Add a fixture test with an election outside the scope.
+4. Run all checks, fill in the Outcome, set `status: review`, and write the
+   final report.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
