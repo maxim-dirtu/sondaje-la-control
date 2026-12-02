@@ -1,7 +1,7 @@
 ---
 id: T-067
 title: "Polls: AtlasIntel (backfill: Presidential 2024 R1 and its one EP 2024 poll)"
-status: review            # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
 owner: agent (claude-sonnet)
@@ -217,6 +217,12 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
    `git -C E:\Projects\sondaje-wt\T-067 rebase --onto origin/main origin/task/T-066-polls-curs-backfill`
    (this branch is based on T-066's tip, so only the T-067 commits move).
 2. T-070 brings both elections into the analysis (the stale pre-T-061 row is its job).
+- 2026-12-02 (coordinator): review passed after the rebase on `main`
+  (806 passed; ruff, format, `validate --against main` 0 errors), also on a
+  throw-away merge with T-053 (854 passed). `pipeline --site` at this branch
+  and at main into the same path: 193 files, 0 differences. Spot check:
+  `atlasintel-pres-2024-r1-20241112` matches `atlasintel-doc-022` page 5
+  ("[Voturi valide]") for all 14 candidates (Ciolacu 25.4 … Predoiu 0.5).
 
 ## Outcome
 Status: **review**. Branch `task/T-067-polls-atlasintel-backfill` (commits `T-067: ...`;
