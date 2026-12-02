@@ -16,6 +16,7 @@ from sondaje.validation import (
     rules_polls,
     rules_provenance,
     rules_registries,
+    rules_replies,
     rules_sums,
 )
 from sondaje.validation.history import check_against
@@ -54,6 +55,7 @@ def validate(data_dir: Path, config: ValidationConfig, against: str | None = Non
     rules_inventory.run(dataset, reporter)
     rules_dates.run(dataset, config, reporter)
     rules_sums.run(dataset, config, reporter)
+    rules_replies.run(dataset, config, reporter)
     if against is not None:
         check_against(data_dir, against, reporter)
     return sorted(
