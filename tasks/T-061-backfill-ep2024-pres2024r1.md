@@ -1,7 +1,7 @@
 ---
 id: T-061
 title: "Backfill, part 1: analysis scope switch, EP 2024 and Presidential 2024 R1 results, poll coverage"
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: []
 owner: agent (claude-opus)
@@ -134,19 +134,19 @@ inventory.
 4. **The recommended default of the draft ADR** (annulled round).
 
 ## Acceptance criteria
-- [ ] With the new data committed, `uv run sondaje pipeline --site` gives a
+- [x] With the new data committed, `uv run sondaje pipeline --site` gives a
       `build/` byte-identical to the build of the same code without the new
       data (logged with hashes), and the scope switch is tested, including
       the report coverage and the site's source pages.
-- [ ] `uv run sondaje validate --against main` passes. The new results
+- [x] `uv run sondaje validate --against main` passes. The new results
       reproduce the official national totals (checked per election and
       logged).
-- [ ] Every new row carries provenance. Unverifiable values are left empty
+- [x] Every new row carries provenance. Unverifiable values are left empty
       and listed in the Log.
-- [ ] The inventory lists every poll found per house and election, with
+- [x] The inventory lists every poll found per house and election, with
       sources. The coverage summary is in the Log.
-- [ ] The draft ADR exists with options and a recommended default.
-- [ ] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`
+- [x] The draft ADR exists with options and a recommended default.
+- [x] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`
       pass.
 
 ## Follow-ups
@@ -164,7 +164,8 @@ exports.)
   (pres-2024-r1: 5–6, media-only), AtlasIntel (pres-2024-r1: 3; ep-2024: 1). The
   AtlasIntel ep-2024 poll could be added to its pres-2024-r1 task. No Verifield
   ep-2024 task is needed (no poll found).
-- **Stale inventory rows.** Before T-061, the poll tasks recorded the 2024
+- **Stale inventory rows** (approach accepted by the coordinator on 2026-12-02;
+  for the per-house poll tasks). Before T-061, the poll tasks recorded the 2024
   presidential publications as `excluded` / `out_of_scope` with an empty
   `election_id` ("election not in the registry"): atlasintel row 4, sociopol
   rows 12–19, verifield rows 10–13. T-061 left them unchanged, because changing
@@ -173,6 +174,15 @@ exports.)
   URLs. When pres-2024-r1 enters the analysis, the poll-collection tasks should
   drop or re-point those rows (sociopol row 19, the annulled round 2, stays
   `out_of_scope`).
+- **Bringing ep-2024 and pres-2024-r1 into the analysis** (the later task):
+  - add them to `MethodologyConfig.analysis_elections` (`src/sondaje/config.py`,
+    default `MVP_ELECTIONS`);
+  - implement the annulled-round treatment of the draft ADR (`graded_elections`);
+  - update the tests that pin the real-data outputs and the committed report.
+- **Docs for the analysis scope (shared files, not in this task's scope):**
+  - METHODOLOGY "Tunable parameters" could list `analysis_elections`;
+  - AGENTS.md §8 could note that new elections stay out of every output until
+    listed there.
 - **Entity colours** for the 10 new ep-2024 entities and for `mircea-geoana`
   and `cristian-diaconescu` are empty (R-33 warnings), as for T-004's minor
   entities.
@@ -417,24 +427,107 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   round. It records the consequences for `N`, the common miss `γ` and the
   wording.
 
+### Analysis scope switch (Phase B)
+- 2026-12-02: T-047 merged (053f51f, PR #54). Rebased on origin/main. Checks
+  after the rebase: 796 passed; ruff clean.
+- **Before the switch** (same code, with and without the T-061 data), 3 of 193
+  files under `build/` differed: `report/inventory.csv`,
+  `report/first-analysis.md` (the inventory table) and `site/surse/index.html`.
+  The election-dir manifests and the new inventory statuses of curs-doc-001
+  and the others appeared there. Everything else was already equal, because the
+  new elections have no polls yet.
+- **Decision 1: where the scope lives.** In `MethodologyConfig.analysis_elections`
+  (`src/sondaje/config.py`), a tuple of election IDs with the default
+  `MVP_ELECTIONS = ("parl-2024-cd", "pres-2025-r1", "pres-2025-r2")`.
+  `None` means every registered election. Helper: `config.in_analysis(id)`.
+  - Why not a registry column: it would be a schema change to a shared file
+    (DATA_MODEL, R-02 headers), and the scope is an analysis choice, not a
+    fact about the election.
+  - It is an inclusion list, so an election added to `data/` later (backfill,
+    T-062) stays out of every output until someone lists it.
+  - The default is read through `DEFAULT_ANALYSIS_ELECTIONS` when a config is
+    created. The test suite sets it to `None` for its fictitious elections
+    (`tests/conftest.py`, session fixture `_fixture_scope`). Code on the real
+    data restores the real default with `real_scope()`: `real_pipeline`, every
+    test that uses it, the session fixtures `built` and `site_data` in
+    `test_site.py`, the `real` fixtures of `test_metrics_accuracy_campaign.py`
+    and `test_metrics_convergence.py`, and the marker `real_scope`.
+- **Readers that honour the scope** (grep for `elections.csv`, `elections/`,
+  `inventory`, `archive_manifest`, `results.csv`, `glob(`, `iterdir`):
+  - `prep.py` `_elections` (the loop over the elections registry, with
+    results, entity_map and candidate_support) and `prepare`. A poll of a
+    registered election outside the scope is skipped; an unregistered election
+    still raises. Every metric command (`errors`, `relative`, `market`,
+    `significance`, `campaign-accuracy`, `bayes`, `convergence`, `herding`,
+    `report`) goes through `prepare`.
+  - `report.py` `_coverage`: inventory rows outside the scope are left out;
+    rows without an election stay.
+  - `metrics/trust.py`: `load_inputs` → `scoped_inputs` (the elections
+    registry and every `polls.csv`). Also `report_phase4.py` `_trust_inputs`,
+    the same inputs for the report's trust section.
+  - `site/data.py`:
+    - `load_registry` (the elections registry);
+    - `SiteData.election_ids`;
+    - `load_site_data`: the election directories (`archive_manifest.csv`,
+      `results.csv`), `polls.csv`, `inventory.csv`, and the poll documents cited
+      only by out-of-scope rows (`_scoped_manifests`).
+
+    These feed `/surse/` (`site/sources.py`) and every page. `site/` reads
+    `data/` nowhere else.
+  - Not changed, on purpose:
+    - `validation/*`: `validate` checks every election;
+    - `ingest/*`: writers, plus `drafts.py`'s entity guesses for extraction;
+    - `site/pages.py`, `site/sources.py`: they only read `SiteData`.
+- **Fixture test** `tests/test_analysis_scope.py`. It adds a complete, valid
+  out-of-scope election (`ep-2099`) to the DATA_MODEL §10 example:
+  - registry row, results, election manifest;
+  - a poll with its document;
+  - a `found` row, and an `archived` row on a document that an in-scope poll
+    uses.
+
+  It runs the whole metric pipeline twice at the same paths and asserts that
+  every build file is byte-identical, `report/inventory.csv` included. It also
+  checks that the site data layer (`SourceIndex.documents()`, the registry,
+  `election_ids`) is the same. A third test shows that the scope option
+  matters (`analysis_elections=None` includes the poll). Running the test with
+  the whole scope makes the first two fail, as checked by hand.
+- **Proof on the real data** at code revision `d930844`.
+  - Procedure: the worktree with all T-061 data, and a temporary second
+    worktree at the same commit with `data/` checked out from origin/main
+    (`053f51f`, without `data/elections/ep-2024` and `pres-2024-r1`). In each:
+    `uv run sondaje pipeline --site` into an empty `build/`, then SHA-256 of
+    every file (`build/t061-probe/hashbuild.py`, scratch, not committed).
+  - Result: 193 files, tree hash
+    `9446232a24981c12614bd23b59647c553264831ec5088860e844d77a5a4e8701` in both
+    runs, so the per-file hash lists are identical. The tree hash is also that of
+    the pre-switch build on origin/main's data, so no output changed. Examples:
+    `site/surse/index.html` `43938571…47a1`, `report/inventory.csv`
+    `a39183fc…c9f8`, `trust/scores.csv` `33f68…be7f`.
+
 ### Next steps
-1. Phase B is blocked until T-047 is merged (merge gate). Then rebase on
-   origin/main.
-2. Write the analysis-scope switch. Proposal: a field `analysis_elections` in
-   `MethodologyConfig` (default: the 3 MVP elections). Make every reader honour
-   it:
-   - `prep`;
-   - the report coverage (`report.py` `_coverage`);
-   - the site source and archive listings (`site/data.py` inventories,
-     `site/sources.py`);
-   - any loop over the elections registry in `src/sondaje/site/`.
-   Grep and list them here.
-3. Prove it on the real data: `uv run sondaje pipeline --site` at the same code
-   revision, with and without the T-061 data commits, then compare the hashes of
-   `build/`. Add a fixture test with an election outside the scope.
-4. Run all checks, fill in the Outcome, set `status: review`, and write the
-   final report.
+1. None for this task. The coordinator reviews, then the follow-up tasks
+   (poll collection per house; bringing the elections into the analysis, after
+   the owner decides on the draft ADR).
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+Phase A (data) and Phase B (scope switch) are done; status `review`.
+
+| Area | What | Where |
+|---|---|---|
+| Official results | `ep-2024` (16 contestants) and `pres-2024-r1` (14), domestic/diaspora/total, provenance per row; the national totals equal the BEC reports | `data/elections/ep-2024/`, `data/elections/pres-2024-r1/` |
+| Ingestion | `ingest-results` supports both elections: a per-bureau layout with a BEC control transcribed from the signed scan, optional postal votes, `contestant_ids` | `src/sondaje/ingest/results.py`, tests in `tests/test_ingest_results.py` |
+| Registry | 2 elections (`pres-2024-r1` `annulled`, Constitutional Court decision 32/2024), 17 entities, the ep-2024 joint lists (10 `alliance_member` rows), pres-2024-r1 candidate support (11) and one exclusion | `data/registry/`, `entity_map.csv`, `candidate_support.csv` |
+| Poll inventory | 46 rows for the 4 houses; coverage summary in the Log | `data/polls/*/inventory.csv` |
+| Draft ADR | The annulled round: descriptive use outside the grades, plus a sensitivity run (recommended) | `docs/decisions/draft-annulled-election-in-analysis.md` |
+| Scope switch | `MethodologyConfig.analysis_elections`, honoured by prep, the report coverage, the trust inputs and the site; byte-identical `build/` proven | `src/sondaje/config.py` and the readers listed in the Log; `tests/test_analysis_scope.py` |
+
+Key commits: `f86d011` (registry and results), `2e8ec04` (inventory),
+`ea8b4d4` (draft ADR, Log), `d930844` (scope switch); the last commit (Log,
+Outcome, status).
+
+Known limitations:
+- the inventory has `found` rows only (no new archiving); a few dates are open
+  (Log);
+- the old 2024 `out_of_scope` rows are unchanged (Follow-ups);
+- 12 new entities have no colour;
+- the ep-2024 diaspora `registered_voters` is the published 0.
