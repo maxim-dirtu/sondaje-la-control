@@ -294,6 +294,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   matches the slide `sociopol-doc-061` (Ciolacu 29 … Alții 0); the Web
   Archive copy downloads with the manifest's SHA-256 (the 2026-12-07
   snapshot dates are today's, not a typo).
+- 2026-12-07 (coordinator), **owner decisions on PR #65:** Sociopol slides
+  without a logo count as the pollster's own (as T-013); the Q Magazine
+  article signed by Sociopol's director is a `media` source, not verified;
+  14–18 Oct client `not_disclosed` (caption cut off); 4–8 Nov client with
+  `sponsor_source = media`; "PRS" recorded as `other` with no entity.
 
 ## Outcome
 Status: **review**. Branch `task/T-069-polls-sociopol-backfill` (commits `T-069: ...`;
