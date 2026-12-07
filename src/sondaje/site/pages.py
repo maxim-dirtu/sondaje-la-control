@@ -192,9 +192,7 @@ class SourceLinks:
         return Markup("".join(out))
 
 
-class SiteBuilder(
-    ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPages, PreviewViews
-):
+class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPages, PreviewViews):
     """Builds the view model of every page of the prototype."""
 
     def __init__(
@@ -655,9 +653,7 @@ class SiteBuilder(
         share = self.share(route, title)
         ctx["share"] = share
         ctx["share_control"] = share if self.config.public and share.shareable else None
-        ctx["og_image"] = (
-            f"{self.config.absolute(share.image_route)}?v={ctx['asset_version']}"
-        )
+        ctx["og_image"] = f"{self.config.absolute(share.image_route)}?v={ctx['asset_version']}"
         ctx["data_date_iso"] = self.config.data_date
         return Page(route, template, nav, title, ctx, share=share)
 

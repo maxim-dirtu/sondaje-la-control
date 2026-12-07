@@ -1,6 +1,6 @@
 """Share images: SVG written in Python, rasterised with resvg (ADR-0019 D5, D6; T-055).
 
-A preview image (``og.png``, 1200×630, sharing.md §8) is described by a :class:`Preview`: the
+A preview image (``og.png``, 1200 x 630 px, sharing.md §8) is described by a :class:`Preview`: the
 texts and one visual, all taken from ``build/`` by :mod:`sondaje.site.previews`. This module
 only lays them out and draws them; it computes no metric.
 
@@ -38,7 +38,7 @@ MAX_BYTES = 300_000
 """``og.png`` limit (sharing.md §14 point 3: WhatsApp drops larger previews)."""
 MARGIN = 56
 
-# --- sizes (sharing.md §8.2: minimum on the canvas) -------------------------------------------
+# --- sizes (sharing.md §8.2: minimum on the canvas) -----------------------------------------------
 NUMBER_SIZE = 132
 """Big number (minimum 120)."""
 MIN_NUMBER_SIZE = 120
@@ -49,10 +49,14 @@ STATE_SIZE = 36
 BAND_SIZE = 34
 """Caveat band, C3 to C5 (minimum 34)."""
 LABEL_SIZE = 32
-"""Row labels inside a visual (house names, the axis words)."""
+"""The axis words of a bar."""
+ROW_SIZE = 30
+"""Row labels of the small grid and of the dot rows (house names), and their values."""
+ROW_PITCH = 36
+"""Up to four rows fit between the headline and the C1 line."""
 MAX_HEADLINE_LINES = 2
 
-# --- colours of docs/ux/mockups/tokens.css (a test compares them with the file) -------------
+# --- colours of docs/ux/mockups/tokens.css (a test compares them with the file) -------------------
 COLOURS: dict[str, str] = {
     "--color-surface": "#ffffff",
     "--color-surface-sunken": "#eef0f3",
@@ -89,7 +93,7 @@ HEAT_FILL: dict[str, str] = {
 }
 """Grid cells by direction and step (the three steps of the site's heatmap, T-033)."""
 
-# --- fonts -------------------------------------------------------------------------------------
+# --- fonts ----------------------------------------------------------------------------------------
 SANS, SERIF = "sans", "serif"
 FONT_FILES: dict[tuple[str, int], str] = {
     (SANS, 400): "Inter-Regular.ttf",
@@ -187,7 +191,7 @@ class Bar:
 
 @dataclass(frozen=True)
 class Badge:
-    """The grade badge (a letter, or a hatched "–" for no grade yet) and up to three lines
+    """The grade badge (a letter, or a hatched dash for no grade yet) and up to three lines
     next to it; ``letter=None`` draws no badge (grade previews withheld)."""
 
     letter: str | None
@@ -210,7 +214,7 @@ class Rows:
 @dataclass(frozen=True)
 class Grid:
     """A small heatmap: rows of cell states (``o1``..``o3``, ``u1``..``u3``, ``ns``, ``noci``,
-    ``na``), at most 4 × 6, with the count of what was left out."""
+    ``na``), at most 4 x 6, with the count of what was left out."""
 
     rows: tuple[tuple[str, tuple[str, ...]], ...]
     more: str = ""
@@ -380,12 +384,12 @@ class Canvas:
         return "\n".join([head, *body, *self.parts, "</svg>"]) + "\n"
 
 
-# --- layout of a preview (sharing.md §8.1) ---------------------------------------------------------
+# --- layout of a preview (sharing.md §8.1) --------------------------------------------------------
 
 CONTENT = WIDTH - 2 * MARGIN
 TOP_Y = 40
-HEADLINE_TOP = 122
-MAIN_TOP = 268
+HEADLINE_TOP = 118
+MAIN_TOP = 262
 C1_BASELINE = 452
 BAND_TOP = 474
 BAND_LINE = 42
@@ -432,10 +436,11 @@ def _brand(canvas: Canvas, brand: str, kind: str, right: float) -> None:
     x += text_width(brand, 30, SANS, 700)
     if x > right:
         raise FitError(f"the brand does not fit next to the state label: {brand!r}")
-    label = f" \u00b7 {kind}"
+    label = f"\u00b7 {kind}"
+    gap = text_width(" ", 30)
     # The item type is left out when a long state label needs the room (§8.1: C2 first).
-    if kind and x + text_width(label, 30) <= right:
-        canvas.text(x, y + 11, label, 30, fill=C["--color-text-subtle"])
+    if kind and x + gap + text_width(label, 30) <= right:
+        canvas.text(x + gap, y + 11, label, 30, fill=C["--color-text-subtle"])
 
 
 def _state(canvas: Canvas, text: str, low: bool) -> float:
@@ -467,9 +472,7 @@ def headline_lines(
 def _headline(canvas: Canvas, candidates: Sequence[str]) -> None:
     lines, size = headline_lines(candidates)
     for i, line in enumerate(lines):
-        canvas.text(
-            MARGIN, HEADLINE_TOP + size * 0.92 + i * size * 1.18, line, size, family=SERIF
-        )
+        canvas.text(MARGIN, HEADLINE_TOP + size * 0.92 + i * size * 1.18, line, size, family=SERIF)
 
 
 def _band(canvas: Canvas, preview: Preview) -> None:
@@ -585,27 +588,27 @@ def _bar(canvas: Canvas, bar: Bar, left: float, low_certainty: bool) -> None:
 
 
 def _badge(canvas: Canvas, badge: Badge) -> None:
-    size, x, y = 156, MARGIN, MAIN_TOP + 4
+    size, x, y = 136, MARGIN, MAIN_TOP + 4
     if badge.letter:
         canvas.rect(
             x, y, size, size, C["--color-surface-sunken"],
             stroke=C["--color-text"], stroke_width="4", rx="18",
         )  # fmt: skip
-        canvas.text(x + size / 2, y + 116, badge.letter, 112, weight=700, anchor="middle")
+        canvas.text(x + size / 2, y + 104, badge.letter, 100, weight=700, anchor="middle")
     elif badge.letter is not None:
         canvas.rect(
             x, y, size, size, canvas.hatch(),
             stroke=C["--color-text-subtle"], stroke_width="4", stroke_dasharray="12 8", rx="18",
         )  # fmt: skip
-        canvas.rect(x + 48, y + 60, 60, 36, C["--color-surface"], rx="6")
-        canvas.text(x + size / 2, y + 92, "\u2013", 56, weight=700, anchor="middle")
+        canvas.rect(x + 38, y + 50, 60, 36, C["--color-surface"], rx="6")
+        canvas.text(x + size / 2, y + 82, "\u2013", 56, weight=700, anchor="middle")
     left = x + size + 32 if badge.letter is not None else MARGIN
     width = WIDTH - MARGIN - left
     for i, text in enumerate(badge.lines[:3]):
         weight = 600 if i == 0 else 400
         size_ = fit_line(text, width, (STATE_SIZE,), weight=weight)
         fill = C["--color-text"] if i < 2 else C["--color-text-muted"]
-        canvas.text(left, y + 40 + i * 52, text, size_, fill=fill, weight=weight)
+        canvas.text(left, y + 36 + i * 48, text, size_, fill=fill, weight=weight)
 
 
 SHAPES = ("circle", "square", "triangle", "diamond")
@@ -630,35 +633,35 @@ def _shape(canvas: Canvas, shape: str, cx: float, cy: float, r: float, fill: str
 
 def _rows(canvas: Canvas, rows: Rows, low_certainty: bool) -> None:
     for label, _, _ in rows.rows:
-        if text_width(label, LABEL_SIZE) > 300:
+        if text_width(label, ROW_SIZE) > 300:
             raise FitError(f"row label too long: {label!r}")
-    label_w = max((text_width(label, LABEL_SIZE) for label, _, _ in rows.rows), default=0)
+    label_w = max((text_width(label, ROW_SIZE) for label, _, _ in rows.rows), default=0)
     label_w = min(max(label_w, 120), 300)
-    value_w = max((text_width(text, LABEL_SIZE) for _, _, text in rows.rows), default=0)
+    value_w = max((text_width(text, ROW_SIZE) for _, _, text in rows.rows), default=0)
     left = MARGIN + label_w + 28
     right = WIDTH - MARGIN - value_w - 28
-    top = MAIN_TOP + 8
-    pitch = 40
+    top = MAIN_TOP + 2
+    pitch = ROW_PITCH
     if low_certainty:
         _outline(canvas, MARGIN - 16, top - 10, CONTENT + 32, pitch * len(rows.rows) + 14)
     scale = (right - left) / rows.extent
     canvas.line(left, top, left, top + pitch * len(rows.rows), C["--color-text"], 4)
     for i, (label, values, text) in enumerate(rows.rows):
         cy = top + pitch * i + pitch / 2
-        canvas.text(MARGIN, cy + 11, label, LABEL_SIZE)
+        canvas.text(MARGIN, cy + 10, label, ROW_SIZE)
         canvas.line(left, cy, right, cy, C["--color-gridline"], 3)
         xs = [left + min(max(v, 0.0), rows.extent) * scale for v in values]
         if len(xs) > 1:
             canvas.line(min(xs), cy, max(xs), cy, C["--color-market"], 8, stroke_linecap="round")
         for x in xs:
-            _shape(canvas, SHAPES[i % len(SHAPES)], x, cy, 13, C["--color-text"])
+            _shape(canvas, SHAPES[i % len(SHAPES)], x, cy, 12, C["--color-text"])
         canvas.text(
-            WIDTH - MARGIN, cy + 11, text, LABEL_SIZE, fill=C["--color-text-muted"], anchor="end"
+            WIDTH - MARGIN, cy + 10, text, ROW_SIZE, fill=C["--color-text-muted"], anchor="end"
         )
     if rows.more:
         canvas.text(
             WIDTH - MARGIN,
-            top + pitch * len(rows.rows) + 24,
+            C1_BASELINE,
             rows.more,
             28,
             fill=C["--color-text-subtle"],
@@ -667,21 +670,21 @@ def _rows(canvas: Canvas, rows: Rows, low_certainty: bool) -> None:
 
 
 def _grid(canvas: Canvas, grid: Grid, left: float, low_certainty: bool) -> None:
-    label_w = max((text_width(label, LABEL_SIZE) for label, _ in grid.rows), default=0)
+    label_w = max((text_width(label, ROW_SIZE) for label, _ in grid.rows), default=0)
     if label_w > 300:
         raise FitError("grid row label too long")
     x0 = left + label_w + 24
     cols = max((len(cells) for _, cells in grid.rows), default=0)
     width = WIDTH - MARGIN - x0
     cell_w = min(96, (width - 6 * max(cols - 1, 0)) / max(cols, 1))
-    pitch, cell_h, top = 40, 34, MAIN_TOP + 6
+    pitch, cell_h, top = ROW_PITCH, 30, MAIN_TOP + 4
     if low_certainty:
         _outline(
             canvas, left - 12, top - 8, WIDTH - MARGIN - left + 12, pitch * len(grid.rows) + 10
         )
     for i, (label, cells) in enumerate(grid.rows):
         y = top + i * pitch
-        canvas.text(left, y + 28, label, LABEL_SIZE)
+        canvas.text(left, y + 25, label, ROW_SIZE)
         for j, state in enumerate(cells):
             x = x0 + j * (cell_w + 6)
             if state in HEAT_FILL:
@@ -692,7 +695,7 @@ def _grid(canvas: Canvas, grid: Grid, left: float, low_certainty: bool) -> None:
                     stroke=C["--color-border-strong"], stroke_width="2", rx="4",
                 )  # fmt: skip
                 canvas.text(
-                    x + cell_w / 2, y + 28, "\u2248", 30, fill=C["--color-text-muted"],
+                    x + cell_w / 2, y + 25, "\u2248", 28, fill=C["--color-text-muted"],
                     anchor="middle",
                 )  # fmt: skip
             elif state == "noci":
@@ -705,7 +708,7 @@ def _grid(canvas: Canvas, grid: Grid, left: float, low_certainty: bool) -> None:
     if grid.more:
         canvas.text(
             WIDTH - MARGIN,
-            top + pitch * len(grid.rows) + 24,
+            C1_BASELINE,
             grid.more,
             28,
             fill=C["--color-text-subtle"],
@@ -780,7 +783,7 @@ def preview_svg(preview: Preview, brand: str) -> str:
     return canvas.svg(preview.headlines[0])
 
 
-# --- rasterising, the cache and the pool -------------------------------------------------------------
+# --- rasterising, the cache and the pool ----------------------------------------------------------
 
 
 def rasterise(svg: str) -> bytes:

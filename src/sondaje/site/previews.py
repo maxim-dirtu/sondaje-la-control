@@ -11,17 +11,15 @@ the other houses only as labelled context. A number carries its 90% interval whe
 has one, otherwise the approved "no interval" state; a sensitivity range is never drawn and is
 only named in a description with the T-051 wording that says it is not an interval.
 
-| Page | Lead metric | Reference (C3) | Scope | Uncertainty (C1) |
-|---|---|---|---|---|
-| Pollster card | M-3.5 verdicts counted; the M-5.2 grade | official result | the polls' scopes | each verdict on its 90% interval; grade with "provizorie" and certainty |
-| Election | M-2.8 mean error of each final poll | official result | the polls' scopes | none: "fără interval încă" |
-| Heatmap, campaign | M-3.2 campaign house effect | the other houses (context) | – | 90% interval (cells coloured only when it excludes zero) |
-| Heatmap, final, one election | M-2.5 final-poll house effect | the other houses (context) | – | none: cells not coloured |
-| Heatmap, final, all elections | M-4.4 pooled ``m̄`` | official result, mean over elections | pooled | 90% credible interval |
-| Comparison | M-2.8 mean error of each final poll, per election | official result | the polls' scopes | none |
-| Finding, campaign | M-3.5 verdict, ``mean_w`` | official result | the polls' scopes | 90% interval; peers (M-3.2) as context in the description |
-| Finding, final poll | M-2.1 signed error of the final poll | official result | the poll's scope | none; peers (M-2.5) as context, sensitivity range named as such |
-| Finding, all elections | M-4.4 ``m̄`` | official result, mean over elections | pooled | 90% credible interval, P(direction) |
+The contract table is in sharing.md §8.3 (one row per page type; each :class:`Share` carries
+its row as a :class:`Contract`). In short:
+
+- result first: the pollster card (M-3.5 verdicts, the M-5.2 grade), the election and the
+  comparison (M-2.8 final-poll errors, no interval), the campaign finding (M-3.5 verdict, 90%
+  interval), the final-poll finding (M-2.1 error, no interval) and the pooled finding and grid
+  (M-4.4 ``m``, 90% credible interval);
+- the other houses, labelled "context": the campaign heatmaps (M-3.2, 90% interval) and the
+  one-election final heatmaps (M-2.5, no interval, cells not coloured).
 """
 
 from dataclasses import dataclass
@@ -48,7 +46,7 @@ GENERIC_IMAGE = "/og.png"
 IMAGE_NAME = "og.png"
 MAX_ROWS = 4
 MAX_COLS = 6
-"""A grid in a preview shows at most 4 × 6 cells (sharing.md §8.3); the rest is counted."""
+"""A grid in a preview shows at most 4 x 6 cells (sharing.md §8.3); the rest is counted."""
 
 
 @dataclass(frozen=True)
@@ -199,17 +197,12 @@ class PreviewViews:
     def generic_share(self: "SiteBuilder", route: str, title: str) -> Share:
         t = self.t
         n = len(self.data.election_ids)
-        host = og.printed_url(self.config.origin)
         image = og.Preview(
             kind="",
             state=t("preview.state_many"),
             headlines=(t("preview.generic_title"),),
             baseline="",
-            footer=t(
-                "preview.og_generic_footer",
-                date=self._data_date(),
-                url=f"{host}{routes.METHODOLOGY}",
-            ),
+            footer=t("caveat_band.data_date", date=self._data_date()),
             url=self.config.absolute(routes.HOME),
             visual=og.Lines((t("preview.og_generic_line"), t("preview.og_generic_count", n=n))),
             generic=True,
@@ -269,7 +262,9 @@ class PreviewViews:
         lines = [
             image_grade or t("preview.og_card_elections", n=with_final),
             t("preview.og_card_verdicts", k=k, n=n) if n else t("preview.og_card_verdicts_none"),
-            t("preview.og_card_elections", n=with_final) if image_grade else "",
+            t("preview.og_card_elections", n=with_final)
+            if image_grade and grade["state"] == "graded"
+            else "",
         ]
         if not self.grade_previews:
             letter = None
@@ -422,7 +417,7 @@ class PreviewViews:
     def _grid(
         self: "SiteBuilder", rows: list[tuple[str, list[str]]], n_cols: int
     ) -> tuple[og.Grid, int]:
-        """The first 4 × 6 cells; the number of rows and columns left out is counted."""
+        """The first 4 x 6 cells; the number of rows and columns left out is counted."""
         hidden = max(len(rows) - MAX_ROWS, 0) + max(n_cols - MAX_COLS, 0)
         grid = og.Grid(
             tuple((label, tuple(cells[:MAX_COLS])) for label, cells in rows[:MAX_ROWS]),
@@ -464,7 +459,9 @@ class PreviewViews:
                             self.house_label(pid),
                             [
                                 self._heat_state(
-                                    mine.at[e, "che"], mine.at[e, "ci90_low"], mine.at[e, "ci90_high"]
+                                    mine.at[e, "che"],
+                                    mine.at[e, "ci90_low"],
+                                    mine.at[e, "ci90_high"],
                                 )
                                 if e in mine.index and mine.at[e, "status"] != "no_reference"
                                 else "na"
@@ -752,9 +749,7 @@ class PreviewViews:
         side = self._side(mean)
         if verdict in CONSTANT:
             keys = ("og_verdict_low",) if few else ("og_verdict", "og_verdict_short")
-            headlines = tuple(
-                t(f"preview.{k}", election=short, side=side, **names) for k in keys
-            )
+            headlines = tuple(t(f"preview.{k}", election=short, side=side, **names) for k in keys)
             metric = t("preview.metric_verdict", side=side, value=value, **interval, **names)
         elif verdict == "close":
             headlines = (t("preview.og_verdict_close", election=short, **names),)
@@ -886,8 +881,7 @@ class PreviewViews:
             finals = data.final_polls
             scopes = set(
                 finals.loc[
-                    (finals["pollster_id"] == pollster_id)
-                    & finals["election_id"].isin(elections),
+                    (finals["pollster_id"] == pollster_id) & finals["election_id"].isin(elections),
                     "target_scope",
                 ].dropna()
             )
@@ -905,7 +899,10 @@ class PreviewViews:
             image = self._image(
                 route,
                 state=t("caveat_band.preliminary"),
-                headlines=(t("preview.og_pooled_none", house=house, party=party),),
+                headlines=(
+                    t("preview.og_pooled_none", house=house, party=party),
+                    t("preview.og_pooled_none", house=house, party=self.entity_label(lean_id)),
+                ),
                 visual=og.Hatched(reason),
                 **base,
             )
@@ -940,11 +937,20 @@ class PreviewViews:
             key = "og_pooled_one_ns" if n == 1 else "og_pooled_ns"
             caption = t("caption.finding_all_ns", **values)
         number = self.pp(m, 1)
+        short_party = self.entity_label(lean_id)
         image = self._image(
             route,
             state=t("preview.state_one_election") if few else t("caveat_band.preliminary"),
             low_certainty=few,
-            headlines=(t(f"preview.{key}", side=side, **values),),
+            headlines=(
+                t(f"preview.{key}", side=side, **values),
+                t(f"preview.{key}", side=side, **{**values, "party": short_party}),
+                *(
+                    ()
+                    if clear
+                    else (t("preview.og_pooled_ns_short", **{**values, "party": short_party}),)
+                ),
+            ),
             number=number if clear else f"\u2248 {number}",
             unit=t("common.pp"),
             number_style="clear" if clear else "ns",

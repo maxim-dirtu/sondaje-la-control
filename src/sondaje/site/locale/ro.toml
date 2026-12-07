@@ -1164,6 +1164,7 @@ og_pooled = "Pe {n:de} alegeri, sondajele finale {house} au pus {party} {side} r
 og_pooled_ns = "{house} și {party}, pe {n:de} alegeri: abaterea față de rezultat nu se poate deosebi de zero"
 og_pooled_one = "La singura alegere, sondajul final {house} pare să fi pus {party} {side} rezultatul oficial"
 og_pooled_one_ns = "{house} și {party}, la singura alegere: abaterea față de rezultat nu se poate deosebi de zero"
+og_pooled_ns_short = "{house} și {party}: abaterea de la rezultat nu se poate deosebi de zero"
 og_pooled_none = "{house} și {party}, pe toate alegerile: fără o estimare"
 og_heatmap_campaign = "{election}: abaterile față de celelalte institute care se deosebesc clar de zero"
 og_heatmap_all = "Abaterile institutelor față de celelalte, în campanie, alegere cu alegere"
@@ -1184,9 +1185,8 @@ og_axis_under_short = "← sub"
 og_axis_over_short = "peste →"
 og_more = "+ încă {n}"
 og_no_final = "fără sondaj final"
-og_generic_line = "Sondajele de opinie din România, comparate cu rezultatele oficiale."
+og_generic_line = "Sondajele de opinie, comparate cu rezultatele oficiale"
 og_generic_count = "Rezultate preliminare · {n:de} alegeri analizate"
-og_generic_footer = "Date la {date} · Cum măsurăm: {url}"
 og_baseline_peers_campaign = "Față de celelalte institute, la aceleași date (context)"
 
 [caption]
