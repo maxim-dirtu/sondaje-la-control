@@ -321,13 +321,15 @@ def render_bias(report: "Report") -> str:
     n_few = int((bias["status"] == "few_units").sum())
     excl_m = _excludes_zero(bias["m_ci90_low"], bias["m_ci90_high"])
     excl_b = _excludes_zero(bias["b_ci90_low"], bias["b_ci90_high"])
+    n_prelim = int(bias["preliminary"].astype(str).str.lower().eq("true").sum())
     out.write(
         f"**Limits.** {_plural(n_units, 'final poll')} (one per house and election, M-1.6) from "
         f"{_plural(n_houses, 'house')} in {_plural(n_elections, 'election')} give "
         f"{len(bias)} (house, entity) estimates; {n_few} rest on a single (house, election) "
         "unit (`few_units`) and are mostly the prior pulled toward the miss all houses shared. "
-        "Every estimate is preliminary (3 elections or fewer, "
-        "[ADR-0007](../decisions/0007-mvp-scope.md)). Entities are identified by the party that "
+        f"{n_prelim} of {len(bias)} rest on 3 elections or fewer and are preliminary "
+        "([ADR-0007](../decisions/0007-mvp-scope.md)); with so few elections every estimate "
+        "should be read as preliminary. Entities are identified by the party that "
         "nominated the candidate (M-4.5). The scales `tau` are shared by all entities, whatever "
         "their size, and the two candidates of a presidential round are mirror images of each "
         "other (`two_candidate_mirror`), so both count in the scales. The reference is the "
@@ -504,9 +506,13 @@ def render_herding(report: "Report") -> str:
         f"{len(ok)} reach it, in {_plural(len(houses), 'house')} "
         f"({_names(houses, report) if houses else 'none'}) and "
         f"{_plural(len(elections), 'election')} "
-        f"({', '.join(f'`{e}`' for e in elections) or 'none'}): one evaluable house, so no "
-        "comparison between houses is possible. "
-        f"{len(insufficient)} units are `insufficient_data` "
+        f"({', '.join(f'`{e}`' for e in elections) or 'none'})"
+        + (
+            ": one evaluable house, so no comparison between houses is possible. "
+            if len(houses) == 1
+            else ". "
+        )
+        + f"{len(insufficient)} units are `insufficient_data` "
         f"({_reasons(insufficient)}); they have no ratio, and none is filled in. Where only "
         "the total sample size is published (`n_method = sample_size`), `n` is overstated, the "
         "expected variance is understated and the ratio is biased upward. The reference is the "
@@ -682,7 +688,7 @@ def render_convergence(report: "Report") -> str:
         f"{len(ok)} are evaluable, in {_plural(len(houses), 'house')} "
         f"({_names(houses, report) if houses else 'none'}) and "
         f"{_plural(len(elections), 'election')} "
-        f"({', '.join(f'`{e}`' for e in elections) or 'none'}): one evaluable house. The early "
+        f"({', '.join(f'`{e}`' for e in elections) or 'none'}). The early "
         f"campaign is the polls more than {result.window_days} days before the vote, with at "
         f"least {result.min_early_polls} evaluated; the final quantity is the deviation of the "
         "house's final poll from the other houses' market. "
@@ -690,7 +696,7 @@ def render_convergence(report: "Report") -> str:
         "several reasons are joined with `;`. Nothing is filled in. The thresholds "
         f"`c1` = {result.c1:g} pp and `c2` = {result.c2:g} are METHODOLOGY defaults and are not "
         "validated: there is no ground truth for convergence, so the calibration below "
-        "reports counts and does not fit a threshold. With 3 elections every result is "
+        "reports counts and does not fit a threshold. With so few elections every result is "
         "preliminary.\n\n"
     )
     out.write(
@@ -882,21 +888,55 @@ def render_trust(report: "Report") -> str:
     graded = scores[scores["grade_status"] == trust_module.GRADED]
     pool = sorted(graded["pollster_id"])
     settings = result.settings.set_index("parameter")["value"]
+    graded_elections = [e for e in str(settings.get("graded_elections", "")).split(";") if e]
+    analysed = sorted(set(report.baseline.prepared.polls["election_id"]))
+    outside = [e for e in analysed if e not in graded_elections]
+    max_score = pd.to_numeric(graded["max_score"], errors="coerce").max()
+    flag_parts = components[
+        (components["component"] == "behaviour")
+        & (components["level"] == "part")
+        & components["part"].isin(["convergence", "herding"])
+    ]
+    flags_out_of_basis = not flag_parts.empty and bool(
+        (flag_parts["status"] == trust_module.STATUS_NOT_IN_BASIS).all()
+    )
     out.write(
         f"**Limits.** The score is provisional and internal ([ADR-0007](../decisions/"
         "0007-mvp-scope.md), [ADR-0010](../decisions/0010-grades-and-card-framing.md)): "
         f"a grade needs final polls in at least {settings.get('min_elections_for_grade', '3')} "
-        f"elections, and with at most {settings.get('provisional_max_elections', '3')} every "
-        f"grade is provisional. {len(pool)} of {len(scores)} houses are rated "
+        "elections, and every grade is provisional while the final polls cover few elections "
+        "and the weights are not validated out of sample (M-5.2, M-5.4). "
+        + (
+            f"The grades use {_plural(len(graded_elections), 'election')} "
+            f"({', '.join(f'`{e}`' for e in graded_elections)}); "
+            f"{', '.join(f'`{e}`' for e in outside)} is in the descriptive sections above but "
+            "in no input of the score (`graded_elections`, "
+            "[ADR-0020](../decisions/0020-annulled-election-in-analysis.md)); variant G1 below "
+            "grades it. "
+            if outside and graded_elections
+            else ""
+        )
+        + f"{len(pool)} of {len(scores)} houses are rated "
         f"({_names(pool, report) if pool else 'none'}); the others have no grade yet. "
         "A percentile is a rank among the rated houses: with 3 houses it moves in steps of "
         "25, and a grade says how a house ranks among them, not an absolute level. The weights "
         "(accuracy 35%, bias 30%, transparency 15%, behaviour 10%, track record 10%) are the "
         "M-5.1 defaults and are not validated (M-5.4). The behaviour component counts a flag "
-        "only when every rated house could be evaluated: M-3.3 and M-3.4 are evaluable for one "
-        "house only (sections 10 and 11), so no flag changes a score. The shrinkage keeps the "
-        "score at or below the stated maximum, so no house can reach grade A on 3 elections. "
-        "Grades are provisional and internal, never final ratings.\n\n"
+        "only when every rated house could be evaluated"
+        + (
+            ": in the graded elections M-3.3 and M-3.4 are not evaluable for every rated house "
+            "(sections 10 and 11), so no flag changes a score"
+            if flags_out_of_basis
+            else ""
+        )
+        + ". The shrinkage keeps "
+        "every score at or below its stated maximum"
+        + (
+            f" (at most {max_score:.1f} here), so no house can reach grade A yet"
+            if not _missing(max_score)
+            else ""
+        )
+        + ". Grades are provisional and internal, never final ratings.\n\n"
     )
     table = pd.DataFrame(
         {
@@ -963,12 +1003,20 @@ def render_trust(report: "Report") -> str:
         return out.getvalue()
     variants = list(dict.fromkeys(sensitivity["variant"]))
     changed = sensitivity[sensitivity["grade_changed"].astype(bool)]
+    scope_variant = trust_module.SCOPE_VARIANT[0]
     out.write(
-        f"{len(variants)} variants, fixed before the results were seen (T-043 Log), each "
-        "changing one choice of the score: "
+        f"{len(variants)} variants, each changing one choice of the score: "
         "the election weights (R1 to R3), the accuracy measure (A1), the bias measure and the "
         "minimum of units (B1 to B3), the behaviour basis (H1, H2), the pool of houses (P1) "
-        "and the component weights (W1). Each cell is the grade (and score) of the house "
+        "and the component weights (W1), fixed before the results were seen (T-043 Log)"
+        + (
+            f"; and {scope_variant}, every analysed election graded, the annulled round "
+            "included (fixed by [ADR-0020](../decisions/0020-annulled-election-in-analysis.md) "
+            "before this build)"
+            if scope_variant in variants
+            else ""
+        )
+        + ". Each cell is the grade (and score) of the house "
         "under the variant; the baseline column is the default. "
         f"{len(changed)} (variant, house) grades differ from the baseline.\n\n"
     )
@@ -1011,6 +1059,43 @@ def render_trust(report: "Report") -> str:
         "depends on one choice of the score: a small difference between two inputs moves a "
         "house by a percentile step. The grades stay provisional and internal.\n"
     )
+    out.write(_render_scope_variant(sensitivity, scores))
+    return out.getvalue()
+
+
+def _render_scope_variant(sensitivity: pd.DataFrame, scores: pd.DataFrame) -> str:
+    """Section 12.2: the default next to variant G1 (ADR-0020), with ``N`` and certainty."""
+    name = trust_module.SCOPE_VARIANT[0]
+    rows = sensitivity[sensitivity["variant"] == name]
+    if rows.empty:
+        return ""
+    base = _by_house(scores)
+    out = io.StringIO()
+    out.write(f"\n### 12.2 The annulled round graded (variant {name})\n\n")
+    out.write(
+        "The default grades leave the annulled round out of every input of the score "
+        "([ADR-0020](../decisions/0020-annulled-election-in-analysis.md)). Variant "
+        f"{name} grades every analysed election: the round adds an election to `N` for each "
+        "house with a final poll in it, and its common miss enters the bias model whose `m` "
+        "feeds the bias component. The table shows how each grade, score and certainty level "
+        "moves.\n\n"
+    )
+    records = []
+    for row in rows.itertuples(index=False):
+        default = base.get(row.pollster_id)
+        records.append(
+            {
+                "house": row.pollster_id,
+                "elections (default)": getattr(default, "n_elections", "-"),
+                f"elections ({name})": row.n_elections,
+                "grade (default)": _grade_cell(default) if default is not None else "-",
+                f"grade ({name})": _grade_cell(row)
+                + (" **changed**" if bool(row.grade_changed) else ""),
+                "certainty (default)": getattr(default, "certainty", "-"),
+                f"certainty ({name})": row.certainty,
+            }
+        )
+    out.write(_md_table(pd.DataFrame.from_records(records)))
     return out.getvalue()
 
 

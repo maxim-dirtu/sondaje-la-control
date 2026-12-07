@@ -505,11 +505,11 @@ def _restricted(
         if key in BAYES_TABLES and every_election:
             frame = tables.get(key + ALL_SUFFIX, frame)
         if "election_id" in frame.columns:
-            frame = frame[frame["election_id"].map(keep)]
+            frame = frame[frame["election_id"].map(keep).astype(bool)]
         out[key] = frame
     return TrustInputs(
         tables=out,
-        polls=polls[polls["election_id"].map(keep)],
+        polls=polls[polls["election_id"].map(keep).astype(bool)],
         bayes_dir="build/bayes" if every_election else "build/bayes/graded",
     )
 

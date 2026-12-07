@@ -127,9 +127,7 @@ def real_scope() -> Iterator[None]:
     T-061; :data:`sondaje.config.GRADED_ELECTIONS`, T-070), for code that runs on the real
     ``data/``."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            config_module, "DEFAULT_ANALYSIS_ELECTIONS", config_module.ANALYSIS_ELECTIONS
-        )
+        patch.setattr(config_module, "DEFAULT_ANALYSIS_ELECTIONS", config_module.ANALYSIS_ELECTIONS)
         patch.setattr(config_module, "DEFAULT_GRADED_ELECTIONS", config_module.GRADED_ELECTIONS)
         yield
 

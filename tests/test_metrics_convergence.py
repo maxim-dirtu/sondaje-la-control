@@ -44,6 +44,7 @@ from sondaje.metrics.convergence import (
 from sondaje.metrics.market import STATUS_OK, campaign_rows, house_deviations
 from sondaje.prep import prepare
 from sondaje.report import BANNED_WORDS
+from sondaje.stats.significance import PRELIMINARY_MAX_ELECTIONS
 from test_metrics_market import campaign as campaign_table
 from test_prep import Synth, candidate
 
@@ -467,7 +468,7 @@ def test_real_data_invariants(real) -> None:
     assert set(flags["status"]) <= {STATUS_OK, STATUS_INSUFFICIENT}
     assert (flags["status"] == STATUS_INSUFFICIENT).any()
     assert flags["flag"].isna().eq(flags["status"] == STATUS_INSUFFICIENT).all()
-    assert flags["preliminary"].all()
+    assert flags["preliminary"].eq(result.n_elections <= PRELIMINARY_MAX_ELECTIONS).all()
     for row in flags[flags["status"] == STATUS_OK].itertuples(index=False):
         assert math.isfinite(row.che_early) and math.isfinite(row.he_final_vs_market)
         assert row.n_early >= result.min_early_polls

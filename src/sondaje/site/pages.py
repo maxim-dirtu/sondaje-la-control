@@ -2138,9 +2138,11 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
         n_elections = len(data.election_ids)
         graded_elections = [e for e in data.election_ids if data.config.in_graded(e)]
         # ADR-0020: the page says once which elections count for the grade, when not all do.
-        body_keys = {"s_elections": "s_elections_body_split"} if len(graded_elections) < (
-            n_elections
-        ) else {}
+        body_keys = (
+            {"s_elections": "s_elections_body_split"}
+            if len(graded_elections) < (n_elections)
+            else {}
+        )
         campaign_days = self.days(data.config.campaign_days)
         # (part, [(anchor or None, key, M-IDs, values)]): one section per number the site
         # shows; the anchor defaults to the first M-ID, the other M-IDs get an anchor too.
@@ -2227,9 +2229,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
                             "elections": self.join(
                                 [self.election_label(e) for e in data.election_ids]
                             ),
-                            "graded": self.join(
-                                [self.election_label(e) for e in graded_elections]
-                            ),
+                            "graded": self.join([self.election_label(e) for e in graded_elections]),
                         },
                     ),
                 ],
@@ -2276,9 +2276,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
                         "extra_anchors": extra,
                         "key": key,
                         "title": t(f"methodology.{key}_title", **values),
-                        "body": t(
-                            f"methodology.{body_keys.get(key, key + '_body')}", **values
-                        ),
+                        "body": t(f"methodology.{body_keys.get(key, key + '_body')}", **values),
                         "limits": t(f"methodology.{key}_limits", **values),
                         "specs": [
                             (
