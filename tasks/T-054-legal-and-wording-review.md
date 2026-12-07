@@ -343,6 +343,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   **Next steps (stage 2, new branch once T-055 to T-058 are merged):** items
   1 to 6 of the stage-1 list above; item 7 is done. Stage 2 also takes
   R-S1-10 (mitigation or owner acceptance).
+- 2026-12-07 (coordinator): stage 1b review passed (890 passed; ruff,
+  format, validate 0 errors; `pipeline` then `wording-scan`: 30 texts, 0
+  issues; the review-mark test passes with the new digest). Spot check:
+  `acknowledgement.closing_late` states the 7-day publication of a late
+  statement.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
