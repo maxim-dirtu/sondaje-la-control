@@ -194,6 +194,16 @@ class PreviewViews:
             result = getattr(self, f"_share_{kind}")(route, *ids)
         return result or self.generic_share(route, title)
 
+    def use_generic_share(self: "SiteBuilder", page: Any) -> None:
+        """Give ``page`` the generic preview and no share control (a notice page)."""
+        share = self.generic_share(page.route, page.title)
+        page.share = share
+        page.context["share"] = share
+        page.context["share_control"] = None
+        page.context["og_image"] = (
+            f"{self.config.absolute(share.image_route)}?v={page.context['asset_version']}"
+        )
+
     def generic_share(self: "SiteBuilder", route: str, title: str) -> Share:
         t = self.t
         n = len(self.data.election_ids)

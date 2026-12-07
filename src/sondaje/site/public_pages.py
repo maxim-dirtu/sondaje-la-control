@@ -308,6 +308,8 @@ class PublicPages:
             noindex=True,
         )
         page.sitemap = False
+        # A notice is not the item that was shared: it gets the generic preview (T-055).
+        self.use_generic_share(page)
         return page
 
     def placeholder(self: "SiteBuilder") -> "Page":
