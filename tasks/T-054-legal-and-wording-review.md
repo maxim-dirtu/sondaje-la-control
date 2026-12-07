@@ -5,7 +5,7 @@ status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-051, T-053, T-055, T-056, T-057, T-058]
 owner: agent (claude-opus)
-branch: task/T-054-stage1-letters
+branch: task/T-054-stage1b-letters
 methodology: []
 created: 2026-12-02
 updated: 2026-12-02
@@ -279,6 +279,10 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   letters and RIGHT_OF_REPLY.md in a short **stage 1b** (same reviewer model,
   gpt-6.1-sol, on the changed sentences; the digest enforces it), before any
   notice goes out. Risks R-S1-04, R-S1-05 and R-S1-08 are then mitigated.
+- 2026-12-07 (agent): **stage 1b started** on
+  `task/T-054-stage1b-letters`, branched from `origin/main` (`91137fc`).
+  **Next steps:** the three commitments in the letters and RIGHT_OF_REPLY.md;
+  the scan; the review of the changed sentences (gpt-6.1-sol); the mark.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
