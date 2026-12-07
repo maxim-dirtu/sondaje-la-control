@@ -186,7 +186,11 @@ then builds the site, runs `sondaje site-check` (links, no third-party
 request, the mode, accessibility, budgets, host limits), and uploads only if
 every step passes. A `public` build also needs every route recorded in the
 route ledger (`sondaje site --mode public --record-routes`, committed before
-the run; [site.md](ux/site.md)). To undo a public deploy:
+the run; [site.md](ux/site.md)). After a `public` deploy, the coordinator
+fills `published_date` and `data_version` of every pending row of
+`data/changelog/changelog.csv` with the deploy's date and the version in the
+footer (DATA_MODEL.md §12; T-059 does it for the launch entry). To undo a
+public deploy:
 
 - go to Workers & Pages › your project › Deployments, open an earlier
   production deployment, and select **Rollback**; or
