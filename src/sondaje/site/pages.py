@@ -651,7 +651,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
         )
         # T-055: the page's preview; its og:* tags and share control are public mode only.
         share = self.share(route, title)
-        ctx["share"] = share
+        ctx["og_share"] = share
         ctx["share_control"] = share if self.config.public and share.shareable else None
         ctx["og_image"] = f"{self.config.absolute(share.image_route)}?v={ctx['asset_version']}"
         ctx["data_date_iso"] = self.config.data_date

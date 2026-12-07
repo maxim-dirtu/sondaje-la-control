@@ -198,7 +198,7 @@ class PreviewViews:
         """Give ``page`` the generic preview and no share control (a notice page)."""
         share = self.generic_share(page.route, page.title)
         page.share = share
-        page.context["share"] = share
+        page.context["og_share"] = share
         page.context["share_control"] = None
         page.context["og_image"] = (
             f"{self.config.absolute(share.image_route)}?v={page.context['asset_version']}"
