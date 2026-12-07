@@ -198,11 +198,14 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
     exists; the footer link reads "Pentru jurnaliști: citare, licență,
     corecturi și dreptul la replică". No `[reply]` key and nothing the
     letters quote was touched.
-- 2026-12-07 (agent), **checks:** `uv sync`; `uv run sondaje pipeline` 11
+- 2026-12-07 (agent), **checks:** `uv sync`; `uv run pytest` 909 passed;
+  `uv run ruff check .` and `uv run ruff format --check .` clean;
+  `uv run sondaje pipeline` 11
   steps ok; `uv run sondaje site --skip-pipeline` 187 pages; `uv run sondaje
   site-check` 0 issues (`/pentru-jurnalisti/` 17.1 KB of its 20 KB budget);
   `uv run sondaje wording-scan` 0 issues; `uv run sondaje validate` 0
-  errors, 104 warnings (all existing).
+  errors, 104 warnings (all existing). `origin/main` has not moved
+  (30ed4e6), so no rebase.
 
 ### Next steps
 - Done: 1–3. Remaining: the owner's answers to the open questions.
