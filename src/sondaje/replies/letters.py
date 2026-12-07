@@ -155,6 +155,8 @@ class Letters:
             "period_days": replies.PERIOD_DAYS,
             "extension_days": replies.MAX_EXTENSION_DAYS,
             "answer_days": replies.ANSWER_DAYS,
+            "late_days": replies.LATE_STATEMENT_DAYS,
+            "check_days": replies.EDIT_CHECK_WORKING_DAYS,
             "max_words": replies.MAX_STATEMENT_WORDS,
         }
 

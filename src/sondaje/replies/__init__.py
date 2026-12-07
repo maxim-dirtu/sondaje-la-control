@@ -29,6 +29,14 @@ MAX_EXTENSION_DAYS = 7
 ANSWER_DAYS = 10
 """We answer a methodological objection within this many calendar days of receiving it."""
 
+LATE_STATEMENT_DAYS = 7
+"""A statement received after the deadline is published within this many calendar days of
+receipt, or at the launch if the site is not public yet (RIGHT_OF_REPLY.md §3; owner, PR #63)."""
+
+EDIT_CHECK_WORKING_DAYS = 3
+"""Working days a house has to check its statement after personal data are removed, unless it
+confirms sooner (RIGHT_OF_REPLY.md §5.3; owner, PR #63)."""
+
 MAX_STATEMENT_WORDS = 300
 """The longest house text that the site shows (RIGHT_OF_REPLY.md §5, decision 3)."""
 

@@ -14,8 +14,8 @@
 # Placeholders: brand, pollster (the registry name), preview_url, pollster_url, grade_line,
 # grade_note, data_url and spec_url (both at the commit of data_version), methodology_url,
 # procedure_url, data_version, data_date, notice_date, previous_notice_date, deadline,
-# period_days, extension_days, answer_days, max_words, context, changes, reply_date, answer_by,
-# words; in [grade_line] also label, certainty, reason and n.
+# period_days, extension_days, answer_days, late_days, check_days, max_words, context, changes,
+# reply_date, answer_by, words; in [grade_line] also label, certainty, reason and n.
 
 # T-054 stage 1 (the wording scan and the adversarial review by a second model) checks these
 # texts before any notice goes out. `sondaje reply-notice --record` refuses to record a notice
@@ -27,9 +27,9 @@
 # text is reviewed again (RIGHT_OF_REPLY.md §4; test_letters_are_marked_for_the_t054_review).
 [review]
 status = "passed"
-reviewed_on = "2026-12-02"
-reviewed_commit = "c03b5e6"
-reviewed_digest = "a89021f0cab878148cffe2035ff279d285231adb05332b52d58652cddc240b2c"
+reviewed_on = "2026-12-07"
+reviewed_commit = "9db6e0d"
+reviewed_digest = "410507eeee74ab3ce60ec5e1ef64c1085045613295907ed582b4acaaf165773a"
 
 # --- 1. The notification -----------------------------------------------------------------------
 
@@ -65,12 +65,13 @@ Răspundeți la acest mesaj, în română sau în engleză. Răspunsul poate fi:
 1. O corectură de date: o informație din datele noastre (o valoare, o dată, un detaliu al unui sondaj) diferă de publicația dumneavoastră, sau lipsește un sondaj. Indicați sondajul și publicația. Verificăm din nou față de publicația originală și vă scriem ce am găsit; dacă datele noastre diferă de publicație, le corectăm și trecem corectura în lista publică de modificări.
 2. O obiecție de metodă: vă răspundem în scris în cel mult {answer_days:de} zile. Publicăm obiecția împreună cu răspunsul nostru doar cu acordul dumneavoastră.
 3. O declarație: o publicăm integral, așa cum o primim, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Limita este de {max_words:de} cuvinte. Un text mai lung vă rugăm să îl scurtați sau să îl publicați pe site-ul dumneavoastră; atunci afișăm legătura către el, nu o copie a lui.
-Puteți combina aceste forme; atunci marcați textul de publicat cu „Declarație”. Publicăm doar textul declarației, nu restul mesajului, semnătura sau anexele. Singura modificare pe care o putem face: scoatem datele de contact și datele personale ale persoanelor private și le înlocuim cu „[…]”; în acest caz vă trimitem textul modificat înainte de publicare.
-Puteți și să nu răspundeți: atunci publicăm rezultatele fără răspuns, iar un răspuns trimis mai târziu îl adăugăm la următoarea actualizare a site-ului.
+Puteți combina aceste forme; atunci marcați textul de publicat cu „Declarație”. Publicăm doar textul declarației, nu restul mesajului, semnătura sau anexele. Singura modificare pe care o putem face: scoatem datele de contact și datele personale ale persoanelor private și le înlocuim cu „[…]”. În acest caz vă trimitem textul modificat, iar dumneavoastră aveți {check_days:de} zile lucrătoare de la trimitere ca să îl verificați. Îl publicăm după ce ni-l confirmați sau, dacă nu ne scrieți în acest timp, după cele {check_days:de} zile lucrătoare. Dacă nu sunteți de acord cu modificarea, nu publicăm textul modificat cât timp discutăm. Tratăm ca pe o declarație nouă textul asupra căruia cădem de acord sau o versiune nouă trimisă de dumneavoastră.
+Puteți și să nu răspundeți: atunci publicăm rezultatele fără răspuns. Primim răspunsuri și după încheierea perioadei de replică (inclusiv a unei prelungiri). O declarație primită după termen o adăugăm pe pagina {pollster} în cel mult {late_days:de} zile de la primire. Pentru un text de peste {max_words:de} cuvinte, zilele se numără de la primirea versiunii scurtate sau a linkului. Dacă verificarea unui text din care am scos date personale se încheie după cele {late_days:de} zile, adăugăm declarația cel târziu a doua zi după încheierea ei. Dacă rezultatele nu sunt încă publice, declarația apare în previzualizare și devine publică odată cu ele.
 Dacă aveți nevoie de mai mult timp, scrieți-ne până la {deadline} inclusiv: putem prelungi perioada o singură dată, cu cel mult {extension_days:de} zile. Vă confirmăm în scris noua dată-limită.
 
 Ce urmează
 - Nu publicăm aceste rezultate înainte de încheierea perioadei de replică. După aceea, paginile pot deveni publice; fiecare notă apare marcată „provizorie”, cu certitudinea ei.
+- Înainte de a publica aceste rezultate, verificăm fiecare corectură de date primită până la {deadline} inclusiv (sau până la noua dată-limită, dacă prelungim perioada). Corectăm datele care diferă de publicație și vă scriem ce am găsit. Tot înainte de publicare răspundem în scris la fiecare obiecție de metodă primită în acest termen.
 - Dacă o corectură sau o schimbare a datelor ori a metodei schimbă nota, certitudinea, alegerile analizate, un verdict, un tipar sau abaterea medie față de rezultat pentru {pollster}, vă scriem din nou înainte de publicare, cu o nouă perioadă de {period_days:de} zile.
 - Previzualizarea nu este publică. Vă rugăm să nu publicați linkul sau conținutul ei înainte de lansare.
 - Corespondența care nu se publică o păstrăm în căsuța de e-mail a proiectului, nu în datele publice, cât timp rezultatele despre {pollster} sunt pe site.
@@ -132,11 +133,11 @@ intro = """Bună ziua,
 Vă mulțumim. Am primit pe {reply_date} răspunsul dumneavoastră despre rezultatele privind {pollster} (versiunea datelor {data_version}). Ce urmează:"""
 data_correction = "- Corectura de date: verificăm fiecare informație indicată față de publicația originală și vă scriem ce am găsit. Dacă datele noastre diferă de publicație, le corectăm și trecem corectura în lista publică de modificări."
 methodological_objection = "- Obiecția de metodă: vă răspundem în scris până pe {answer_by}. Vă întrebăm atunci dacă sunteți de acord să publicăm obiecția împreună cu răspunsul nostru; fără acordul dumneavoastră nu le publicăm."
-statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Nu publicăm restul mesajului, semnătura sau anexele; dacă scoatem date de contact sau date personale ale persoanelor private, vă trimitem textul modificat înainte de publicare."
-statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de} cuvinte. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte, pe care o publicăm integral, sau linkul către textul integral publicat pe site-ul dumneavoastră, pe care îl afișăm pe pagina {pollster}."
+statement = "- Declarația: o publicăm integral, așa cum ați trimis-o, pe pagina {pollster}, în secțiunea „Răspunsul institutului”, cu data primirii. Nu publicăm restul mesajului, semnătura sau anexele. Dacă scoatem date de contact sau date personale ale persoanelor private, vă trimitem textul modificat, iar dumneavoastră aveți {check_days:de} zile lucrătoare de la trimitere ca să îl verificați. Îl publicăm după ce ni-l confirmați sau, dacă nu ne scrieți în acest timp, după aceste zile. Dacă nu sunteți de acord cu modificarea, nu publicăm textul modificat cât timp discutăm; tratăm ca pe o declarație nouă textul asupra căruia cădem de acord sau o versiune nouă trimisă de dumneavoastră."
+statement_too_long = "- Declarația are {words:de} cuvinte, peste limita de {max_words:de} cuvinte. Vă rugăm să ne trimiteți o versiune de cel mult {max_words:de} cuvinte, pe care o publicăm integral, sau linkul către textul integral publicat pe site-ul dumneavoastră, pe care îl afișăm pe pagina {pollster}. Când primim versiunea scurtată, vă confirmăm primirea și vă scriem cum o publicăm, inclusiv ce se întâmplă dacă scoatem date personale din ea."
 no_comment = "- Am notat că nu aveți observații."
-closing_open = "Perioada de replică rămâne deschisă până la {deadline} inclusiv; până atunci puteți completa răspunsul."
-closing_late = "Răspunsul a sosit după {deadline}, când perioada de replică se încheiase. Îl tratăm în același fel, iar ce publicăm din el apare la următoarea actualizare a site-ului."
+closing_open = "Perioada de replică rămâne deschisă până la {deadline} inclusiv; până atunci puteți completa răspunsul. Înainte de a publica rezultatele, verificăm fiecare corectură de date primită până la această dată. Corectăm datele care diferă de publicație și vă scriem ce am găsit. Tot înainte de publicare răspundem în scris la fiecare obiecție de metodă primită până atunci."
+closing_late = "Răspunsul a sosit după {deadline}, când perioada de replică se încheiase. O declarație primită după termen o adăugăm pe pagina {pollster} în cel mult {late_days:de} zile de la primire. Pentru un text de peste {max_words:de} cuvinte, zilele se numără de la primirea versiunii scurtate sau a linkului. Dacă scoatem date personale din text, vă trimitem textul modificat, iar dumneavoastră aveți {check_days:de} zile lucrătoare de la trimitere ca să îl verificați. Dacă verificarea se încheie după cele {late_days:de} zile, adăugăm declarația cel târziu a doua zi după încheierea ei. Dacă rezultatele nu sunt încă publice, declarația apare în previzualizare și devine publică odată cu ele. Corecturile de date și obiecțiile de metodă primite după termen le tratăm după aceeași procedură, dar nu ne angajăm să le încheiem înainte de publicarea rezultatelor."
 closing = """Dacă o corectură sau o schimbare a datelor ori a metodei schimbă nota, certitudinea, alegerile analizate, un verdict, un tipar sau abaterea medie față de rezultat pentru {pollster}, vă scriem din nou înainte de publicare, cu o nouă perioadă de {period_days:de} zile.
 
 Cu stimă,

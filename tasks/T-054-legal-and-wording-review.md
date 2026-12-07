@@ -5,10 +5,10 @@ status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-051, T-053, T-055, T-056, T-057, T-058]
 owner: agent (claude-opus)
-branch: task/T-054-stage1-letters
+branch: task/T-054-stage1b-letters
 methodology: []
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 ## Goal
@@ -279,6 +279,83 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   letters and RIGHT_OF_REPLY.md in a short **stage 1b** (same reviewer model,
   gpt-6.1-sol, on the changed sentences; the digest enforces it), before any
   notice goes out. Risks R-S1-04, R-S1-05 and R-S1-08 are then mitigated.
+- 2026-12-07 (agent): **stage 1b started** on
+  `task/T-054-stage1b-letters`, branched from `origin/main` (`91137fc`).
+  **Next steps:** the three commitments in the letters and RIGHT_OF_REPLY.md;
+  the scan; the review of the changed sentences (gpt-6.1-sol); the mark.
+- 2026-12-07 (agent), **stage 1b done:**
+  1. **What changed.** `letters_ro.toml`: `[notification] body` (the
+     paragraph on edits, Q3; the late-reply paragraph, Q1; a "Ce urmează"
+     bullet, Q2), `[acknowledgement] statement` (Q3), `statement_too_long`
+     (the shortened version is acknowledged), `closing_open` (Q2),
+     `closing_late` (Q1, Q3, and late corrections and objections are not
+     covered by Q2). The numbers come from two new parameters,
+     `sondaje.replies.LATE_STATEMENT_DAYS = 7` and
+     `EDIT_CHECK_WORKING_DAYS = 3`, through the placeholders `late_days` and
+     `check_days` (copy-guidelines §1: no typed numbers). The reminder does
+     not mention publication times and did not change; neither did the card
+     copy (`[reply]` says "conform procedurii", with no time).
+     RIGHT_OF_REPLY.md v1.2: §2, §3, §5.1 point 5, §5.2, §5.3, §11, changelog.
+  2. **Choices made in writing the commitments** (the owner confirms them,
+     questions B1, B2, B4 below):
+     - Q1 before the launch: the late statement is added to the **preview**
+       within the 7 days and goes public with the results, so the results are
+       never public without it (nothing is public before the launch).
+     - Q1 clock: from the receipt of the version to publish (a shortened text
+       or the link for a statement over 300 words; the agreed text or a new
+       version after a disputed edit).
+     - Q1 and Q3 together: the 3 working days are never shortened; the owner
+       sends the edited text by the next working day, so they normally end
+       within the 7 days; if not (public holidays), the statement is added at
+       the latest the day after the check ends. The letters say so.
+     - Q2 covers an extended deadline, and means "before the results are
+       published": the launch for the first notice, the deploy of the changed
+       findings for an update notice after the launch (the letter template is
+       shared by both). Late replies are told the commitment does not cover
+       them.
+     - Q3: the 3 working days start when the edited text is sent; a disputed
+       edit is not published while it is discussed.
+  3. **Review** (`docs/legal/adversarial-review.md`, Stage 1b): `gpt-6.1-sol`,
+     four rounds on the changed sentences rendered for the four houses, plus
+     the procedure's changed paragraphs (needed for the new category, the
+     consistency of the commitments). Round 1: 8 findings (2 high: Q1 slipping
+     to the launch; Q1 vs Q3 over holidays); round 2: 5 new (N1–N5); round 3:
+     N2 partly; round 4: resolved, no new finding. All fixed except finding 7
+     (the existing "declines for another reason" clause of §5.3): rejected
+     for stage 1b, risk R-S1-10, owner question B3. Categories 1 to 4
+     (accusatory readings, uncertainty, privacy, copyright): no finding.
+  4. **Scan:** `uv run sondaje wording-scan` after `uv run sondaje pipeline`:
+     30 texts (28 filled in, 2 templates), 0 issues, after every change.
+  5. **Mark:** `[review] status = "passed"`, `reviewed_on = "2026-12-07"`,
+     `reviewed_commit = "9db6e0d"` (the texts of round 4), `reviewed_digest`
+     of those texts; the marking commit changes no text. During the review
+     the status was "pending", so no intermediate commit claimed a review.
+  6. **Risk register:** R-S1-04, R-S1-05, R-S1-08 mitigated (with the
+     commitment and where it is stated); R-S1-10 added.
+  **Open questions for the owner** (each with a recommended default; a change
+  to a letter needs another short review round, the digest enforces it):
+  B1 confirm the Q1 details of point 2 (default: yes, as written); B2 Q2 for
+  update notices after the launch (default: yes, before the deploy of the
+  changed findings); B3 the grounds and timing for declining a statement
+  (default in R-S1-10); B4 whether the launch waits for the 3-day check of a
+  statement received in time (default: yes, so no card launches without its
+  on-time statement).
+  **Next steps (stage 2, new branch once T-055 to T-058 are merged):** items
+  1 to 6 of the stage-1 list above; item 7 is done. Stage 2 also takes
+  R-S1-10 (mitigation or owner acceptance).
+- 2026-12-07 (coordinator): stage 1b review passed (890 passed; ruff,
+  format, validate 0 errors; `pipeline` then `wording-scan`: 30 texts, 0
+  issues; the review-mark test passes with the new digest). Spot check:
+  `acknowledgement.closing_late` states the 7-day publication of a late
+  statement.
+- 2026-12-07 (coordinator), **owner decisions on PR #66 (B1 to B4), all as
+  recommended, so the letters stay as reviewed:** B1 the Q1 details are
+  confirmed as written; B2 after launch, corrections and objections to an
+  update notice are settled before the deploy that publishes the changed
+  findings; B3 a statement is declined only if it does not reply to the
+  findings, and the house is told within the publication time (R-S1-10:
+  stage 2 records this as the mitigation); B4 the launch waits for the
+  3-day check of a statement received in time.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

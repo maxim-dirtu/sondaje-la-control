@@ -90,3 +90,75 @@ Rounds 2 and 3 left no finding of high severity open.
 
 The card's `[reply]` copy is outside the digest (it is not in a letter); stage
 2 reviews it again with the pages.
+
+---
+
+## Stage 1b: the owner's commitments in the letters (2026-12-07)
+
+The owner answered the three open questions of stage 1 on PR #63
+(2026-12-02): **Q1** a statement received after the deadline is published
+within 7 days of receipt; **Q2** every correction and objection received on
+time is settled before the launch; **Q3** after personal data are removed
+from a statement, the house has 3 working days (unless it confirms sooner) to
+check the edited text before it is published. Stage 1b wrote them into the
+letters and [RIGHT_OF_REPLY.md](../RIGHT_OF_REPLY.md) (v1.2) and had the
+changed sentences reviewed again.
+
+### Set-up
+
+| | |
+|---|---|
+| **Reviewing model** | `gpt-6.1-sol`, the stage-1 reviewer, run as a separate sub-agent with read-only instructions. The letters were written with `claude-opus`; the reviewer is a different model family. |
+| **Date** | 2026-12-07, four rounds |
+| **Texts reviewed** | The changed sentences in context: the letters rendered for the four houses of the real build (`uv run sondaje wording-scan --out …` after `uv run sondaje pipeline` on `main` at `91137fc`): notification (initial and update), acknowledgement (every type), late too-long acknowledgement, "no comment" acknowledgement; the reminder and the card copy for reference (unchanged). |
+| **Other inputs** | Only: the three commitments as decided, the list of changed sentences (old and new), the procedure's changed paragraphs (an excerpt of RIGHT_OF_REPLY.md, so that the reviewer could check consistency), `docs/ux/copy-guidelines.md`, ADR-0003, ADR-0010, and the brief. |
+| **Withheld** | The authors' reasoning, the code, the task files and the repository. The reviewer was told to open nothing outside the review folder and to follow no link. |
+| **Brief categories** | The six of stage 1, plus: **7** is each commitment stated clearly, completely and consistently across the letters and the procedure (gaps, contradictions, ambiguous cases, a promise wider or narrower than the decision). |
+| **Rounds** | Round 1 on `5556457` (8 findings). Round 2 on `5de0bbd`: a verdict per finding and new problems (5 new, N1–N5). Round 3 on `01d9bf4`: N1, N3–N5 resolved, N2 partly; no new finding. Round 4 on `9db6e0d`: N2 resolved, no new finding. |
+| **Texts passed** | The texts of `9db6e0d`: `letters_ro.toml [review] reviewed_commit = "9db6e0d"`, `reviewed_on = "2026-12-07"`, with their `reviewed_digest`. |
+
+The wording scan ran after each change: 30 texts (28 filled in, 2
+templates), 0 issues.
+
+### Where each commitment is stated
+
+| Commitment | Letters (`letters_ro.toml`) | Procedure |
+|---|---|---|
+| Q1 | `[notification] body` ("Puteți și să nu răspundeți" paragraph); `[acknowledgement] closing_late`; `statement_too_long` (the shortened version is acknowledged) | §3, §11 |
+| Q2 | `[notification] body` ("Ce urmează", second bullet); `[acknowledgement] closing_open`; `closing_late` (late replies are not covered) | §2, §5.1 point 5, §5.2, §11 |
+| Q3 | `[notification] body` (the paragraph on edits); `[acknowledgement] statement`; `closing_late` | §5.3, §11 |
+
+The card copy (`locale/ro.toml [reply]`) states no publication time ("se
+publică aici, conform procedurii dreptului la replică"), so it did not change.
+The new numbers come from `sondaje.replies` (`LATE_STATEMENT_DAYS`,
+`EDIT_CHECK_WORKING_DAYS`) through placeholders.
+
+### Findings and resolutions
+
+| # | Sev. | Cat. | Finding (exact text, short) | Resolution |
+|---|---|---|---|---|
+| 1 | high | 6 | "în cel mult 7 zile de la primire, sau la lansare, dacă site-ul nu este încă public" lets Q1 slip to the launch | **Fixed** `5de0bbd`: the statement is *added* to the page within 7 days; "Dacă rezultatele nu sunt încă publice, declarația apare în previzualizare și devine publică odată cu ele." The results are never public without it. Round 2: resolved. |
+| 2 | medium | 5, 6 | A statement over the word limit: the 7 days silently count from the shortened version | **Fixed** `5de0bbd`, `01d9bf4`: "Pentru un text de peste 300 de cuvinte, zilele se numără de la primirea versiunii scurtate sau a linkului." Round 2: partly resolved (the owner should confirm the reading): **owner** question B1. |
+| 3 | high | 6 | Q1 and Q3 can conflict (3 working days over public holidays), and the letters did not say which wins | **Fixed** `5de0bbd`, `01d9bf4`: the check is never shortened; "Dacă verificarea … se încheie după cele 7 zile, adăugăm declarația cel târziu a doua zi după încheierea ei." Procedure: the edited text goes out by the next working day. Round 2: partly resolved (owner approval of the priority): **owner** question B1. |
+| 4 | medium | 5, 6 | Q3: when the 3 days start; a disputed edit; "dacă nu ne scrieți" | **Fixed** `5de0bbd`, `01d9bf4`: "aveți 3 zile lucrătoare de la trimitere ca să îl verificați"; "Dacă nu sunteți de acord cu modificarea, nu publicăm textul modificat cât timp discutăm." Round 3 (with N1): resolved. |
+| 5 | medium | 5, 6 | Q2 named the original deadline although an extension is possible | **Fixed** `5de0bbd`: "primită până la {deadline} inclusiv (sau până la noua dată-limită, dacă prelungim perioada)". Round 2: resolved. |
+| 6 | medium | 6 | "încheiem verificarea" is narrower than settling a correction | **Fixed** `5de0bbd`: "verificăm …, corectăm datele care diferă de publicație și vă scriem ce am găsit. Tot înainte de publicare răspundem în scris la fiecare obiecție". Round 2: resolved. |
+| 7 | medium | 5, 6 | Procedure §5.3: "If the owner declines to publish a statement for another reason…" gives undefined grounds and timing, which undercuts Q1 | **Rejected** for stage 1b: an existing T-053 clause, outside the three commitments and not in the letters. **Risk** R-S1-10 and **owner** question B3. Rounds 2–3: not resolved (as expected). |
+| 8 | medium | 6, 7 | Late acknowledgement: "Îl tratăm în același fel" implies the Q2 guarantee for late replies | **Fixed** `5de0bbd`: "Corecturile de date și obiecțiile de metodă primite după termen le tratăm după aceeași procedură, dar nu ne angajăm să le încheiem înainte de publicarea rezultatelor." Round 2: resolved. |
+| N1 | medium | 6 | Round 2: a disputed edit without a new version has no clock | **Fixed** `01d9bf4`: "Tratăm ca pe o declarație nouă textul asupra căruia cădem de acord sau o versiune nouă trimisă de dumneavoastră." Round 3: resolved. |
+| N2 | medium | 6 | Round 2: the late too-long acknowledgement did not explain the check | **Fixed** `01d9bf4` (the check sentence in `closing_late`) and `9db6e0d` ("Când primim versiunea scurtată, vă confirmăm primirea și vă scriem cum o publicăm, inclusiv ce se întâmplă dacă scoatem date personale din ea."). Round 4: resolved. |
+| N3 | medium | 6 | Round 2: letters "cât este nevoie ca … să se încheie" vs procedure "the day after the check ends" | **Fixed** `01d9bf4`: both say "cel târziu a doua zi după încheierea ei". Round 3: resolved. |
+| N4 | low | 6 | Round 2: Q1 paragraph named the original deadline | **Fixed** `01d9bf4`: "Primim răspunsuri și după încheierea perioadei de replică (inclusiv a unei prelungiri)." Round 3: resolved. |
+| N5 | low | 7 | Round 2: long sentences with several conditions | **Fixed** `01d9bf4`: one idea per sentence in the Q1 paragraph, the Q2 bullet and the closings. Round 3: resolved. |
+
+Rounds 3 and 4 left no finding open other than finding 7 (risk register and
+owner) and the owner's confirmation of findings 2 and 3. No finding concerned
+an accusatory reading, a claim without its uncertainty, privacy or copyright
+(categories 1 to 4).
+
+### The review mark
+
+`letters_ro.toml [review]`: `status = "passed"`, `reviewed_on =
+"2026-12-07"`, `reviewed_commit = "9db6e0d"` (the texts of round 4), and the
+`reviewed_digest` of those texts (`Letters.texts_digest`), as in stage 1. The
+commit that sets the mark changes no text.
