@@ -1,0 +1,110 @@
+# Builds the site from the committed data and uploads it to Cloudflare Pages (ADR-0019 D3).
+# Manual only until the launch (T-059): Actions > Deploy site > Run workflow, on main.
+#
+# Targets:
+# - prelaunch (default): the invitation-only preview, branch alias prelaunch.<project>.pages.dev,
+#   behind the Cloudflare Access policy (docs/deploy.md step 6). Environment "preview".
+# - placeholder: the one-page "coming soon" page that production shows until the launch.
+#   Environment "production" (waits for the owner's approval).
+# - public: the launched site, production (<project>.pages.dev, later the domain). Environment
+#   "production" (waits for the owner's approval); only after T-059 and the right-of-reply gate.
+#
+# Every check runs before the upload; a failing check stops the run and nothing is uploaded.
+# The owner sets the account, the environments, the secrets and the variables (docs/deploy.md
+# steps 1-6). No secret is in this file.
+name: Deploy site
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "prelaunch (preview), placeholder (production placeholder) or public (launch, T-059)"
+        type: choice
+        options: [prelaunch, placeholder, public]
+        default: prelaunch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, check and upload (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.target == 'prelaunch' && 'preview' || 'production' }}
+      url: ${{ steps.upload.outputs.deployment-url }}
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+      TARGET: ${{ inputs.target }}
+      SITE_MODE: ${{ inputs.target == 'public' && 'public' || 'prelaunch' }}
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://sondaje-la-control.pages.dev' }}
+      PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'sondaje-la-control' }}
+      PAGES_BRANCH: ${{ inputs.target == 'prelaunch' && 'prelaunch' || 'main' }}
+    steps:
+      - name: Only main is deployed
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Deploys run on main only (got $GITHUB_REF)."
+          exit 1
+
+      - name: Check out (full history, for data_version)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.21"
+          enable-cache: true
+          cache-python: true
+
+      - name: Install (uv sync --locked)
+        run: uv sync --locked
+
+      - name: Validate data
+        if: env.TARGET != 'placeholder'
+        run: uv run sondaje validate
+
+      - name: Pipeline (build/)
+        if: env.TARGET != 'placeholder'
+        run: uv run sondaje pipeline
+
+      - name: Right-of-reply gate (public only, RIGHT_OF_REPLY.md section 8)
+        if: env.TARGET == 'public'
+        run: uv run sondaje reply-check --publication
+
+      - name: Wording scan (public only, T-054)
+        if: env.TARGET == 'public'
+        run: uv run sondaje wording-scan
+
+      - name: Build the site
+        run: |
+          if [ "$TARGET" = "placeholder" ]; then
+            uv run sondaje site --placeholder --origin "$SITE_ORIGIN"
+          else
+            uv run sondaje site --skip-pipeline --mode "$SITE_MODE" --origin "$SITE_ORIGIN"
+          fi
+
+      - name: Site checks (links, third parties, CSP, mode, accessibility, budgets, limits)
+        run: uv run sondaje site-check --mode "$SITE_MODE" --origin "$SITE_ORIGIN"
+
+      - name: Upload to Cloudflare Pages
+        id: upload
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.170.0"
+          command: >-
+            pages deploy build/site
+            --project-name=${{ env.PAGES_PROJECT }}
+            --branch=${{ env.PAGES_BRANCH }}
+            --commit-hash=${{ github.sha }}
+            --commit-dirty=false

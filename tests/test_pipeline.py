@@ -186,6 +186,20 @@ def test_site_flag_adds_a_last_step_that_reuses_the_tables(
     assert SITE_STEP not in PIPELINE
 
 
+def test_site_mode_and_origin_reach_the_site_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """T-052: `pipeline --site --site-mode public --site-origin …` builds the public site."""
+    recorder = Recorder()
+    monkeypatch.setattr(pipeline, "_invoke_cli", recorder)
+    argv = ["pipeline", "--site", "--site-mode", "public", "--site-origin", "https://x.example"]
+    assert main(argv) == 0
+    site = recorder.calls[-1]
+    assert site[site.index("--mode") + 1] == "public"
+    assert site[site.index("--origin") + 1] == "https://x.example"
+    recorder.calls.clear()
+    assert main(["pipeline", "--site"]) == 0
+    assert "--mode" not in recorder.calls[-1]
+
+
 def test_with_sensitivity_runs_the_slow_tables_just_before_the_report(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -278,7 +292,9 @@ def test_the_site_command_runs_the_same_list(monkeypatch: pytest.MonkeyPatch) ->
     assert data.PIPELINE is PIPELINE and data.run_pipeline is run_pipeline
     seen: list[tuple] = []
     monkeypatch.setattr(build, "run_pipeline", lambda *a, **k: seen.append((a, k)))
-    monkeypatch.setattr(build, "build_site", lambda *a, **k: [])
+    monkeypatch.setattr(
+        build, "build_site", lambda *a, **k: build.SiteBuild(Path("o"), build.SiteConfig())
+    )
     assert main(["site", "--data-dir", "d", "--build-dir", "b"]) == 0
     assert seen == [((Path("d"), Path("b")), {})]  # default steps: PIPELINE
     seen.clear()

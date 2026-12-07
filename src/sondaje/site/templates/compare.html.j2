@@ -1,0 +1,63 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, grade_inline, takeaway %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.POLLSTERS }}">{{ t('nav.pollsters') }}</a> / <a href="{{ routes.COMPARE }}">{{ t('compare.eyebrow') }}</a></p>
+<div class="page-head">
+  <p class="eyebrow">{{ t('compare.eyebrow') }}</p>
+  <h1>{{ names }}</h1>
+  <p class="question">{{ t('compare.question') }}</p>
+  {{ takeaway(t, conclusion, '', ['noci']) }}
+</div>
+
+<div class="grid-4 section-sm">
+  {% for h in houses %}
+  <a class="card card--link{% if h.grade.state == 'unrated' %} card--dashed{% endif %}" href="{{ h.route }}">
+    <p class="card__title">{{ h.name }}</p>
+    <p class="section-sm">{{ grade_inline(h.grade) }}</p>
+  </a>
+  {% endfor %}
+</div>
+
+{% for b in blocks %}
+<section class="card section" id="{{ b.election_id }}" aria-labelledby="h-{{ b.election_id }}">
+  <h2 class="card__title" id="h-{{ b.election_id }}"><a href="{{ b.route }}">{{ b.label }}</a></h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('leaderboard.col_house') }}</th>
+      <th>{{ t('leaderboard.col_final') }}</th>
+      <th class="num">{{ t('leaderboard.col_mae_common') }}</th>
+      <th class="num">{{ t('leaderboard.col_ra') }}</th>
+      <th>{{ t('compare.col_verdicts') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in b.rows %}
+      <tr>
+        <th scope="row"><a href="{{ r.route }}#{{ b.election_id }}">{{ r.house }}</a></th>
+        {% if not r.has_polls %}
+        <td class="subtle" colspan="4">{{ t('compare.not_here') }}</td>
+        {% else %}
+        <td>{{ r.final }}</td>
+        <td class="num">{% if r.has_final %}{{ r.mae_common }} {{ t('common.pp') }}<br><span class="subtle text-small">{{ t('leaderboard.mae_help', k=r.k_common) }}</span>{% else %}{{ t('common.na') }}{% endif %}</td>
+        <td class="num">{% if r.has_final %}{{ r.ra }} {{ t('common.pp') }}{% else %}{{ t('common.na') }}{% endif %}</td>
+        <td class="text-small">{% if r.verdicts %}{{ r.verdicts | join(' · ') }}{% else %}{{ t('common.na') }}{% endif %}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<p class="callout callout--insufficient section">{{ t('compare.none_here') }}</p>
+{% endfor %}
+
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('leaderboard.read_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('leaderboard.read_body') }}</p></div>
+  </details>
+</section>
+<p class="text-small links-row">{{ t('compare.cards') }}: {% for h in houses %}<a href="{{ h.route }}">{{ h.name }}</a> · {% endfor %}<a href="{{ routes.COMPARE }}">{{ t('compare.picker_link') }}</a> · <a href="{{ routes.methodology('M-3.5') }}">{{ t('nav.methodology') }}</a></p>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

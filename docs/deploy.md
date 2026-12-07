@@ -11,10 +11,10 @@ creates every account, token and secret; agents write the code and never see
 a token. **No secret goes into the repository**, an issue, a pull request
 or a chat.
 
-The deploy workflow (`.github/workflows/deploy.yml`) is added by T-052.
-Until then nothing is deployed. Do steps 1–6 after T-050 is merged and
-before T-052 deploys (PLAN, owner actions). Steps 8–11 wait for the domain
-(Q1) and launch.
+The deploy workflow is `.github/workflows/deploy.yml` (T-052; how it runs:
+the last section, and [docs/ux/site.md](ux/site.md)). Nothing is deployed
+until the owner has done steps 1–6 and runs it. Steps 8–11 wait for the
+domain (Q1) and launch.
 
 Cloudflare's dashboard labels below were read on 2026-12-02 and can change;
 the linked pages describe each step.
@@ -114,14 +114,27 @@ fallback is an unlisted link with a random suffix and `noindex`, which
 keeps the preview out of search engines but not away from anyone who has
 the link (ADR D4).
 
-### 7. Check after T-052's first pre-launch deploy
-In a private browser window:
+### 7. First deploys, and the check after them
+1. Actions › **Deploy site** › Run workflow, branch `main`, target
+   **`placeholder`**. The run waits for your approval (environment
+   `production`); approve it. Production then shows the "În curând" page,
+   which replaces the one-line page of step 2.
+2. Run it again with target **`prelaunch`** (environment `preview`, no
+   approval needed). The summary of the run shows the preview URL.
+3. Tell the coordinator the URL of step 2; it goes into the T-052 Log.
+
+Then, in a private browser window:
 
 - `https://prelaunch.<project>.pages.dev/` asks for an email address and a
   code. If it opens without a login, the alias is not covered: stop and tell
   the coordinator before any link is sent.
+- After the login, every page shows the banner "Previzualizare internă,
+  nepublică" and the grades carry "uz intern".
 - `https://<project>.pages.dev/` shows only the placeholder.
 - `curl -I https://<project>.pages.dev/` shows `x-robots-tag: noindex`.
+- `curl -I https://prelaunch.<project>.pages.dev/institute` (with the
+  Access cookie, or from the dashboard's deployment view) answers `301` to
+  `/institute/`, and an unknown path answers `404`.
 
 ## Part B: before launch (T-058, T-059)
 
@@ -158,21 +171,27 @@ rebuilds with it; the routes do not change.
      script.
    - **Bot Fight Mode** (Security › Bots): it can set a cookie.
 
-## How a deploy runs (after T-052)
+## How a deploy runs (T-052)
 
-| Mode | How to start it | Goes to | Who can see it |
+| Target | How to start it | Goes to | Who can see it |
 |---|---|---|---|
-| `prelaunch` (default) | Actions › Deploy site › Run workflow, mode `prelaunch` | `prelaunch.<project>.pages.dev` (environment `preview`) | Invited emails (step 6) |
-| `public` | Run workflow with mode `public`; after T-059 also every push to `main` | Production: `<project>.pages.dev`, later the domain (environment `production`, waits for your approval) | Everyone |
+| `prelaunch` (default) | Actions › Deploy site › Run workflow on `main`, target `prelaunch` | `prelaunch.<project>.pages.dev` (environment `preview`) | Invited emails (step 6) |
+| `placeholder` | Same, target `placeholder` | Production: `<project>.pages.dev` (environment `production`, waits for your approval) | Everyone: one "În curând" page, `noindex` |
+| `public` | Same, target `public`, only at T-059; after T-059 also every push to `main` | Production: `<project>.pages.dev`, later the domain (environment `production`, waits for your approval) | Everyone |
 
-The workflow builds everything from the committed data with uv, runs the
-site checks, and uploads only if every check passes. To undo a public
-deploy:
+The workflow runs on `main` only. It builds everything from the committed
+data with uv (`validate`, `pipeline`), and for `public` also runs the
+right-of-reply gate (`reply-check --publication`) and the wording scan. It
+then builds the site, runs `sondaje site-check` (links, no third-party
+request, the mode, accessibility, budgets, host limits), and uploads only if
+every step passes. A `public` build also needs every route recorded in the
+route ledger (`sondaje site --mode public --record-routes`, committed before
+the run; [site.md](ux/site.md)). To undo a public deploy:
 
 - go to Workers & Pages › your project › Deployments, open an earlier
   production deployment, and select **Rollback**; or
-- run the workflow on an earlier commit, or with mode `prelaunch` (T-059
-  tests this path).
+- run the workflow on an earlier commit, or with target `placeholder`
+  (T-059 tests this path).
 
 ## Secret hygiene
 - **Rotate a token:** create a new one, update the GitHub secret, then

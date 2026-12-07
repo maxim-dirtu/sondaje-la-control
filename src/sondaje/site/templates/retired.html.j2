@@ -1,0 +1,12 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import takeaway %}
+{% block content %}
+<div class="page-head notice-page" data-retired="{{ route }}">
+  <h1>{{ t('retired.title') }}</h1>
+  {{ takeaway(t, t('retired.body')) }}
+  <p class="links-row"><a href="{{ changes }}">{{ t('retired.changes_link') }}</a></p>
+</div>
+<ul class="links-row">
+  {% for label, href in indexes %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}
+</ul>
+{% endblock %}

@@ -1,7 +1,7 @@
 {# Shared macros of the prototype. No user-facing text here: everything comes from t(). #}
 
 {% macro party(label, swatch) -%}
-<span class="party">{% if swatch %}<span class="party__swatch" style="background:{{ swatch }}"></span>{% endif %}{{ label }}</span>
+<span class="party">{% if swatch %}<svg class="party__swatch" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect width="10" height="10" rx="2" fill="{{ swatch }}"/></svg>{% endif %}{{ label }}</span>
 {%- endmacro %}
 
 {# T-045: a grade letter never travels without "provizorie" and its certainty level; every
@@ -12,14 +12,14 @@
   <span class="grade__text">
     <span class="grade__label">{{ g.label }}</span>
     {% if g.certainty %}<span class="certainty"><span class="certainty__meter" aria-hidden="true"><i class="on"></i><i{% if g.certainty in ('medium', 'high') %} class="on"{% endif %}></i><i{% if g.certainty == 'high' %} class="on"{% endif %}></i></span>{{ g.certainty_label }}</span>{% endif %}
-    <span><span class="tag tag--internal" title="{{ g.internal_long }}">{{ g.internal }}</span></span>
+    {% if g.internal %}<span><span class="tag tag--internal" title="{{ g.internal_long }}">{{ g.internal }}</span></span>{% endif %}
     {% if not small %}<span class="subtle">{{ g.reason }}</span>{% endif %}
   </span>
 </div>
 {%- endmacro %}
 
 {% macro grade_inline(g, extra='') -%}
-<span class="grade-inline" data-grade="{{ g.letter }}" data-share="off"><span class="tag{% if g.state == 'unrated' %} tag--unrated{% else %} tag--grade{% endif %}" title="{{ g.reason }}">{{ g.short }}</span>{% if g.certainty_label %}<br><span class="subtle text-small">{{ g.certainty_label }}</span>{% endif %}{% if extra %}<br><span class="subtle text-small">{{ extra }}</span>{% endif %}</span>
+<span class="grade-inline" data-grade="{{ g.letter }}" data-share="off"><span class="tag{% if g.state == 'unrated' %} tag--unrated{% else %} tag--grade{% endif %}" title="{{ g.reason }}">{{ g.short }}</span>{% if g.certainty_label %}<br><span class="subtle text-small">{{ g.certainty_label }}</span>{% endif %}{% if g.internal and g.state == 'graded' %} <span class="tag tag--internal" title="{{ g.internal_long }}">{{ g.internal }}</span>{% endif %}{% if extra %}<br><span class="subtle text-small">{{ extra }}</span>{% endif %}</span>
 {%- endmacro %}
 
 {# The components behind a grade (M-5.1): raw value next to the percentile (T-045 Decision 2). #}
@@ -53,7 +53,7 @@
 
 {# One pooled m-bar cell (M-4.4, T-045): value, 90% interval, P(side), b as context. #}
 {% macro bias_cell(c) -%}
-<td class="heat {{ c.css }}" title="{{ c.title }}">{{ c.value }}{% if c.small %}<small>{{ c.small }}</small>{% endif %}{% if c.p %}<small>{{ c.p }}</small>{% endif %}{% if c.b %}<small class="heat__extra">{{ c.b }}</small>{% endif %}</td>
+<td class="heat {{ c.css }}" title="{{ c.title }}">{% if c.href %}<a class="heat__link" href="{{ c.href }}">{% endif %}{{ c.value }}{% if c.small %}<small>{{ c.small }}</small>{% endif %}{% if c.p %}<small>{{ c.p }}</small>{% endif %}{% if c.b %}<small class="heat__extra">{{ c.b }}</small>{% endif %}{% if c.href %}</a>{% endif %}</td>
 {%- endmacro %}
 
 {# T-046: one stored herding or convergence result. A flag describes a pattern in the polls and
@@ -142,8 +142,8 @@
   {% endif %}
   <div class="legend">
     {% if view == 'campaign' %}
-    <span class="legend__item"><span class="legend__swatch" style="border-color:var(--color-border);background:var(--color-surface)"></span>{{ t('heatmap.legend_ns') }}</span>
-    <span class="legend__item"><span class="legend__swatch" style="border:1.5px dashed var(--color-text-muted)"></span>{{ t('heatmap.legend_low') }}</span>
+    <span class="legend__item"><span class="legend__swatch legend__swatch--ns"></span>{{ t('heatmap.legend_ns') }}</span>
+    <span class="legend__item"><span class="legend__swatch legend__swatch--few"></span>{{ t('heatmap.legend_low') }}</span>
     {% else %}
     <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('heatmap.legend_noci') }}</span>
     {% endif %}

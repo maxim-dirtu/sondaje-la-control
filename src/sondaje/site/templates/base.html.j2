@@ -3,15 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
+{% if not public or noindex %}<meta name="robots" content="noindex, nofollow">
+{% endif %}
 <title>{{ page_title }} · {{ t('site.brand') }}</title>
-<link rel="stylesheet" href="/assets/tokens.css">
-<link rel="stylesheet" href="/assets/components.css">
-<link rel="stylesheet" href="/assets/site.css">
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">
+{% endif %}
+<link rel="stylesheet" href="/assets/tokens.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/assets/components.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/assets/site.css?v={{ asset_version }}">
+{% if public %}{% block social %}{% endblock %}{% endif %}
 </head>
 <body>
+<a class="skip-link" href="#continut">{{ t('site.skip_link') }}</a>
 {% if fixtures %}<div class="fiction-banner" role="note">{{ t('site.fiction_banner') }}</div>{% endif %}
-<div class="prototype-bar" role="note">{{ t('site.prelaunch_banner', date=generated) }}</div>
+{% if not public %}<div class="prototype-bar" role="note">{{ t('site.prelaunch_banner', date=generated) }}</div>{% endif %}
 <header class="site-header">
   <div class="container">
     <a class="brand" href="{{ routes.HOME }}"><svg class="brand__mark" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="13" cy="8" r="2" fill="currentColor"/></svg>{{ t('site.brand') }}</a>
@@ -20,15 +25,23 @@
     </nav>
   </div>
 </header>
-<main class="container">
+<main class="container" id="continut" tabindex="-1">
 {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">
   <div class="container">
     <p>{{ footer }}</p>
+    <p class="data-version">{% if data_date %}{{ t('site.data_date', date=data_date) }} · {% endif %}{{ t('site.data_version', version=data_version or t('common.na')) }}</p>
+    {% if public %}
+    <p>{{ t('site.right_of_reply_public') }} <a href="{{ routes.JOURNALISTS }}#{{ routes.CORRECTIONS_ANCHOR }}">{{ t('site.right_of_reply_link') }}</a></p>
+    {% else %}
     <p>{{ t('site.right_of_reply') }}</p>
+    {% endif %}
+    <p class="attribution"><span class="attribution__label">{{ t('site.attribution_label') }}</span> {{ attribution }}</p>
+    <p class="links-row">{{ t('site.licence') }} <a href="{{ licences.data }}">{{ t('site.licence_data_link') }}</a> · <a href="{{ licences.code }}">{{ t('site.licence_code_link') }}</a> · <a href="{{ routes.JOURNALISTS }}">{{ t('site.about_link') }}</a></p>
   </div>
 </footer>
 {{ links.popovers() }}
+{% block scripts %}{% endblock %}
 </body>
 </html>

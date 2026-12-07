@@ -130,15 +130,20 @@ Notes for T-030 and T-033:
 - The one-election heatmap is generated for every election: the prototype
   (T-030, T-033) offers an election switcher. Since T-045 the pooled page
   `/efecte-de-casa/finale/` shows the pooled value of M-4.4 (`m̄` against the
-  official result, with its 90% interval, `P(sign)` and `b` as context; its
-  cells do not link to pooled single findings yet). `/efecte-de-casa/campanie/`
+  official result, with its 90% interval, `P(sign)` and `b` as context; since
+  T-052 its cells link to the pooled single findings
+  `/constatari/{pollster_id}/{lean_id}/toate/finale/`, one per row of
+  `build/bayes/bias.csv`). `/efecte-de-casa/campanie/`
   has **no** pooled value, because the M-4.4 model uses the final poll of each
   (house, election), not the campaign: the page says so, points to the
   per-election M-3.5 verdicts and shows the heatmap of each election one below
   the other, without combining them. Both routes stay (the default
   `/efecte-de-casa/` redirects to the campaign one, ADR-0015 point 4).
 - `entity_id` is the ID that the metrics in `build/` are reported on, i.e.
-  the ballot contestant after the M-1.5 mapping (`entity_map.csv`).
+  the ballot contestant after the M-1.5 mapping (`entity_map.csv`). The
+  common "others" bucket of M-2.8 (`_others` in `build/`, not a registry ID
+  and not a slug) has the path segment `altii` (T-052); no entity may use
+  that ID.
 
 ### 4.2 Which pages exist
 
@@ -195,7 +200,7 @@ change content, and must not appear in `<link rel="canonical">`.
 | Eligibility | Every ID must have a pollster card (§4.2). |
 | Settings | None in the URL. The comparison page shows every election the selected houses cover and both measures, stacked. A fragment may scroll to one election (`#pres-2025-r1`). |
 | Non-canonical input | (Typed or edited URLs: wrong order, duplicates, upper case.) Only canonical URLs are generated, so these reach the 404 page. The 404 page runs a small script: if the path starts with `/comparatie/`, it lower-cases, de-duplicates and sorts the IDs, and if the result is a valid 2–4 selection it redirects there. Otherwise it shows the 404 message. Crawlers only ever see canonical URLs, because those are the only ones the site links to. |
-| Picker | The comparison picker (`/comparatie/` and the "Compară cu…" action on a pollster card) always produces the canonical URL. |
+| Picker | The comparison picker (`/comparatie/` and the "Compară cu…" action on a pollster card) always produces the canonical URL. Since T-052 the picker is a static list of every canonical selection, and the card links each canonical pair ("Comparați cu"); neither needs a script. |
 
 **Volume.** With *n* eligible pollsters there are C(n,2)+C(n,3)+C(n,4)
 comparison pages: 11 for the MVP (n = 4), 1,925 for all 15 registered houses.
@@ -644,3 +649,4 @@ the interval or the "≈" wording, so the number never travels without C1.
 | 2026-12-02 | T-045: routes unchanged. `/efecte-de-casa/finale/` shows the pooled `m̄` of M-4.4; `/efecte-de-casa/campanie/` keeps no pooled value, with the reason (§4.1 notes). `/institute/` lists the provisional grades across elections. Grades are never shared (§11). |
 | 2026-12-02 | T-050: Part B only, routes unchanged. §14 points 3, 4 and 9 and §15 question 4 marked as settled by the draft ADR on the public web stack. |
 | 2026-12-02 | T-051: Part B only, routes unchanged. §13 drafts replaced by the reviewed copy in the locale file (`[share]`, `[reuse]`, `[caveat_band]`, `[preview]`, `[caption]`), result first (ADR-0016), with one wording per metric for T-055; §7 examples and §10.2 aligned (the 90% interval, "preliminar", the data date format, the brand "Sondaje la Control"). |
+| 2026-12-07 | T-052: the public site generates every route of §4.1 that `build/` supports. The common "others" bucket of `build/` (`_others`, not a slug) has the path segment `altii` (§4.1 notes). The pooled single findings `/constatari/{p}/{lean}/toate/finale/` exist (one per `bias.csv` row) and the pooled cells link to them. The comparisons and the picker `/comparatie/` exist (§5; the picker is a static list of every canonical selection, no script). `/pentru-jurnalisti/` exists as a slot page (T-057 writes it). `/date/` (T-056) and `/incorporare/` stay reserved. A published URL that leaves `build/` keeps a notice page (§2, the route ledger of [site.md](site.md)). |
