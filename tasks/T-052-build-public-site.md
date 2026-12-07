@@ -1,7 +1,7 @@
 ---
 id: T-052
 title: Build the public site (pre-launch mode first)
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-050, T-051, T-053]
 owner: agent (claude-opus)
@@ -345,6 +345,16 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - Done: steps 1–10. Remaining: the owner's setup (deploy.md steps 1–6) and
   the first deploys (step 7); then the preview URL goes into this Log.
   The task waits in `review` for that.
+- 2026-12-07 (coordinator): review passed (890 passed; ruff, format,
+  validate 0 errors; `wording-scan` 0 issues), also on a throw-away merge
+  with T-069. Spot check, both modes built with a temporary route ledger
+  (the committed ledger stays empty until T-059): `/institute/atlasintel/`
+  shows "Notă provizorie C" in both; the public build has no banner, no "uz
+  intern", no `noindex`, and `robots.txt` allows with the sitemap; the
+  pre-launch build has all three and `Disallow: /`. `site-check` 0 issues in
+  both modes; the CSP has no `'unsafe-inline'`. The deploy workflow is
+  manual only, pinned by SHA, and runs `reply-check --publication` and
+  `wording-scan` before a public upload.
 
 ## Outcome
 **Status: review**, waiting for the owner's setup (deploy.md steps 1–6) and
