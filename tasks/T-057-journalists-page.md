@@ -1,14 +1,14 @@
 ---
 id: T-057
 title: "\"Pentru jurnaliști\" page: reuse terms, citation, corrections and versioning"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-050, T-051, T-052, T-053]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-057-journalists-page
 methodology: []
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 ## Goal
@@ -89,6 +89,18 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (coordinator): task file written for the start of Phase 5.
   Depends on T-053 as well (the page explains the reply process and links to
   the record).
+- 2026-12-07 (agent, claude-opus): picked up; worktree
+  `E:\Projects\sondaje-wt\T-057`, branch `task/T-057-journalists-page` from
+  `origin/main` 30ed4e6 (T-052, T-053, T-054 stage 1b merged). The owner is
+  away: each decision below takes the recommended default and is listed as
+  an open question in the final report. T-055 and T-070 run in parallel:
+  changes stay in this page, its template, new locale sections and new
+  doc sections.
+
+### Next steps
+1. Changelog file, schema (DATA_MODEL §12), rules, loader, `data_date`.
+2. The page: template, view model, locale `[journalists]`, `[changelog]`.
+3. Tests, docs (sharing.md §12, §15 q3, §16; site.md), checks, Outcome.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
