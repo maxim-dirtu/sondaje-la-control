@@ -1,14 +1,14 @@
 ---
 id: T-055
 title: "Share-ready pages: Open Graph metadata, preview images, share actions"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-052]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-055-share-ready-pages
 methodology: []
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 ## Goal
