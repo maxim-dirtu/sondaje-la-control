@@ -42,6 +42,7 @@ from sondaje.site.build import register as register_site
 from sondaje.stats.bayes import register as register_bayes
 from sondaje.stats.significance import register as register_significance
 from sondaje.validation.command import register as register_validate
+from sondaje.wording_scan import register as register_wording_scan
 
 type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 type Registrar = Callable[[Subparsers], None]
@@ -69,6 +70,7 @@ COMMANDS: list[Registrar] = [
     register_pipeline,
     register_site,
     register_replies,
+    register_wording_scan,
 ]
 """Registrars for every subcommand, in the order they appear in ``--help``."""
 

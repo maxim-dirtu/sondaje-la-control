@@ -249,7 +249,8 @@ def record_notices(prepared: list[Prepared], data_dir: Path, letters: Letters) -
     """Append the notices and their snapshots to ``data/replies/`` (after the letters are sent)."""
     if not letters.reviewed:
         raise ReplyError(
-            "the letters have not passed T-054 stage 1 (letters_ro.toml [review] status); "
+            "the letters have not passed T-054 stage 1, or a text changed after the review "
+            "(letters_ro.toml [review] status and reviewed_digest); "
             "nothing is recorded or sent before that"
         )
     for item in prepared:
