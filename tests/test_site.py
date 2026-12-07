@@ -50,7 +50,7 @@ def test_routes_follow_the_t032_scheme_with_romanian_keywords() -> None:
         "/constatari/sociopol/victor-ponta/pres-2025-r1/campanie/"
     )
     assert routes.finding("curs", "_others", "parl-2024-cd", "final") == (
-        "/constatari/curs/_others/parl-2024-cd/finale/"
+        "/constatari/curs/altii/parl-2024-cd/finale/"
     )
     assert routes.finding("curs", "psd", routes.SCOPE_ALL, "final") == (
         "/constatari/curs/psd/toate/finale/"
@@ -75,6 +75,19 @@ def test_routes_reject_unknown_measures_and_non_slugs() -> None:
         routes.finding("curs", "psd", "All", "final")
     with pytest.raises(ValueError, match="start and end"):
         routes.output_path("institute/curs")
+    with pytest.raises(ValueError, match="reserved"):
+        routes.finding("curs", routes.OTHERS_KEYWORD, "parl-2024-cd", "final")
+
+
+def test_comparison_routes_are_canonical() -> None:
+    """sharing.md §5: 2 to 4 unique IDs in ascending ASCII order, one per path segment."""
+    assert routes.compare("sociopol", "curs") == "/comparatie/curs/sociopol/"
+    assert routes.compare("verifield", "atlasintel", "curs", "sociopol") == (
+        "/comparatie/atlasintel/curs/sociopol/verifield/"
+    )
+    for bad in (("curs",), ("curs", "curs"), ("a", "b", "c", "d", "e"), ("curs", "CURS")):
+        with pytest.raises(ValueError):
+            routes.compare(*bad)
 
 
 def test_route_keywords_are_ascii_romanian() -> None:
@@ -123,6 +136,7 @@ def test_counts_and_dates(ro: Locale) -> None:
     assert ro.count(120, "common.days_one", "common.days_many") == "120 de zile"
     assert ro.count(105, "common.days_one", "common.days_many") == "105 zile"
     assert ro.date("2024-11-28") == "28 nov. 2024"
+    assert ro.date("2025-03") == "mar. 2025"  # a stored month (affiliations, T-051 follow-up)
     # {n:de} in a locale string: "de" before the noun from 20 up (copy-guidelines §4).
     assert ro("site.footer", polls=45, retrieved="x").startswith("45 de sondaje")
     assert ro("site.footer", polls=17, retrieved="x").startswith("17 sondaje")
@@ -372,8 +386,8 @@ def test_every_route_is_written(built: tuple[Path, Path], site_data) -> None:
 
 def test_every_internal_link_resolves(built: tuple[Path, Path]) -> None:
     _, site_dir = built
-    for path in site_dir.rglob("index.html"):
-        for href in re.findall(r'href="(/[^"#]*)', path.read_text(encoding="utf-8")):
+    for path in site_dir.rglob("*.html"):
+        for href in re.findall(r'(?:href|src)="(/[^"#?]*)', path.read_text(encoding="utf-8")):
             if href.startswith("/assets/"):
                 assert (site_dir / href.lstrip("/")).exists(), (path, href)
             else:

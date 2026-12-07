@@ -278,3 +278,24 @@ td.heat.num small { display: block; }
 .behaviour .facts dd { margin: 0; text-align: right; }
 .behaviour--na { color: var(--color-text-muted); }
 .table--behaviour td { vertical-align: top; }
+
+/* ---------- T-052: public site ---------- */
+/* Legend swatches as classes: the pages carry no inline style attribute (CSP, ADR-0019 D8). */
+.legend__swatch--clear { background: var(--color-over); }
+.legend__swatch--ns { border-color: var(--color-border); background: var(--color-surface); }
+.legend__swatch--ns-under { background: var(--color-surface); border: 1.5px solid var(--color-under); }
+.legend__swatch--few { border: 1.5px dashed var(--color-text-muted); }
+svg.party__swatch { display: inline-block; vertical-align: -0.05em; }
+/* Skip link: hidden until focused (WCAG 2.4.1). */
+.skip-link { position: absolute; left: var(--space-2); top: -4rem; z-index: 100; padding: var(--space-2) var(--space-3); background: var(--color-surface); color: var(--color-text); border: 2px solid var(--color-focus); border-radius: 4px; }
+.skip-link:focus { top: var(--space-2); }
+main:focus { outline: none; }
+.site-footer .data-version { font-variant-numeric: tabular-nums; }
+.site-footer .attribution { word-break: break-word; }
+.attribution__label { font-weight: var(--fw-semibold); }
+/* The house's own words are quoted verbatim, with their line breaks (T-053 slot spec). */
+.reply-text, .reply-answer { white-space: pre-line; margin: var(--space-2) 0; }
+.reply-text { border-left: 3px solid var(--color-border-strong); padding-left: var(--space-4); }
+.reply + .reply { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.notice-page { max-width: 40rem; }
+.compare-list { columns: 2 16rem; padding-left: var(--space-5); }

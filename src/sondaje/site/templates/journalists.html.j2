@@ -1,0 +1,30 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import takeaway %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">{{ t('journalists.eyebrow') }}</p>
+  <h1>{{ t('journalists.title') }}</h1>
+  {{ takeaway(t, t('journalists.about_body')) }}
+</div>
+<section class="card section-sm" id="despre" aria-labelledby="h-about">
+  <h2 class="card__title" id="h-about">{{ t('journalists.about_title') }}</h2>
+  <p class="links-row"><a href="{{ routes.METHODOLOGY }}">{{ t('nav.methodology') }}</a> · <a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <a href="{{ repository }}">{{ t('journalists.source_link') }}</a></p>
+</section>
+<section class="card section" id="{{ corrections_anchor }}" aria-labelledby="h-corrections">
+  <h2 class="card__title" id="h-corrections">{{ t('journalists.corrections_title') }}</h2>
+  <p>{{ t('journalists.corrections_body') }}</p>
+  {% if replied %}
+  <p class="section-sm">{{ t('journalists.corrections_list') }}</p>
+  <ul>{% for r in replied %}<li><a href="{{ r.route }}">{{ r.house }}</a></li>{% endfor %}</ul>
+  {% else %}
+  <p class="subtle section-sm">{{ t('journalists.corrections_none') }}</p>
+  {% endif %}
+  <p class="links-row"><a href="{{ procedure }}">{{ t('journalists.procedure_link') }}</a> · <a href="{{ issues }}">{{ t('journalists.report_link') }}</a></p>
+</section>
+<section class="card section" id="licenta" aria-labelledby="h-licence">
+  <h2 class="card__title" id="h-licence">{{ t('journalists.licence_title') }}</h2>
+  <p>{{ t('reuse.license') }}</p>
+  <p>{{ t('journalists.cite_body') }}</p>
+  <p class="links-row"><a href="{{ licences.data }}">{{ t('site.licence_data_link') }}</a> · <a href="{{ licences.code }}">{{ t('site.licence_code_link') }}</a></p>
+</section>
+{% endblock %}

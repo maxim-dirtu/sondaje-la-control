@@ -16,6 +16,7 @@ The site reads the tables of the steps that list them in ``tables`` and is built
 
 import argparse
 import contextlib
+import dataclasses
 import io
 import sys
 import time
@@ -132,15 +133,21 @@ def add_output_argument(parser: argparse.ArgumentParser, command: str) -> None:
 
 
 def pipeline_steps(
-    *, site: bool = False, with_sensitivity: bool = False
+    *, site: bool = False, with_sensitivity: bool = False, site_args: Sequence[str] = ()
 ) -> tuple[PipelineStep, ...]:
     """:data:`PIPELINE`, with :data:`SENSITIVITY_STEPS` just before ``report`` (which reads the
-    prior-sensitivity table) and :data:`SITE_STEP` last, as asked."""
+    prior-sensitivity table) and :data:`SITE_STEP` last, as asked; ``site_args`` are added to the
+    site step (``--mode``, ``--origin``; T-052)."""
     steps = PIPELINE
     if with_sensitivity:
         at = next(i for i, step in enumerate(steps) if step.command == "report")
         steps = (*steps[:at], *SENSITIVITY_STEPS, *steps[at:])
-    return (*steps, SITE_STEP) if site else steps
+    if not site:
+        return steps
+    if site_args:
+        site_step = dataclasses.replace(SITE_STEP, extra_args=(*SITE_STEP.extra_args, *site_args))
+        return (*steps, site_step)
+    return (*steps, SITE_STEP)
 
 
 class PipelineError(RuntimeError):
@@ -245,6 +252,14 @@ def register(subparsers: "Subparsers") -> None:
         "--site", action="store_true", help="also build the site into <build-dir>/site at the end"
     )
     parser.add_argument(
+        "--site-mode",
+        choices=("prelaunch", "public"),
+        help="with --site: the site's build mode (default of `sondaje site`: prelaunch)",
+    )
+    parser.add_argument(
+        "--site-origin", help="with --site: the public origin passed to `sondaje site --origin`"
+    )
+    parser.add_argument(
         "--with-sensitivity",
         action="store_true",
         help="also run 'bayes --sensitivity' (about 85 s) and 'campaign-sensitivity', before "
@@ -257,7 +272,14 @@ def register(subparsers: "Subparsers") -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    steps = pipeline_steps(site=args.site, with_sensitivity=args.with_sensitivity)
+    site_args: list[str] = []
+    if args.site_mode:
+        site_args += ["--mode", args.site_mode]
+    if args.site_origin:
+        site_args += ["--origin", args.site_origin]
+    steps = pipeline_steps(
+        site=args.site, with_sensitivity=args.with_sensitivity, site_args=site_args
+    )
     try:
         run_pipeline(
             args.data_dir, args.build_dir, steps, progress=sys.stdout, verbose=args.verbose

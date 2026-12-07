@@ -1,0 +1,19 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import takeaway %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ routes.POLLSTERS }}">{{ t('nav.pollsters') }}</a> / {{ t('compare.eyebrow') }}</p>
+<div class="page-head">
+  <p class="eyebrow">{{ t('compare.eyebrow') }}</p>
+  <h1>{{ t('compare.picker_title') }}</h1>
+  <p class="question">{{ t('compare.picker_question') }}</p>
+  {{ takeaway(t, conclusion) }}
+</div>
+{% for g in groups %}
+<section class="card section" aria-labelledby="h-k{{ loop.index }}">
+  <h2 class="card__title" id="h-k{{ loop.index }}">{{ g.title }}</h2>
+  <ul class="compare-list">
+    {% for item in g.links %}<li><a href="{{ item.route }}">{{ item.label }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

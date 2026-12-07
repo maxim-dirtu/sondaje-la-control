@@ -17,6 +17,7 @@
   </a>
   {% endfor %}
 </div>
+<p class="text-small links-row"><a href="{{ compare_route }}">{{ t('pollsters.compare_link') }}</a></p>
 
 {% for b in blocks %}
 <section class="card section" id="{{ b.election_id }}" aria-labelledby="h-{{ b.election_id }}">
@@ -76,8 +77,8 @@
 <section class="card section grade-block" id="nota" aria-labelledby="h-overall" data-grade="overview" data-share="off">
   <h2 id="h-overall">{{ t('leaderboard.overall_title') }}</h2>
   <aside class="callout callout--preliminary section-sm">
-    <p class="callout__title">{{ t('grade.internal_title') }}</p>
-    <p>{{ t('grade.internal_long') }}</p>
+    <p class="callout__title">{% if public %}{{ t('grade.public_title') }}{% else %}{{ t('grade.internal_title') }}{% endif %}</p>
+    <p>{% if public %}{{ t('grade.public_long') }}{% else %}{{ t('grade.internal_long') }}{% endif %}</p>
   </aside>
   {% if overview.has_grades %}
   <p class="finding section-sm">{{ t('leaderboard.overall_lead', pool=overview.pool) }}</p>

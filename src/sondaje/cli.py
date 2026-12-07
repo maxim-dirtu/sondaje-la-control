@@ -39,6 +39,7 @@ from sondaje.prep import register as register_prep
 from sondaje.replies.command import register as register_replies
 from sondaje.report import register as register_report
 from sondaje.site.build import register as register_site
+from sondaje.site.check import register as register_site_check
 from sondaje.stats.bayes import register as register_bayes
 from sondaje.stats.significance import register as register_significance
 from sondaje.validation.command import register as register_validate
@@ -69,6 +70,7 @@ COMMANDS: list[Registrar] = [
     register_report,
     register_pipeline,
     register_site,
+    register_site_check,
     register_replies,
     register_wording_scan,
 ]

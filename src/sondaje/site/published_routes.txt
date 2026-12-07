@@ -1,0 +1,3 @@
+# Routes published by a public deploy of the site (T-052, sharing.md §2). Append-only:
+# a route is never removed. Written by `sondaje site --record-routes`; see
+# src/sondaje/site/ledger.py.

@@ -1,0 +1,63 @@
+{% extends "base.html.j2" %}
+{% from "_macros.html.j2" import caveats, party, takeaway %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ routes.HOME }}">{{ t('nav.home') }}</a> / <a href="{{ grid_route }}">{{ t('pooled.title') }}</a> / <a href="{{ house_route }}">{{ house }}</a></p>
+<div class="page-head">
+  <p class="eyebrow">{{ t('pooled_finding.eyebrow') }}</p>
+  <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
+  <p class="question">{{ t('pooled.question') }}</p>
+  {{ takeaway(t, finding, meta, tags) }}
+</div>
+
+<section class="card section-sm" aria-labelledby="h-value">
+  <h2 class="card__title" id="h-value">{{ t('pollster.pooled_col_m') }}</h2>
+  <div class="table-wrap">
+  <table class="heatmap heatmap--pooled">
+    <tbody><tr><th scope="row">{{ house }} · {{ entity }}</th><td class="heat {{ cell.css }}" title="{{ cell.title }}">{{ cell.value }}{% if cell.small %}<small>{{ cell.small }}</small>{% endif %}{% if cell.p %}<small>{{ cell.p }}</small>{% endif %}</td></tr></tbody>
+  </table>
+  </div>
+  <p class="muted text-small section-sm">{{ t('pooled.caption') }}</p>
+  <aside class="callout section-sm">
+    <p class="callout__title">{{ t('pooled_finding.b_title') }}</p>
+    <p>{{ b_text }}</p>
+  </aside>
+</section>
+
+{% if per_election %}
+<section class="card section" aria-labelledby="h-per-election">
+  <h2 class="card__title" id="h-per-election">{{ t('pooled_finding.per_election_title') }}</h2>
+  <p class="muted text-small">{{ t('pooled_finding.per_election_caption') }}</p>
+  <div class="table-wrap section-sm">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('pooled.col_election') }}</th>
+      <th>{{ t('pooled.col_entity') }}</th>
+      <th class="num">{{ t('pooled_finding.col_error') }}</th>
+      <th class="num">{{ t('pooled_finding.col_m') }}</th>
+      <th class="num">{{ t('pooled_finding.col_gamma') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in per_election %}
+      <tr>
+        <td><a href="{{ r.route }}">{{ r.election }}</a></td>
+        <td>{{ party(r.entity, r.swatch) }}</td>
+        <td class="num">{{ r.error }}</td>
+        <td class="num">{{ r.m }}<br><span class="subtle text-small">{{ r.m_interval }}</span></td>
+        <td class="num">{{ r.gamma }}{% if r.gamma_interval %}<br><span class="subtle text-small">{{ r.gamma_interval }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <details class="disclosure">
+    <summary>{{ t('pooled.read_title') }}</summary>
+    <div class="disclosure__body"><p>{{ t('pooled.read_body') }}</p></div>
+  </details>
+</section>
+<p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ house_route }}#toate-alegerile">{{ house }}</a> · <a href="{{ grid_route }}">{{ t('pooled_finding.link_grid') }}</a> · <a href="{{ routes.methodology('M-4.4') }}">{{ t('nav.methodology') }}</a></p>
+<div class="section">{{ caveats(t, preliminary) }}</div>
+{% endblock %}

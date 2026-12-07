@@ -25,9 +25,14 @@ LETTER = r"[^\W\d_]"
 """A letter of any alphabet, so that Romanian diacritics count as word characters."""
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 TAG = re.compile(r"<[^>]+>")
-QUOTED = re.compile(r"<cite\b[^>]*>.*?</cite>", re.IGNORECASE | re.DOTALL)
-"""Third-party text quoted as published (a document title) is marked ``<cite>`` and is not our
-copy, so an HTML scan leaves it out (copy-guidelines §6)."""
+QUOTED = re.compile(
+    r"<cite\b[^>]*>.*?</cite>"
+    r"|<blockquote\b[^>]*\bclass=\"[^\"]*\breply-text\b[^\"]*\"[^>]*>.*?</blockquote>",
+    re.IGNORECASE | re.DOTALL,
+)
+"""Third-party text quoted as published is not our copy, so an HTML scan leaves it out
+(copy-guidelines §6): a document title, marked ``<cite>``, and a pollster's reply on its card,
+quoted verbatim in ``<blockquote class="reply-text">`` (T-053 slot spec, T-052)."""
 
 
 @dataclass(frozen=True)

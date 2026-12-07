@@ -31,10 +31,10 @@
       {% if s.key == 's_grid' %}{{ grid_legend(t) }}{% endif %}
       {% if s.key == 's_sure' %}
       <div class="legend">
-        <span class="legend__item"><span class="legend__swatch" style="background:var(--color-over)"></span>{{ t('pollster.legend_clear') }}</span>
-        <span class="legend__item"><span class="legend__swatch" style="background:var(--color-surface);border:1.5px solid var(--color-under)"></span>{{ t('pollster.legend_ns') }}</span>
+        <span class="legend__item"><span class="legend__swatch legend__swatch--clear"></span>{{ t('pollster.legend_clear') }}</span>
+        <span class="legend__item"><span class="legend__swatch legend__swatch--ns-under"></span>{{ t('pollster.legend_ns') }}</span>
         <span class="legend__item"><span class="legend__swatch legend__swatch--noci"></span>{{ t('pollster.legend_noci') }}</span>
-        <span class="legend__item"><span class="legend__swatch" style="border:1.5px dashed var(--color-text-muted)"></span>{{ t('heatmap.legend_low') }}</span>
+        <span class="legend__item"><span class="legend__swatch legend__swatch--few"></span>{{ t('heatmap.legend_low') }}</span>
         <span class="legend__item"><span class="legend__swatch swatch-insufficient"></span>{{ t('heatmap.legend_insufficient') }}</span>
       </div>
       {% endif %}

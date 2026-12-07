@@ -1,5 +1,11 @@
 # Prototype dashboard (T-030, T-033, T-035, T-045, T-046)
 
+> **Since T-052 this prototype is the public site's pre-launch mode.** The
+> modes, the routes added for the public site, the host files, the route
+> ledger, the right of reply on the card, the checks and the deploy are in
+> [site.md](site.md). This file stays the reference for the screens and
+> their display rules.
+
 **Tasks:** T-030 (prototype), T-033 (visual summaries, key findings, Romanian
 routes), T-035 (result first, ADR-0016), T-045 (provisional grades and the
 pooled bias), T-046 (herding and convergence flags) · **Status:** internal prototype, for
@@ -109,7 +115,7 @@ pipeline values, followed by its uncertainty: tags ("interval de 90%",
 | Sources | `/surse/` (anchor `#doc-<document_id>`) | documents and verified polls | provenance files only |
 
 `entity_id` includes the common "others" bucket `_others` of M-2.8, which has
-no registry row.
+no registry row; its path segment is `altii` (T-052, sharing.md §4.1).
 
 ### Key findings on the home page (T-035, result first)
 
