@@ -390,6 +390,8 @@ CONTENT = WIDTH - 2 * MARGIN
 TOP_Y = 40
 HEADLINE_TOP = 118
 MAIN_TOP = 262
+COMPACT_TOP = 290
+"""Top of the main area under a three-line headline; its visuals are then shorter."""
 C1_BASELINE = 452
 BAND_TOP = 474
 BAND_LINE = 42
@@ -457,22 +459,53 @@ def _state(canvas: Canvas, text: str, low: bool) -> float:
     return left
 
 
+HEADLINE_LAYOUTS: tuple[tuple[int, int, float], ...] = ((2, 52, 1.18), (2, 48, 1.18))
+"""(lines, size, line height) tried in order for each headline candidate (sharing.md §8.2)."""
+HEADLINE_FALLBACKS: tuple[tuple[int, int, float], ...] = (
+    (3, 48, 1.12),
+    (3, 44, 1.12),
+    (3, 40, 1.12),
+)
+"""Tried only when no candidate fits two lines (T-055 fix after T-070): three lines at the
+minimum size, then, as a last resort, below it, so that a long fact is never cut and never
+fails the build. The main area moves down and gets compact (:data:`COMPACT_TOP`)."""
+
+
+def headline_layout(
+    candidates: Sequence[str], layouts: Sequence[tuple[int, int, float]] | None = None
+) -> tuple[list[str], int, float]:
+    """(lines, size, pitch) of the first candidate that fits, two lines first.
+
+    Every candidate is tried in two lines (52, then 48 px) before any takes three lines, so a
+    shorter form of the same facts beats a longer layout; :class:`FitError` only past three
+    lines at 40 px.
+    """
+    groups = [layouts] if layouts is not None else [HEADLINE_LAYOUTS, HEADLINE_FALLBACKS]
+    for group in groups:
+        for text in candidates:
+            for n, size, height in group:
+                lines = wrap(text, size, CONTENT, family=SERIF, lines=n)
+                if lines:
+                    return lines, size, size * height
+    raise FitError(f"no headline fits {MAX_HEADLINE_LINES + 1} lines: {candidates[0]!r}")
+
+
 def headline_lines(
     candidates: Sequence[str], size_options: Sequence[int] = HEADLINE_SIZES
 ) -> tuple[list[str], int]:
     """(lines, size) of the first candidate that fits two lines; :class:`FitError` if none."""
-    for text in candidates:
-        for size in size_options:
-            lines = wrap(text, size, CONTENT, family=SERIF, lines=MAX_HEADLINE_LINES)
-            if lines:
-                return lines, size
-    raise FitError(f"no headline fits {MAX_HEADLINE_LINES} lines: {candidates[0]!r}")
+    lines, size, _ = headline_layout(
+        candidates, [(MAX_HEADLINE_LINES, s, 1.18) for s in size_options]
+    )
+    return lines, size
 
 
-def _headline(canvas: Canvas, candidates: Sequence[str]) -> None:
-    lines, size = headline_lines(candidates)
+def _headline(canvas: Canvas, candidates: Sequence[str]) -> int:
+    """Draw the headline; returns its number of lines."""
+    lines, size, pitch = headline_layout(candidates)
     for i, line in enumerate(lines):
-        canvas.text(MARGIN, HEADLINE_TOP + size * 0.92 + i * size * 1.18, line, size, family=SERIF)
+        canvas.text(MARGIN, HEADLINE_TOP + size * 0.92 + i * pitch, line, size, family=SERIF)
+    return len(lines)
 
 
 def _band(canvas: Canvas, preview: Preview) -> None:
@@ -492,15 +525,16 @@ def _band(canvas: Canvas, preview: Preview) -> None:
         y += BAND_LINE
 
 
-def _number(canvas: Canvas, preview: Preview) -> float:
+def _number(canvas: Canvas, preview: Preview, top: float = MAIN_TOP) -> float:
     """The big number at the left of the main area; returns its right edge."""
     if not preview.number:
         return MARGIN
     weight = 600 if preview.number_style == "ns" else 700
     fill = C["--color-text-subtle"] if preview.number_style == "ns" else C["--color-text"]
-    y = MAIN_TOP + 118
+    compact = top > MAIN_TOP
+    y = top + (100 if compact else 118)
     size = NUMBER_SIZE
-    if text_width(preview.number, size, SANS, weight) > 420:
+    if compact or text_width(preview.number, size, SANS, weight) > 420:
         size = MIN_NUMBER_SIZE
     canvas.text(MARGIN, y, preview.number, size, fill=fill, weight=weight)
     right = MARGIN + text_width(preview.number, size, SANS, weight)
@@ -531,11 +565,18 @@ def _outline(canvas: Canvas, x: float, y: float, w: float, h: float) -> None:
     )
 
 
-def _bar(canvas: Canvas, bar: Bar, left: float, low_certainty: bool) -> None:
+def _bar(
+    canvas: Canvas, bar: Bar, left: float, low_certainty: bool, main_top: float = MAIN_TOP
+) -> None:
     right = WIDTH - MARGIN
-    top, bottom = MAIN_TOP + 4, MAIN_TOP + 150
+    compact = main_top > MAIN_TOP
+    # (words, bar centre, bar half-height, whisker cap, reference line) below the top
+    words_dy, centre_dy, half, cap, ref = (30, 72, 18, 15, 28) if compact else (40, 96, 22, 18, 36)
+    top = main_top + (2 if compact else 4)
+    bottom = top + centre_dy + ref + (6 if compact else 14)
     if low_certainty:
-        _outline(canvas, left - 16, top - 10, right - left + 16, bottom - top + 20)
+        pad = 6 if compact else 10
+        _outline(canvas, left - 16, top - pad, right - left + 16, bottom - top + 2 * pad)
     centre = (left + right) / 2
     values = [abs(v) for v in (bar.value, bar.low, bar.high) if v is not None]
     extent = max(5.0, float(int(max(values, default=0.0)) + 1))
@@ -544,7 +585,7 @@ def _bar(canvas: Canvas, bar: Bar, left: float, low_certainty: bool) -> None:
     def x(v: float) -> float:
         return centre + max(-extent, min(extent, v)) * scale
 
-    words_y = top + 40
+    words_y = top + words_dy
     room = (right - left) / 2 - 14
     under, over = bar.under, bar.over
     if max(text_width(w, LABEL_SIZE, SANS, 600) for w in (under, over)) > room and all(bar.short):
@@ -562,18 +603,26 @@ def _bar(canvas: Canvas, bar: Bar, left: float, low_certainty: bool) -> None:
         anchor="end",
     )
     canvas.text(centre + 14, words_y, over, LABEL_SIZE, fill=C["--color-over-strong"], weight=600)
-    cy = top + 96
+    cy = top + centre_dy
     canvas.line(left, cy, right, cy, C["--color-gridline"], 3)
     x0, x1 = sorted((x(0), x(bar.value)))
     colour = C["--color-over"] if bar.value > 0 else C["--color-under"]
     width = max(x1 - x0, 2)
     if bar.style == "clear":
-        canvas.rect(x0, cy - 22, width, 44, colour, rx="4")
+        canvas.rect(x0, cy - half, width, 2 * half, colour, rx="4")
     elif bar.style == "ns":
-        canvas.rect(x0, cy - 22, width, 44, C["--color-surface"], stroke=colour, stroke_width="5")
+        canvas.rect(
+            x0, cy - half, width, 2 * half, C["--color-surface"], stroke=colour, stroke_width="5"
+        )
     else:
         canvas.rect(
-            x0, cy - 22, width, 44, canvas.hatch(), stroke=C["--color-market"], stroke_width="3"
+            x0,
+            cy - half,
+            width,
+            2 * half,
+            canvas.hatch(),
+            stroke=C["--color-market"],
+            stroke_width="3",
         )
     if bar.low is not None and bar.high is not None:
         ink = C["--color-text"] if bar.style == "clear" else C["--color-text-muted"]
@@ -581,20 +630,21 @@ def _bar(canvas: Canvas, bar: Bar, left: float, low_certainty: bool) -> None:
         lo, hi = x(bar.low), x(bar.high)
         canvas.parts.append('<g class="ci90">')
         canvas.line(lo, cy, hi, cy, ink, 6, **dash)
-        canvas.line(lo, cy - 18, lo, cy + 18, ink, 6)
-        canvas.line(hi, cy - 18, hi, cy + 18, ink, 6)
+        canvas.line(lo, cy - cap, lo, cy + cap, ink, 6)
+        canvas.line(hi, cy - cap, hi, cy + cap, ink, 6)
         canvas.parts.append("</g>")
-    canvas.line(centre, cy - 36, centre, cy + 36, C["--color-text"], 4)
+    canvas.line(centre, cy - ref, centre, cy + ref, C["--color-text"], 4)
 
 
-def _badge(canvas: Canvas, badge: Badge) -> None:
-    size, x, y = 136, MARGIN, MAIN_TOP + 4
+def _badge(canvas: Canvas, badge: Badge, top: float = MAIN_TOP) -> None:
+    compact = top > MAIN_TOP
+    size, x, y = (126 if compact else 136), MARGIN, top + 4
     if badge.letter:
         canvas.rect(
             x, y, size, size, C["--color-surface-sunken"],
             stroke=C["--color-text"], stroke_width="4", rx="18",
         )  # fmt: skip
-        canvas.text(x + size / 2, y + 104, badge.letter, 100, weight=700, anchor="middle")
+        canvas.text(x + size / 2, y + size - 32, badge.letter, 100, weight=700, anchor="middle")
     elif badge.letter is not None:
         canvas.rect(
             x, y, size, size, canvas.hatch(),
@@ -608,7 +658,14 @@ def _badge(canvas: Canvas, badge: Badge) -> None:
         weight = 600 if i == 0 else 400
         size_ = fit_line(text, width, (STATE_SIZE,), weight=weight)
         fill = C["--color-text"] if i < 2 else C["--color-text-muted"]
-        canvas.text(left, y + 36 + i * 48, text, size_, fill=fill, weight=weight)
+        canvas.text(
+            left,
+            y + 34 + i * (44 if compact else 48) + (0 if compact else 2),
+            text,
+            size_,
+            fill=fill,
+            weight=weight,
+        )
 
 
 SHAPES = ("circle", "square", "triangle", "diamond")
@@ -631,7 +688,7 @@ def _shape(canvas: Canvas, shape: str, cx: float, cy: float, r: float, fill: str
         )
 
 
-def _rows(canvas: Canvas, rows: Rows, low_certainty: bool) -> None:
+def _rows(canvas: Canvas, rows: Rows, low_certainty: bool, main_top: float = MAIN_TOP) -> None:
     for label, _, _ in rows.rows:
         if text_width(label, ROW_SIZE) > 300:
             raise FitError(f"row label too long: {label!r}")
@@ -640,8 +697,8 @@ def _rows(canvas: Canvas, rows: Rows, low_certainty: bool) -> None:
     value_w = max((text_width(text, ROW_SIZE) for _, _, text in rows.rows), default=0)
     left = MARGIN + label_w + 28
     right = WIDTH - MARGIN - value_w - 28
-    top = MAIN_TOP + 2
-    pitch = ROW_PITCH
+    top = main_top + 2
+    pitch = ROW_PITCH if main_top == MAIN_TOP else 32
     if low_certainty:
         _outline(canvas, MARGIN - 16, top - 10, CONTENT + 32, pitch * len(rows.rows) + 14)
     scale = (right - left) / rows.extent
@@ -669,7 +726,9 @@ def _rows(canvas: Canvas, rows: Rows, low_certainty: bool) -> None:
         )
 
 
-def _grid(canvas: Canvas, grid: Grid, left: float, low_certainty: bool) -> None:
+def _grid(
+    canvas: Canvas, grid: Grid, left: float, low_certainty: bool, main_top: float = MAIN_TOP
+) -> None:
     label_w = max((text_width(label, ROW_SIZE) for label, _ in grid.rows), default=0)
     if label_w > 300:
         raise FitError("grid row label too long")
@@ -677,7 +736,8 @@ def _grid(canvas: Canvas, grid: Grid, left: float, low_certainty: bool) -> None:
     cols = max((len(cells) for _, cells in grid.rows), default=0)
     width = WIDTH - MARGIN - x0
     cell_w = min(96, (width - 6 * max(cols - 1, 0)) / max(cols, 1))
-    pitch, cell_h, top = ROW_PITCH, 30, MAIN_TOP + 4
+    compact = main_top > MAIN_TOP
+    pitch, cell_h, top = (32, 26, main_top + 2) if compact else (ROW_PITCH, 30, main_top + 4)
     if low_certainty:
         _outline(
             canvas, left - 12, top - 8, WIDTH - MARGIN - left + 12, pitch * len(grid.rows) + 10
@@ -716,15 +776,16 @@ def _grid(canvas: Canvas, grid: Grid, left: float, low_certainty: bool) -> None:
         )
 
 
-def _lines(canvas: Canvas, lines: Lines, left: float) -> None:
+def _lines(canvas: Canvas, lines: Lines, left: float, main_top: float = MAIN_TOP) -> None:
     width = WIDTH - MARGIN - left
     for i, text in enumerate(lines.lines[:3]):
         fit_line(text, width, (BAND_SIZE,))
-        canvas.text(left, MAIN_TOP + 44 + i * 48, text, BAND_SIZE)
+        canvas.text(left, main_top + 44 + i * 48, text, BAND_SIZE)
 
 
-def _hatched(canvas: Canvas, hatched: Hatched) -> None:
-    top, height = MAIN_TOP + 4, 150
+def _hatched(canvas: Canvas, hatched: Hatched, main_top: float = MAIN_TOP) -> None:
+    top = main_top + 4
+    height = 150 if main_top == MAIN_TOP else 126
     canvas.rect(
         MARGIN, top, CONTENT, height, canvas.hatch(),
         stroke=C["--color-hatch"], stroke_width="2", rx="10",
@@ -761,23 +822,23 @@ def preview_svg(preview: Preview, brand: str) -> str:
                 canvas.text(MARGIN, 390 + i * 48, text, STATE_SIZE, fill=C["--color-text-muted"])
         _band(canvas, preview)
         return canvas.svg(preview.headlines[0])
-    _headline(canvas, preview.headlines)
+    top = COMPACT_TOP if _headline(canvas, preview.headlines) > MAX_HEADLINE_LINES else MAIN_TOP
     visual = preview.visual
     if isinstance(visual, Hatched):
-        _hatched(canvas, visual)
+        _hatched(canvas, visual, top)
     elif isinstance(visual, Badge):
-        _badge(canvas, visual)
+        _badge(canvas, visual, top)
     elif isinstance(visual, Rows):
-        _rows(canvas, visual, preview.low_certainty)
+        _rows(canvas, visual, preview.low_certainty, top)
     else:
-        right = _number(canvas, preview)
+        right = _number(canvas, preview, top)
         left = right + 56 if preview.number else MARGIN
         if isinstance(visual, Bar):
-            _bar(canvas, visual, left, preview.low_certainty)
+            _bar(canvas, visual, left, preview.low_certainty, top)
         elif isinstance(visual, Grid):
-            _grid(canvas, visual, left, preview.low_certainty)
+            _grid(canvas, visual, left, preview.low_certainty, top)
         elif isinstance(visual, Lines):
-            _lines(canvas, visual, left)
+            _lines(canvas, visual, left, top)
     _c1(canvas, preview.c1)
     _band(canvas, preview)
     return canvas.svg(preview.headlines[0])

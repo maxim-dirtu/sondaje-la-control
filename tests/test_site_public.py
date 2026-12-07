@@ -634,7 +634,9 @@ def test_pooled_previews_never_use_the_peer_baseline(site_data) -> None:
     assert len(pooled) > 30
     for share in pooled:
         assert share.contract.reference == previews.RESULT_ALL
-        assert share.image.baseline.startswith(RO("caveat_band.baseline_result", scope="")[:20])
+        assert share.image.baseline.startswith(
+            RO("caveat_band.baseline_result", scope="")[:20]
+        ) or share.image.baseline == RO("preview.og_baseline_annulled")
         text = share.scan_text()
         assert not any(p in text for p in peers), (share.route, text)
 
@@ -743,12 +745,37 @@ def test_site_check_finds_a_share_control_in_prelaunch(prelaunch: Path, tmp_path
     ]
 
 
-def test_real_previews_pass_the_wording_scan(real_pipeline: RealPipeline) -> None:
+def test_real_previews_pass_the_wording_scan(real_pipeline: RealPipeline, site_data) -> None:
     """og:title, og:description, captions and the text of every og.png (T-054 stage 2 reuses
     this source)."""
     settings = LetterSettings(real_pipeline.build_dir, DATA, dt.date(2026, 12, 7), VERSION)
     texts = list(preview_texts(settings))
     filled = [t for t in texts if not t.placeholders]
-    assert len(filled) == 179  # 178 shareable pages and the generic preview
+    shareable = sum(s.shareable for s in _shares(site_data).values())
+    assert len(filled) == shareable + 1  # every shareable page and the generic preview
     issues = Checker().run(texts)
     assert not issues, "\n".join(str(i) for i in issues[:10])
+
+
+def test_annulled_round_previews_name_it_and_carry_the_notice(site_data) -> None:
+    """ADR-0020: the election name says "(anulat)", C3 names the official vote count, and the
+    description carries the caveat-band notice; a long hedged headline takes three lines."""
+    shares = _shares(site_data)
+    routes_ = [
+        routes.election("pres-2024-r1"),
+        routes.heatmap("campaign", "pres-2024-r1"),
+        routes.finding("atlasintel", "calin-georgescu", "pres-2024-r1", "campaign"),
+        routes.finding("atlasintel", "cristian-diaconescu", "pres-2024-r1", "final"),
+    ]
+    for route in routes_:
+        share = shares[route]
+        assert "(anulat)" in share.image.headlines[0] + share.title, route
+        assert RO("caveat_band.annulled") in share.description, route
+        og.preview_svg(share.image, RO("site.brand"))  # never fails the build
+    for route in (routes_[0], *routes_[2:]):
+        assert shares[route].image.baseline == RO("preview.og_baseline_annulled"), route
+    long = shares[routes_[2]].image
+    lines, size, _ = og.headline_layout(long.headlines)
+    assert len(lines) == 3 and size == og.HEADLINE_SIZES[-1]
+    assert " ".join(lines) == long.headlines[0]
+    assert long.c1.startswith("interval de 90%") and long.low_certainty

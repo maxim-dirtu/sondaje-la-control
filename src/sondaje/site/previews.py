@@ -142,8 +142,17 @@ class PreviewViews:
             return self.t("preview.scope_mixed")
         return self.t("election.scope_domestic")
 
-    def _baseline(self: "SiteBuilder", scopes: set[str]) -> str:
+    def _baseline(self: "SiteBuilder", scopes: set[str], election_id: str | None = None) -> str:
+        """C3 against the result; for an annulled round, against the official vote count
+        (ADR-0020), in the short form that fits the band."""
+        if election_id is not None and self.annulled_caveat(election_id):
+            return self.t("preview.og_baseline_annulled")
         return self.t("caveat_band.baseline_result", scope=self._scope_text(scopes))
+
+    def _with_annulled(self: "SiteBuilder", text: str, election_id: str) -> str:
+        """``text`` and, for an annulled round, the caveat-band notice (T-051, ADR-0020)."""
+        notice = self.annulled_caveat(election_id)
+        return f"{text} {notice}" if notice else text
 
     def _scope_key(self: "SiteBuilder", scopes: set[str]) -> str:
         scopes = {s for s in scopes if s}
@@ -394,7 +403,7 @@ class PreviewViews:
                 t("preview.election_title", election=label),
                 t("preview.election_title", election=self.election_short(election_id)),
             ),
-            baseline=self._baseline(scopes),
+            baseline=self._baseline(scopes, election_id),
             footer=self._footer("M-2.2", "M-2.8"),
             c1=t("preview.og_c1_errors") if rows else "",
             visual=og.Rows(rows[:MAX_ROWS], extent, more)
@@ -404,7 +413,7 @@ class PreviewViews:
         return Share(
             route=route,
             title=t("preview.election_title", election=label),
-            description=description,
+            description=self._with_annulled(description, election_id),
             image=image,
             contract=Contract(
                 "M-2.8 mean error of each final poll (common set)",
@@ -509,7 +518,11 @@ class PreviewViews:
             return Share(
                 route=route,
                 title=title,
-                description=t("preview.heatmap_description", k=k, n=n, date=date),
+                description=self._with_annulled(
+                    t("preview.heatmap_description", k=k, n=n, date=date), election_id
+                )
+                if election_id
+                else t("preview.heatmap_description", k=k, n=n, date=date),
                 image=image,
                 contract=Contract("M-3.2 campaign house effect", PEERS, "", INTERVAL),
                 caption=caption,
@@ -555,7 +568,9 @@ class PreviewViews:
             return Share(
                 route=route,
                 title=t("preview.heatmap_final_title", election=label),
-                description=t("preview.heatmap_final_description", n=len(values), date=date),
+                description=self._with_annulled(
+                    t("preview.heatmap_final_description", n=len(values), date=date), election_id
+                ),
                 image=image,
                 contract=Contract("M-2.5 final-poll house effect", PEERS, "", NO_INTERVAL),
                 caption=caption,
@@ -721,10 +736,12 @@ class PreviewViews:
         )
         base = {
             "kind": t("preview.kind_finding"),
-            "baseline": self._baseline(scopes),
+            "baseline": self._baseline(scopes, election_id),
             "footer": self._footer("M-3.5"),
         }
-        status = t("preview.finding_status", date=self._data_date())
+        status = self._with_annulled(
+            t("preview.finding_status", date=self._data_date()), election_id
+        )
         contract = Contract("M-3.5 verdict (mean_w)", RESULT, self._scope_key(scopes), INTERVAL)
         if verdict not in EVALUATED or _f(row["mean_w"]) is None:
             reason = self.result_verdict(election_id, pollster_id, entity_id) or t(
@@ -848,7 +865,7 @@ class PreviewViews:
                 t("preview.og_final_party", election=short, side=side, **names),
                 t("preview.og_final_party_short", election=short, side=side, **names),
             ),
-            baseline=self._baseline(scopes),
+            baseline=self._baseline(scopes, election_id),
             footer=self._footer("M-2.1", "M-1.3"),
             number=value,
             unit=t("common.pp"),
@@ -859,7 +876,7 @@ class PreviewViews:
         description = [
             t("preview.metric_final_party", value=value, **names),
             context,
-            t("preview.finding_status", date=self._data_date()),
+            self._with_annulled(t("preview.finding_status", date=self._data_date()), election_id),
         ]
         return Share(
             route=route,
@@ -886,6 +903,8 @@ class PreviewViews:
         title = f"{house} \u00b7 {party} \u00b7 {t('pooled.title')}"
         n = int(row["n_units"])
         status = t("preview.finding_status", date=self._data_date())
+        if any(self.annulled_caveat(e) for e in _parts(row["elections"])):
+            status = f"{status} {t('pooled_finding.annulled')}"
         if n == 1:
             elections = _parts(row["elections"])
             finals = data.final_polls
@@ -895,7 +914,7 @@ class PreviewViews:
                     "target_scope",
                 ].dropna()
             )
-            baseline = self._baseline(scopes)
+            baseline = self._baseline(scopes, elections[0] if elections else None)
         else:
             baseline = t("caveat_band.baseline_result_all", n=n)
         base = {

@@ -330,10 +330,21 @@ that no pooled preview uses the peer baseline, and that no metric without an
 interval shows a sensitivity range as an interval.
 
 **Headlines** are chosen from candidates, longest first; the first that fits
-two lines at 52 or 48 px is drawn. When none fits, the build fails: a headline
-is never truncated (ADR-0019 D5). Only the printed URL (C5) is shortened, to
+two lines at 52 or 48 px is drawn. When no candidate fits two lines, the
+first that fits three lines at 48 px is drawn and the visual below it gets
+compact (then 44 and 40 px, below the §8.2 minimum, as a last resort that no
+headline reaches on the current data). A headline is never truncated and
+never fails the build: the hedge ("Cu puține sondaje… pare să"), the house,
+the party and the election name, including "(anulat)", always stay (ADR-0019
+D5; fix after T-070, which brought in the longer names). Only the printed URL (C5) is shortened, to
 its start plus "…/", when the path is longer than the band; `og:url` and the
 image's alt text carry the full address.
+
+**An annulled round** (ADR-0020): its name carries "(anulat)" everywhere; the
+C3 line of a preview about that round alone is "Față de numărătoarea
+oficială a voturilor (tur anulat)", and its `og:description` ends with the
+caveat-band notice `caveat_band.annulled` (a pooled finding that includes it:
+`pooled_finding.annulled`, as on its page).
 
 ### 8.4 States
 
@@ -404,7 +415,9 @@ journalists, 404) use one generic image: the brand, the one-line purpose
   the hash of a fixture image, and another re-renders five real previews and
   compares them with the build's files.
 - On the MVP data (2026-12-07): 179 images (178 shareable pages and the
-  generic one), 60 to 95 KB each, 14 MB in all. The first build renders them
+  generic one), 60 to 95 KB each, 14 MB in all; with T-070's backfill (5
+  elections, the annulled round included): 319 images, 61 to 95 KB, 26 MB.
+  The first build renders them
   in a process pool in about 4 s; later builds take them from a
   content-addressed cache (`build/og-cache/`, keyed by the SVG, the resvg
   version and the font files), so an unchanged image costs nothing

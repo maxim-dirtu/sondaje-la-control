@@ -58,6 +58,36 @@ def test_a_headline_that_does_not_fit_fails_instead_of_being_cut() -> None:
     assert lines == ["Un titlu scurt"]
 
 
+LONG_HEADLINE = (
+    "Cu puține sondaje, AtlasIntel pare să fi pus Călin Georgescu mai jos decât rezultatul, "
+    "la Prez. 2024, turul 1 (anulat)"
+)
+"""The headline that made the build fail once T-070 brought the annulled round in."""
+
+
+def test_a_long_headline_takes_three_lines_and_keeps_every_word() -> None:
+    lines, size, _ = og.headline_layout((LONG_HEADLINE,))
+    assert len(lines) == 3 and size == 48  # the minimum size of sharing.md §8.2
+    assert " ".join(lines) == LONG_HEADLINE  # nothing cut: the hedge and "(anulat)" stay
+    preview = og.Preview(
+        **{
+            **FIXTURE.__dict__,
+            "state": "Rezultat preliminar \u00b7 puține sondaje",
+            "headlines": (LONG_HEADLINE,),
+            "number": "\u22124,2",
+            "c1": "interval de 90%: \u22126,0 … \u22122,4 p.p.",
+            "visual": og.Bar(-4.2, "← sub rezultat", "peste rezultat →", low=-6.0, high=-2.4),
+            "low_certainty": True,
+        }
+    )
+    svg = og.preview_svg(preview, "Sondaje la Control")
+    for text in ("(anulat)", "Cu puține sondaje,", preview.c1, preview.state):
+        assert text in svg
+    assert og.rasterise(svg) == og.rasterise(og.preview_svg(preview, "Sondaje la Control"))
+    # Two-line headlines keep their layout (and the pinned bytes above).
+    assert og.headline_layout(FIXTURE.headlines)[0] == og.headline_lines(FIXTURE.headlines)[0]
+
+
 def test_only_the_printed_url_is_shortened() -> None:
     url = "https://sondaje-la-control.pages.dev/constatari/atlasintel/george-simion/pres-2025-r1/campanie/"
     printed = og.url_line(url)

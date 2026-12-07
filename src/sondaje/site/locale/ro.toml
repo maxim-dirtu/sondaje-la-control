@@ -1303,6 +1303,7 @@ og_no_final = "fără sondaj final"
 og_generic_line = "Sondajele de opinie, comparate cu rezultatele oficiale"
 og_generic_count = "Rezultate preliminare · {n:de} alegeri analizate"
 og_baseline_peers_campaign = "Față de celelalte institute, la aceleași date (context)"
+og_baseline_annulled = "Față de numărătoarea oficială a voturilor (tur anulat)"
 
 [caption]
 # Optional prefilled captions (WhatsApp, X; sharing.md §13.3). Visible and editable before
