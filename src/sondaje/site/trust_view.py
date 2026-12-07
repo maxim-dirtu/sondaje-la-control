@@ -579,7 +579,7 @@ class TrustViews:
                     if t.has(f"explain.relation_{relation}")
                     else relation,
                     counterpart=row["counterpart_name"],
-                    since=t("explain.affiliation_since", start=row["period_start"])
+                    since=t("explain.affiliation_since", start=t.date(row["period_start"]))
                     if row["period_start"]
                     else "",
                 )

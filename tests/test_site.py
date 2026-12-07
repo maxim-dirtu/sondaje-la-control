@@ -136,6 +136,7 @@ def test_counts_and_dates(ro: Locale) -> None:
     assert ro.count(120, "common.days_one", "common.days_many") == "120 de zile"
     assert ro.count(105, "common.days_one", "common.days_many") == "105 zile"
     assert ro.date("2024-11-28") == "28 nov. 2024"
+    assert ro.date("2025-03") == "mar. 2025"  # a stored month (affiliations, T-051 follow-up)
     # {n:de} in a locale string: "de" before the noun from 20 up (copy-guidelines §4).
     assert ro("site.footer", polls=45, retrieved="x").startswith("45 de sondaje")
     assert ro("site.footer", polls=17, retrieved="x").startswith("17 sondaje")

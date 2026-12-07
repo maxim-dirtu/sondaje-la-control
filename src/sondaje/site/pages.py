@@ -1425,6 +1425,12 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             links,
             election_id=election_id,
             label=label,
+            # ADR-0020: an annulled round is descriptive only; this is the notice slot (the
+            # short caveat line of T-051; T-070 writes the full notice when the round enters
+            # the analysis).
+            annulled_notice=t("caveat_band.annulled")
+            if str(data.registry.election_row(election_id).get("status", "")) == "annulled"
+            else "",
             rf_conclusion=rf_conclusion,
             rf_tags=rf_tags,
             rf_meta=t("election.rf_meta", min=self.acc_min_houses()),

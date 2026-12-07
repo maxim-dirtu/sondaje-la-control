@@ -116,10 +116,16 @@ class Locale:
         return f"{n}{linker} {self(many_key)}"
 
     def date(self, iso: Any) -> str:
-        """``2024-11-28`` -> ``28 nov. 2024``."""
+        """``2024-11-28`` -> ``28 nov. 2024``; a month alone, ``2025-03`` -> ``mar. 2025``."""
         if self.is_missing(iso):
             return self("common.na")
         text = str(iso)[:10]
-        year, month, day = text.split("-")
         months = self.raw("common.months")
+        parts = text.split("-")
+        if len(parts) == 1:
+            return parts[0]
+        if len(parts) == 2:
+            year, month = parts
+            return f"{months[int(month) - 1]} {year}"
+        year, month, day = parts
         return f"{int(day)} {months[int(month) - 1]} {year}"

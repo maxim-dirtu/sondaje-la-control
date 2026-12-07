@@ -294,6 +294,16 @@ def test_no_page_requests_a_third_party_resource(prelaunch: Path, public) -> Non
             assert not re.search(r"url\(\s*['\"]?(https?:)?//", css.read_text("utf-8")), css
 
 
+def test_public_pages_use_neutral_language(public) -> None:
+    """ADR-0003 on the public-mode pages too (T-054 stage 2 scans them again)."""
+    from sondaje import wording
+
+    excluded = wording.load()
+    for path, text in _html(public[0]):
+        hits = excluded.scan(text, html=True)
+        assert not hits, (path, wording.describe(hits))
+
+
 def test_site_check_passes_on_both_modes(prelaunch: Path, public) -> None:
     for site, mode, origin in (
         (prelaunch, modes.PRELAUNCH, modes.DEFAULT_ORIGIN),

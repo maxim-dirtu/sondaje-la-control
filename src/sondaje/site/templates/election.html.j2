@@ -8,6 +8,7 @@
   <h1>{{ label }}</h1>
   <p class="card__meta">{{ date }}</p>
   <p class="question">{{ t('election.question') }}</p>
+  {% if annulled_notice %}<p class="callout callout--caveat" data-annulled="true">{{ annulled_notice }}</p>{% endif %}
   {{ takeaway(t, rf_conclusion, rf_meta, rf_tags) }}
 </div>
 
