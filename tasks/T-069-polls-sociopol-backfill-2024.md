@@ -1,7 +1,7 @@
 ---
 id: T-069
 title: "Polls: Sociopol (backfill: EP 2024 and Presidential 2024 R1)"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-061]
 owner: agent (claude-opus)
@@ -287,6 +287,13 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 1. None for the data. The coordinator reviews; if `main` moves, rebase and rerun the
    checks and the build comparison.
 2. T-070 brings both elections into the analysis (stale lines 12-19 are its job).
+- 2026-12-07 (coordinator): review passed (865 passed; ruff, format,
+  `validate --against main` 0 errors). `pipeline --site` at this branch and
+  at main into the same path: 193 files, 0 differences; also a throw-away
+  merge with T-052 (890 passed). Spot check: `sociopol-pres-2024-r1-20241108`
+  matches the slide `sociopol-doc-061` (Ciolacu 29 … Alții 0); the Web
+  Archive copy downloads with the manifest's SHA-256 (the 2026-12-07
+  snapshot dates are today's, not a typo).
 
 ## Outcome
 Status: **review**. Branch `task/T-069-polls-sociopol-backfill` (commits `T-069: ...`;
