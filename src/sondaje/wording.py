@@ -23,6 +23,9 @@ LANGS = ("ro", "en", "any")
 CATEGORIES = ("intent", "deception", "judgement")
 LETTER = r"[^\W\d_]"
 """A letter of any alphabet, so that Romanian diacritics count as word characters."""
+ALNUM = r"[^\W_]"
+"""A letter or a digit: a term glued to a digit (inside a SHA-256 hash or an ID) is not a word
+(T-070: ``…2bad349b…`` in a document hash on ``/surse/``)."""
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 TAG = re.compile(r"<[^>]+>")
 QUOTED = re.compile(
@@ -46,8 +49,8 @@ class Term:
     def regex(self) -> re.Pattern[str]:
         words = [re.escape(w) for w in self.pattern.split(" ")]
         body = r"\s+".join(words)
-        tail = f"{LETTER}*" if self.match == "stem" else f"(?!{LETTER})"
-        return re.compile(f"(?<!{LETTER}){body}{tail}", re.IGNORECASE)
+        tail = f"{LETTER}*+(?!\\d)" if self.match == "stem" else f"(?!{ALNUM})"
+        return re.compile(f"(?<!{ALNUM}){body}{tail}", re.IGNORECASE)
 
 
 @dataclass(frozen=True)

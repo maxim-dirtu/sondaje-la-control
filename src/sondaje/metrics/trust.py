@@ -18,13 +18,20 @@ From ``build/`` (written by the commands in brackets):
   which defines ``N``, the elections covered (D-6, ADR-0010).
 - ``relative/relative_accuracy.csv`` (``sondaje relative``): M-2.6 ``ra`` per (house,
   election), the M-5.1a input (D-9); ``mae_common`` and ``ref_mae`` as context.
-- ``bayes/bias.csv``, ``bayes/house_election_error.csv``, ``bayes/diagnostics.csv``
-  (``sondaje bayes``): the result-anchored ``m`` of M-4.4 for M-5.1b (D-3); ``b`` and ``gamma``
-  as context.
+- ``bayes/graded/bias.csv``, ``bayes/graded/house_election_error.csv``,
+  ``bayes/graded/diagnostics.csv`` (``sondaje bayes``): the result-anchored ``m`` of M-4.4
+  fitted on the graded elections only, for M-5.1b (D-3); ``b`` and ``gamma`` as context. The
+  same tables directly under ``bayes/`` (the fit on every analysis election) feed the
+  sensitivity variant G1 only.
 - ``convergence/flags.csv`` (``sondaje convergence``) and ``herding/ratios.csv``
   (``sondaje herding``): the M-3.3 and M-3.4 flags for M-5.1d (D-4).
 - ``campaign_accuracy/verdicts.csv`` (``sondaje campaign-accuracy``): the M-3.5 verdicts,
   explanation context only.
+
+Grade scope (ADR-0020, T-070): every input, from ``build/`` and from ``data/``, keeps only the
+elections of ``MethodologyConfig.graded_elections`` (:func:`scoped_inputs`); an election of the
+analysis scope outside it (the annulled ``pres-2024-r1``) is in the descriptive outputs of the
+other commands but in no input of the score, except in the variant G1.
 
 From ``data/``: ``registry/elections.csv`` (election days), ``registry/pollsters.csv``
 (names), ``registry/entities.csv`` (entity names), ``registry/pollster_affiliations.csv``
@@ -108,9 +115,11 @@ neutral, templated; the Romanian copy is T-051). Kinds and codes:
   ``affiliation``.
 
 ``settings.csv``: every parameter and choice of the run (``parameter``, ``value``,
-``section``, ``note``). ``sensitivity.csv`` (:data:`SENSITIVITY_COLUMNS`): the score and grade
-of every house under the variants of :data:`SENSITIVITY_VARIANTS` (grid fixed in the T-043 Log
-before the output was seen), with the change against the baseline.
+``section``, ``note``). ``sensitivity.csv`` (:data:`SENSITIVITY_COLUMNS`): the score, grade,
+``N`` and certainty of every house under the variants of :data:`SENSITIVITY_VARIANTS` (grid
+fixed in the T-043 Log before the output was seen) and under the scope variant
+:data:`SCOPE_VARIANT` (G1: every analysis election graded, ADR-0020), with the change against
+the baseline.
 """
 
 import argparse
@@ -209,14 +218,24 @@ BUILD_INPUTS: dict[str, tuple[str, str]] = {
         "relative/relative_accuracy.csv",
         "sondaje relative --output build/relative",
     ),
-    "bias": ("bayes/bias.csv", "sondaje bayes"),
-    "house_election_error": ("bayes/house_election_error.csv", "sondaje bayes"),
-    "bayes_diagnostics": ("bayes/diagnostics.csv", "sondaje bayes"),
+    "bias": ("bayes/graded/bias.csv", "sondaje bayes"),
+    "house_election_error": ("bayes/graded/house_election_error.csv", "sondaje bayes"),
+    "bayes_diagnostics": ("bayes/graded/diagnostics.csv", "sondaje bayes"),
+    "bias_all": ("bayes/bias.csv", "sondaje bayes"),
+    "house_election_error_all": ("bayes/house_election_error.csv", "sondaje bayes"),
+    "bayes_diagnostics_all": ("bayes/diagnostics.csv", "sondaje bayes"),
     "convergence": ("convergence/flags.csv", "sondaje convergence"),
     "herding": ("herding/ratios.csv", "sondaje herding"),
     "verdicts": ("campaign_accuracy/verdicts.csv", "sondaje campaign-accuracy"),
 }
-"""Build tables read by the command: key → (path under the build directory, command)."""
+"""Build tables read by the command: key → (path under the build directory, command). The
+M-4.4 tables come twice: the fit on ``graded_elections`` (``bayes/graded/``, the score) and the
+fit on every analysis election (``*_all``, the sensitivity variant G1; ADR-0020)."""
+
+BAYES_TABLES: tuple[str, ...] = ("bias", "house_election_error", "bayes_diagnostics")
+"""The keys of the M-4.4 tables; ``<key>_all`` is the same table of the fit on every analysis
+election."""
+ALL_SUFFIX = "_all"
 
 DATA_INPUTS: dict[str, str] = {
     "elections": "registry/elections.csv",
@@ -284,13 +303,17 @@ SENSITIVITY_COLUMNS: tuple[str, ...] = (
     "baseline_grade",
     "score_change",
     "grade_changed",
+    "n_elections",
+    "baseline_n_elections",
+    "certainty",
+    "baseline_certainty",
 )
 
 NOTE = (
     "Provisional trust score (METHODOLOGY M-5). A grade describes how close a house's final "
     "polls were to the official result and whether they leaned consistently to one side; it "
-    "says nothing about a motive. With final polls in at most 3 elections every grade is "
-    "provisional, and percentiles among 3 houses move in steps of 25."
+    "says nothing about a motive. Every grade is provisional (final polls in few elections, "
+    "weights not validated out of sample), and percentiles among 3 houses move in steps of 25."
 )
 
 
@@ -320,6 +343,9 @@ class TrustSettings:
     """M-5.2: certainty low below the first, medium below the second, else high."""
     provisional_max_elections: int = 3
     """M-5.2: a grade on at most this many elections is provisional."""
+    weights_validated: bool = False
+    """M-5.4: whether the component weights were validated out of sample. Until they are, every
+    grade is provisional, whatever ``N`` (T-070: the first houses with ``N`` = 4)."""
     recency_half_life_years: float | None = 4.0
     """D-2: half-life of the election weights of M-5.1a; ``None`` gives equal weights."""
     accuracy_measure: str = "ra"
@@ -445,10 +471,18 @@ def election_weights(
 
 @dataclass(frozen=True)
 class TrustInputs:
-    """Every table the score reads, as strings (``dtype=str``, empty cells as ``""``)."""
+    """Every table the score reads, as strings (``dtype=str``, empty cells as ``""``).
+
+    ``tables`` and ``polls`` are restricted to one set of elections (:func:`scoped_inputs`:
+    ``graded_elections`` for the score); ``bayes_dir`` names the M-4.4 fit they hold, for the
+    ``sources`` column. ``every_election``, when set, is the same inputs on every election of
+    the analysis scope (the sensitivity variant G1, ADR-0020).
+    """
 
     tables: Mapping[str, pd.DataFrame]
     polls: pd.DataFrame
+    bayes_dir: str = "build/bayes/graded"
+    every_election: "TrustInputs | None" = None
 
     def __getitem__(self, key: str) -> pd.DataFrame:
         return self.tables[key]
@@ -458,17 +492,44 @@ def _read(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
 
 
+def _restricted(
+    tables: Mapping[str, pd.DataFrame],
+    polls: pd.DataFrame,
+    keep: Any,
+    every_election: bool,
+) -> TrustInputs:
+    out: dict[str, pd.DataFrame] = {}
+    for key, frame in tables.items():
+        if key.endswith(ALL_SUFFIX):
+            continue
+        if key in BAYES_TABLES and every_election:
+            frame = tables.get(key + ALL_SUFFIX, frame)
+        if "election_id" in frame.columns:
+            frame = frame[frame["election_id"].map(keep).astype(bool)]
+        out[key] = frame
+    return TrustInputs(
+        tables=out,
+        polls=polls[polls["election_id"].map(keep).astype(bool)],
+        bayes_dir="build/bayes" if every_election else "build/bayes/graded",
+    )
+
+
 def scoped_inputs(
     tables: Mapping[str, pd.DataFrame], polls: pd.DataFrame, config: MethodologyConfig | None
 ) -> TrustInputs:
-    """The inputs restricted to the analysis scope (``config.analysis_elections``, T-061):
-    the elections registry and the recorded polls of elections outside it are left out."""
+    """The inputs of the score, restricted to the grade scope (ADR-0020, T-070).
+
+    Every table with an ``election_id`` (the final polls, M-2.6 ``ra``, the M-3.3 and M-3.4
+    flags, the M-3.5 verdicts, the per-election ``m``, the elections registry) and the recorded
+    polls keep only the elections of ``config.graded_elections`` (within
+    ``config.analysis_elections``, T-061), and the M-4.4 tables are those of the fit on those
+    elections (``bias`` …; ``bias_all`` … are the fit on every analysis election). The result's
+    :attr:`TrustInputs.every_election` is the same on every analysis election, with the fit on
+    every analysis election (variant G1)."""
     config = config or MethodologyConfig()
-    scoped = dict(tables)
-    if "elections" in scoped:
-        elections = scoped["elections"]
-        scoped["elections"] = elections[elections["election_id"].map(config.in_analysis)]
-    return TrustInputs(tables=scoped, polls=polls[polls["election_id"].map(config.in_analysis)])
+    graded = _restricted(tables, polls, config.in_graded, every_election=False)
+    every = _restricted(tables, polls, config.in_analysis, every_election=True)
+    return replace(graded, every_election=every)
 
 
 def load_inputs(
@@ -716,9 +777,9 @@ def bias_component(inputs: TrustInputs, house: str, settings: TrustSettings) -> 
     """
     diagnostics = inputs["bayes_diagnostics"]
     converged = diagnostics.loc[diagnostics["name"] == "converged", "value"]
-    source = "build/bayes/bias.csv"
+    source = f"{inputs.bayes_dir}/bias.csv"
     if converged.empty or not _true(converged.iloc[0]):
-        return _insufficient("bias_model_not_converged", "build/bayes/diagnostics.csv")
+        return _insufficient("bias_model_not_converged", f"{inputs.bayes_dir}/diagnostics.csv")
     bias = inputs["bias"]
     rows = bias[bias["pollster_id"] == house]
     if rows.empty:
@@ -778,7 +839,7 @@ def bias_component(inputs: TrustInputs, house: str, settings: TrustSettings) -> 
                 continue
             parts.append(_part(row.lean_id, abs(mean) * p, "pp", inputs=described, sources=key))
     else:
-        source = "build/bayes/house_election_error.csv"
+        source = f"{inputs.bayes_dir}/house_election_error.csv"
         table = inputs["house_election_error"]
         rows_e = table[table["pollster_id"] == house]
         if (rows_e["status"] != STATUS_OK).any():
@@ -1173,7 +1234,9 @@ def _score_rows(
                 "max_score": shrink(100.0, n, settings.n0) if n else math.nan,
                 "grade": grade,
                 "grade_status": grade_status,
-                "provisional": n <= settings.provisional_max_elections or all_provisional,
+                "provisional": n <= settings.provisional_max_elections
+                or all_provisional
+                or not settings.weights_validated,
                 "certainty": certainty_of(n, settings),
                 "pool_size": int(top.loc[top["component"] == TRACK_RECORD, "pool_size"].iloc[0]),
                 "status": status,
@@ -1183,10 +1246,18 @@ def _score_rows(
     return pd.DataFrame.from_records(records, columns=list(SCORE_COLUMNS))
 
 
-def settings_table(settings: TrustSettings, cov: Coverage) -> pd.DataFrame:
+def settings_table(
+    settings: TrustSettings, cov: Coverage, graded_elections: Sequence[str] = ()
+) -> pd.DataFrame:
     """Every parameter and T-043 choice of the run, one row each."""
     weights = election_weights(cov.election_dates, settings.recency_half_life_years)
     rows: list[tuple[str, object, str, str]] = [
+        (
+            "graded_elections",
+            ";".join(sorted(graded_elections)),
+            "M-5.5",
+            "ADR-0020: the elections every M-5 input uses (an annulled round is descriptive only)",
+        ),
         *(
             (
                 f"weight_{c}",
@@ -1215,6 +1286,12 @@ def settings_table(settings: TrustSettings, cov: Coverage) -> pd.DataFrame:
             settings.provisional_max_elections,
             "M-5.2",
             "grades on at most this many elections are provisional",
+        ),
+        (
+            "weights_validated",
+            settings.weights_validated,
+            "M-5.4",
+            "T-070: until the weights are validated out of sample, every grade is provisional",
         ),
         (
             "elections_covered",
@@ -1332,6 +1409,7 @@ def explain(
     hee = inputs["house_election_error"]
     affiliations = inputs["affiliations"]
     pool_polls = poll_pool(inputs)
+    all_provisional = max(cov.n_elections.values(), default=0) <= settings.provisional_max_elections
     for score in scores.itertuples():
         house = score.pollster_id
         order = 0
@@ -1440,13 +1518,19 @@ def explain(
                     rows.loc[c, "raw_value"],
                 )
         if score.grade_status == GRADED and score.provisional:
-            add(
-                "note",
-                "provisional",
-                f"Provisional: final polls in at most {settings.provisional_max_elections} "
-                "elections for every house (M-5.2, ADR-0010); more elections are needed for a "
-                "final grade.",
-            )
+            if all_provisional:
+                text = (
+                    f"Provisional: final polls in at most {settings.provisional_max_elections} "
+                    "elections for every house (M-5.2, ADR-0010); more elections are needed for "
+                    "a final grade."
+                )
+            else:
+                text = (
+                    f"Provisional: final polls in {n} elections, and the component weights are "
+                    "not validated out of sample yet (M-5.2, M-5.4, ADR-0010); more elections "
+                    "are needed for a final grade."
+                )
+            add("note", "provisional", text)
         if score.grade_status == GRADED:
             share = n / (n + settings.n0)
             add(
@@ -1646,7 +1730,7 @@ def compute_trust(inputs: TrustInputs, settings: TrustSettings | None = None) ->
         components=components,
         scores=scores,
         explanations=explanations,
-        settings=settings_table(settings, cov),
+        settings=settings_table(settings, cov, list(inputs["elections"]["election_id"])),
     )
 
 
@@ -1665,33 +1749,58 @@ SENSITIVITY_VARIANTS: tuple[tuple[str, str, dict[str, Any]], ...] = (
 )
 """The sensitivity grid of the T-043 Log, fixed before the output was seen."""
 
+SCOPE_VARIANT: tuple[str, str] = (
+    "G1",
+    "every analysis election graded (the annulled round counts; ADR-0020)",
+)
+"""The scope variant of ADR-0020 (T-070): the default settings on
+:attr:`TrustInputs.every_election`, i.e. ``graded_elections = analysis_elections``."""
+
+
+def _sensitivity_records(
+    name: str, description: str, scores: pd.DataFrame, base: pd.DataFrame
+) -> list[dict[str, object]]:
+    records: list[dict[str, object]] = []
+    for row in scores.itertuples():
+        known = row.pollster_id in base.index
+        b_score = base.loc[row.pollster_id, "score"] if known else math.nan
+        b_grade = base.loc[row.pollster_id, "grade"] if known else ""
+        records.append(
+            {
+                "variant": name,
+                "description": description,
+                "pollster_id": row.pollster_id,
+                "raw_score": row.raw_score,
+                "score": row.score,
+                "grade": row.grade,
+                "grade_status": row.grade_status,
+                "baseline_score": b_score,
+                "baseline_grade": b_grade,
+                "score_change": row.score - b_score,
+                "grade_changed": (row.grade or "") != (b_grade or ""),
+                "n_elections": row.n_elections,
+                "baseline_n_elections": base.loc[row.pollster_id, "n_elections"] if known else "",
+                "certainty": row.certainty,
+                "baseline_certainty": base.loc[row.pollster_id, "certainty"] if known else "",
+            }
+        )
+    return records
+
 
 def sensitivity(
     inputs: TrustInputs, settings: TrustSettings, baseline: pd.DataFrame
 ) -> pd.DataFrame:
-    """Score and grade of every house under each variant, against the baseline."""
+    """Score, grade, ``N`` and certainty of every house under each variant, against the
+    baseline: the T-043 grid (:data:`SENSITIVITY_VARIANTS`), then, when the inputs carry
+    :attr:`TrustInputs.every_election`, the scope variant :data:`SCOPE_VARIANT` (ADR-0020)."""
     base = baseline.set_index("pollster_id")
     records = []
     for name, description, changes in SENSITIVITY_VARIANTS:
         scores = compute_trust(inputs, replace(settings, **changes)).scores
-        for row in scores.itertuples():
-            b_score = base.loc[row.pollster_id, "score"]
-            b_grade = base.loc[row.pollster_id, "grade"]
-            records.append(
-                {
-                    "variant": name,
-                    "description": description,
-                    "pollster_id": row.pollster_id,
-                    "raw_score": row.raw_score,
-                    "score": row.score,
-                    "grade": row.grade,
-                    "grade_status": row.grade_status,
-                    "baseline_score": b_score,
-                    "baseline_grade": b_grade,
-                    "score_change": row.score - b_score,
-                    "grade_changed": (row.grade or "") != (b_grade or ""),
-                }
-            )
+        records += _sensitivity_records(name, description, scores, base)
+    if inputs.every_election is not None:
+        scores = compute_trust(inputs.every_election, settings).scores
+        records += _sensitivity_records(*SCOPE_VARIANT, scores, base)
     return pd.DataFrame.from_records(records, columns=list(SENSITIVITY_COLUMNS))
 
 
@@ -1743,8 +1852,8 @@ def summarize(result: TrustResult) -> str:
     if result.sensitivity is not None:
         changed = result.sensitivity[result.sensitivity["grade_changed"]]
         out.write(
-            f"Sensitivity: {len(SENSITIVITY_VARIANTS)} variants, {len(changed)} (variant, house) "
-            "grade changes.\n"
+            f"Sensitivity: {result.sensitivity['variant'].nunique()} variants, {len(changed)} "
+            "(variant, house) grade changes.\n"
         )
     return out.getvalue()
 

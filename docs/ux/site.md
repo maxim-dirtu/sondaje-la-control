@@ -108,10 +108,15 @@ MVP data (2026-12-07) a build has **187 HTML files** and 194 files in all:
   the canonical page if it exists.
 - **Not generated:** `/date/` (T-056) and `/incorporare/` (reserved, T-056).
   Nothing links to them.
-- **The annulled round (ADR-0020):** the election page has a notice slot. It
-  shows `caveat_band.annulled` when the registry marks the election
-  `annulled`; T-070 writes the full notice when `pres-2024-r1` enters the
-  analysis (it is outside the MVP scope, so no page shows it today).
+- **The annulled round (ADR-0020):** the page of an election that the
+  registry marks `annulled` (`pres-2024-r1`) carries the full notice
+  (`election.annulled_notice`: the Court's decision, the official count of
+  the votes cast as the reference, outside the grades); its heatmap and
+  finding pages carry the short line `caveat_band.annulled`, and a pooled
+  finding that includes it carries `pooled_finding.annulled` (T-070). Its
+  name always ends in "(anulat)" (`election_names.presidential_annulled`).
+  The methodology page lists the analysed elections and those that count for
+  the grade (`methodology.s_elections_body_split`).
 
 ## Host files (ADR-0019 D8)
 
