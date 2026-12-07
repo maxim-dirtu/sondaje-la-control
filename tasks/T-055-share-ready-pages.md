@@ -115,6 +115,30 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (coordinator): task file written for the start of Phase 5. Q4
   answered, so the "grade out of previews until Q4" rule becomes Decision 1,
   reviewed by T-054.
+- 2026-12-07 (agent), **plan** (the owner is away: every decision takes the
+  recommended default, logged here and listed as an owner question):
+  1. Lock: branch `task/T-055-share-ready-pages`, worktree, status.
+  2. Dependencies (`uv add resvg-py==0.5.0 fonttools`) and the image fonts
+     (Inter 4.1 Regular/SemiBold/Bold, Source Serif 4.005 Regular, full
+     TTFs, unmodified) with their OFL texts in `src/sondaje/site/fonts/`.
+  3. Renderer `sondaje.site.og`: SVG primitives for a 1200×630 preview,
+     text widths with fontTools, the headline-fit check (no truncation),
+     rasterising with resvg (committed fonts only), a content-addressed cache
+     and a process pool; determinism test with a pinned SHA-256.
+  4. Preview contract `sondaje.site.previews`: one preview per shareable page
+     from the same `build/` values as the page; metric, reference, scope and
+     uncertainty per row; result first (ADR-0016), peers as context; the
+     generic preview. New copy in `[preview]` and `[caption]`.
+  5. Build: `og.png` per shareable page and the generic `/og.png` (both
+     modes); the §8.5 tags in `{% block social %}` and the share control
+     (`data-share-control`, `/assets/share.js`), public mode only.
+  6. `site-check`: the §14 point 11 checks (og tags, `og.png` size and
+     weight, canonical, no non-canonical comparison link, excluded words in
+     the og text, share control absent in pre-launch).
+  7. `wording-scan`: a `previews` source (og:title, og:description, caption,
+     the text drawn into every `og.png`).
+  8. Tests; 9. docs (sharing.md §8, §11, changelog; site.md); 10. checks,
+     sample previews, Outcome, review.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
