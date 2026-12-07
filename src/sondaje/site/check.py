@@ -16,8 +16,15 @@
 - **accessibility (automated part of WCAG 2.1 AA):** ``lang``, a title, one ``h1`` and no skipped
   heading level, text alternatives, link and button names, unique ids, a skip link, data tables
   with header cells, zoom not disabled, and the contrast of the colour tokens (1.4.3, 1.4.11);
-- **performance budget per page type:** the HTML and CSS bytes a first visit downloads, gzip
-  compressed as the host serves them (:data:`BUDGETS`).
+- **performance budget per page type:** the HTML, CSS and script bytes a first visit downloads,
+  gzip compressed as the host serves them (:data:`BUDGETS`);
+- **share previews (sharing.md §14 point 11, T-055):** in public mode every page carries the
+  ``og:*`` and ``twitter:card`` tags of §8.5, with ``og:url`` equal to its canonical URL and an
+  ``og:image`` on the origin, keyed by ``?v=``, that exists; every shareable page has its own
+  ``og.png`` (in both modes), 1200 x 630 and at most 300 KB, and, in public mode only, the share
+  control; no page links to a non-canonical comparison URL (§5); the ``og:`` text passes the
+  excluded-words scan (``excluded_words.toml``). In pre-launch mode there is no ``og:`` tag, no
+  share control and no share script.
 
 Nothing is sent anywhere: the checks read the files on disk.
 """
@@ -25,6 +32,7 @@ Nothing is sent anywhere: the checks read the files on disk.
 import argparse
 import gzip
 import re
+import struct
 import sys
 from collections import defaultdict
 from collections.abc import Iterator
@@ -33,7 +41,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from sondaje.site import host, routes
+from sondaje import wording
+from sondaje.site import host, og, previews, routes
 from sondaje.site.fmt import Locale
 from sondaje.site.modes import DEFAULT_MODE, DEFAULT_ORIGIN, MODES, PUBLIC, check_origin
 
@@ -110,6 +119,9 @@ class Page:
     canonical: str = ""
     viewport: str = ""
     og: list[str] = field(default_factory=list)
+    meta: dict[str, str] = field(default_factory=dict)
+    """``og:*``, ``twitter:*``, ``article:*`` and ``description`` contents."""
+    share_control: bool = False
     headings: list[int] = field(default_factory=list)
     ids: list[str] = field(default_factory=list)
     requests: list[tuple[str, str]] = field(default_factory=list)
@@ -142,6 +154,8 @@ class _Parser(HTMLParser):
         page = self.page
         if attrs.get("id"):
             page.ids.append(str(attrs["id"]))
+        if "data-share-control" in attrs:
+            page.share_control = True
         page.classes.update((attrs.get("class") or "").split())
         if "style" in attrs:
             page.styles += 1
@@ -159,6 +173,10 @@ class _Parser(HTMLParser):
                 page.viewport = attrs.get("content") or ""
             if prop.startswith("og:") or name.startswith("twitter:"):
                 page.og.append(prop or name)
+            if prop.startswith(("og:", "article:")) or name.startswith("twitter:"):
+                page.meta[prop or name] = attrs.get("content") or ""
+            elif name == "description":
+                page.meta[name] = attrs.get("content") or ""
         elif tag == "link":
             rel = (attrs.get("rel") or "").lower().split()
             if "canonical" in rel:
@@ -342,6 +360,113 @@ def _gzip_size(data: bytes) -> int:
     return len(gzip.compress(data, compresslevel=6, mtime=0))
 
 
+OG_TAGS: tuple[str, ...] = (
+    "description",
+    "og:type",
+    "og:site_name",
+    "og:locale",
+    "og:title",
+    "og:description",
+    "og:image",
+    "og:image:width",
+    "og:image:height",
+    "og:image:alt",
+    "twitter:card",
+)
+"""The tags of sharing.md §8.5 on every public page (``og:url`` too when it has a canonical)."""
+SHARE_SCRIPT = "/assets/share.js"
+
+
+def png_size(path: Path) -> tuple[int, int] | None:
+    """(width, height) from a PNG's IHDR chunk, or None if the file is not a PNG."""
+    head = path.read_bytes()[:24]
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", head[16:24])
+    return width, height
+
+
+def image_issues(path: Path) -> list[str]:
+    """Why ``path`` is not a valid ``og.png`` (sharing.md §4.3, §14 point 3)."""
+    if not path.is_file():
+        return ["missing"]
+    size = png_size(path)
+    if size is None:
+        return ["not a PNG"]
+    problems = []
+    if size != (og.WIDTH, og.HEIGHT):
+        problems.append(f"{size[0]}x{size[1]}, not {og.WIDTH}x{og.HEIGHT}")
+    weight = path.stat().st_size
+    if weight > og.MAX_BYTES:
+        problems.append(f"{weight} B > {og.MAX_BYTES} B")
+    return problems
+
+
+def non_canonical_comparison(url: str) -> bool:
+    """A link to ``/comparatie/…`` whose IDs are not 2 to 4 unique slugs in ASCII order (§5)."""
+    path = url.split("#", 1)[0].split("?", 1)[0]
+    if "://" in path:
+        path = "/" + path.split("://", 1)[1].partition("/")[2]
+    if not path.startswith(routes.COMPARE) or path == routes.COMPARE:
+        return False
+    ids = [p for p in path[len(routes.COMPARE) :].split("/") if p]
+    try:
+        return routes.compare(*ids) != path
+    except ValueError:
+        return True
+
+
+def _check_share(
+    site: Path, page: Page, public: bool, origin: str, words: wording.ExcludedWords
+) -> list[tuple[str, str]]:
+    """The share checks of one page: (check, detail) for every problem."""
+    out = []
+    shareable = (
+        page.path.name == "index.html"
+        and previews.parse(page.route) is not None
+        and "notice-page" not in page.classes
+    )
+    if shareable:
+        for problem in image_issues(page.path.parent / previews.IMAGE_NAME):
+            out.append(("og", f"og.png {problem}"))
+    if not public:
+        if page.share_control:
+            out.append(("mode", "pre-launch page with a share control"))
+        if any(url.split("?", 1)[0] == SHARE_SCRIPT for _, url in page.requests):
+            out.append(("mode", "pre-launch page loads the share script"))
+        return out
+    for tag in OG_TAGS:
+        if not page.meta.get(tag):
+            out.append(("og", f"no {tag}"))
+    if page.canonical and page.meta.get("og:url") != page.canonical:
+        out.append(("og", f"og:url {page.meta.get('og:url')!r} != canonical {page.canonical!r}"))
+    image = page.meta.get("og:image", "")
+    if image:
+        expected = f"{origin}{page.route}{previews.IMAGE_NAME}" if shareable else None
+        local = image.removeprefix(origin) if image.startswith(f"{origin}/") else ""
+        if not local or "?v=" not in image:
+            out.append(("og", f"og:image {image!r} is not on the origin with ?v="))
+        elif expected and image.split("?", 1)[0] != expected:
+            out.append(("og", f"og:image {image!r} is not this page's og.png"))
+        else:
+            target = site / local.split("?", 1)[0].lstrip("/")
+            for problem in image_issues(target):
+                out.append(("og", f"og:image {problem}"))
+    if shareable != page.share_control:
+        out.append(
+            (
+                "og",
+                "share control on a page that is not shareable"
+                if page.share_control
+                else "shareable page without the share control",
+            )
+        )
+    text = "\n".join(page.meta.get(k, "") for k in ("og:title", "og:description", "og:image:alt"))
+    for hit in words.scan(text):
+        out.append(("wording", f"og text: {hit}"))
+    return out
+
+
 def check_site(site: Path, mode: str = DEFAULT_MODE, origin: str = DEFAULT_ORIGIN) -> Report:
     """Run every check on the built site in ``site``; return the issues and the page weights."""
     check_origin(origin)
@@ -363,6 +488,7 @@ def check_site(site: Path, mode: str = DEFAULT_MODE, origin: str = DEFAULT_ORIGI
     if "tokens.css" in css_text:
         report.issues += list(check_contrast(css_text["tokens.css"]))
     pages = [parse(site, p) for p in sorted(site.rglob("*.html"))]
+    words = wording.load()
     report.pages = len(pages)
     sitemap = (
         (site / "sitemap.xml").read_text(encoding="utf-8")
@@ -381,6 +507,8 @@ def check_site(site: Path, mode: str = DEFAULT_MODE, origin: str = DEFAULT_ORIGI
         for href in page.anchors:
             if href.startswith("/") and _local(site, href) is None:
                 report.add("links", where, f"{href} does not resolve")
+            if non_canonical_comparison(href):
+                report.add("canonical", where, f"link to a non-canonical comparison {href}")
         if page.styles:
             report.add("csp", where, f"{page.styles} inline style attributes")
         if page.inline_scripts:
@@ -390,6 +518,8 @@ def check_site(site: Path, mode: str = DEFAULT_MODE, origin: str = DEFAULT_ORIGI
         notice = "noindex" in page.robots and public
         if redirect:
             continue
+        for check, detail in _check_share(site, page, public, origin, words):
+            report.add(check, where, detail)
         # --- the mode
         if not public:
             if page.robots != host.NOINDEX_ALL:
@@ -443,7 +573,14 @@ def check_site(site: Path, mode: str = DEFAULT_MODE, origin: str = DEFAULT_ORIGI
         ):
             report.add("a11y", where, "no skip link to #continut (2.4.1)")
         # --- weight
-        weight = _gzip_size(page.path.read_bytes()) + report.css_bytes
+        scripts = [
+            _local(site, url) for kind, url in page.requests if kind == "script" and url[:1] == "/"
+        ]
+        weight = (
+            _gzip_size(page.path.read_bytes())
+            + report.css_bytes
+            + sum(_gzip_size(p.read_bytes()) for p in scripts if p is not None)
+        )
         report.weights[page_type(page.route)].append((weight, page.route))
     for kind, sizes in report.weights.items():
         budget = BUDGETS.get(kind, BUDGETS["other"])

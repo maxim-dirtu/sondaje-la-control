@@ -14,7 +14,9 @@ checks the filled-in text, not only the templates:
 - **a dangling linker**: ``{n:de}`` with no noun after it ("peste limita de 300 de.").
 
 Stage 1 of T-054 covers the three right-of-reply letters (every variant, for every house of the
-build) and the card's reply copy (``locale/ro.toml`` ``[reply]``, ``grade.reply_line``). Stage 2
+build) and the card's reply copy (``locale/ro.toml`` ``[reply]``, ``grade.reply_line``). T-055
+adds the share previews (source ``previews``: ``og:title``, ``og:description``, the caption,
+``og:image:alt`` and the text drawn into every ``og.png``). Stage 2
 adds the pages, the share images and the exports as further *sources*: a source is a function
 that yields :class:`Text` items, and every check runs on every item. The check words come from
 the site locale, so that a change of wording there changes the scan with it.
@@ -231,6 +233,42 @@ SOURCES: dict[str, Callable[[LetterSettings], Iterator[Text]]] = {"letters": let
 """The scanned sources by name. Stage 2 of T-054 adds pages, images and exports here."""
 
 
+def preview_texts(settings: LetterSettings) -> Iterator[Text]:
+    """Every share preview of the public site, filled in from the build (T-055).
+
+    Per shareable page and once for the generic preview: ``og:title``, ``og:description``, the
+    caption of the share control, ``og:image:alt`` and the text drawn into ``og.png``, one line
+    per unit a reader sees together. Then the templates of ``[preview]`` and ``[caption]``.
+    """
+    from sondaje.site.data import load_site_data
+    from sondaje.site.modes import DEFAULT_ORIGIN, PUBLIC, SiteConfig
+    from sondaje.site.pages import SiteBuilder
+
+    site = Locale.load("ro")
+    date = settings.data_version[:10] if settings.data_version[:4].isdigit() else ""
+    config = SiteConfig(
+        mode=PUBLIC, origin=DEFAULT_ORIGIN, data_date=date, data_version=settings.data_version
+    )
+    builder = SiteBuilder(
+        load_site_data(settings.build_dir, settings.data_dir), site, config=config
+    )
+    generic = False
+    for page in builder.pages():
+        share = page.share
+        if share is None or (not share.shareable and generic):
+            continue
+        generic = generic or not share.shareable
+        name = share.route if share.shareable else "/ (generic)"
+        yield Text(f"preview{name}", share.scan_text())
+    for section in ("preview", "caption"):
+        yield Text(
+            f"ro.toml [{section}]", "\n".join(strings_of(site.raw(section))), placeholders=True
+        )
+
+
+SOURCES["previews"] = preview_texts
+
+
 # --- command ----------------------------------------------------------------------------------
 
 
@@ -286,7 +324,8 @@ def register(subparsers: "Subparsers") -> None:
             "text: excluded words and characters (excluded_words.toml), a grade without "
             "'provizorie' and its certainty, a value in p.p. without its interval, a contact "
             "detail, an unfilled value. Stage 1 of T-054 covers the right-of-reply letters and "
-            "the card's reply copy. The exit code is 1 on any issue. Run 'sondaje pipeline' first."
+            "the card's reply copy; T-055 adds the share previews (og: text and the text of "
+            "every og.png). The exit code is 1 on any issue. Run 'sondaje pipeline' first."
         ),
     )
     parser.add_argument("--build-dir", type=Path, default=Path("build"), help="default: build")

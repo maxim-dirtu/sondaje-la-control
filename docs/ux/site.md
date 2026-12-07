@@ -28,6 +28,11 @@ renamed.
 | Production placeholder ("În curând"), no `build/` needed | `uv run sondaje site --placeholder` |
 | Record the routes of a public build in the ledger (commit it after) | `uv run sondaje site --mode public --record-routes` |
 | Checks before an upload | `uv run sondaje site-check --mode prelaunch\|public --origin https://<host>` |
+| The same build without the grade in the card previews (T-054 may choose it at launch) | `uv run sondaje site --mode public --withhold-grade-previews` |
+
+Every build writes the `og.png` previews (T-055, [sharing.md](sharing.md) §8.7):
+`--image-cache` (default `build/og-cache/`) keeps the PNG of every SVG, so an
+unchanged image is not rendered again.
 
 `--serve` answers unknown paths with `404.html` and status 404, as the host
 does, so the 404 page and its comparison script can be tried locally.
@@ -41,7 +46,8 @@ does, so the 404 page and its comparison script can be tried locally.
 | `robots.txt` | `Disallow: /` | `Allow: /` and the sitemap |
 | `sitemap.xml` | not written | every canonical page URL |
 | `<link rel="canonical">` | on every page, absolute on `--origin` | same |
-| `og:*`, share controls, "Folosește în articol" | none | slot `{% block social %}` in `base.html.j2`, filled by T-055 and T-056 |
+| `og:*`, share controls, "Folosește în articol" | none | `og:*` and `twitter:card` on every page and a share control on every shareable page (T-055, [sharing.md](sharing.md) §8, §11); "Folosește în articol" is T-056 |
+| `og.png` | written for every shareable page, and the generic `/og.png`, but not linked (T-054 reviews them) | the same images, linked from `og:image` with `?v={data_version}` |
 | Banner | `site.prelaunch_banner` on every page | none |
 | Grade | "Notă provizorie X", the certainty, tag "uz intern" (`grade.internal`), callout `grade.internal_title` / `internal_long` | "Notă provizorie X", the certainty; callout `grade.public_title` / `public_long`; `grade.reply_line` with a link to `#replica` for a house that was notified |
 | Footer | `site.right_of_reply` | `site.right_of_reply_public` + `site.right_of_reply_link` (to `/pentru-jurnalisti/#corecturi`) |
@@ -215,7 +221,14 @@ Run by the deploy workflow before every upload, and by
   ids, data tables with header cells, zoom not disabled, the skip link, and
   the contrast of the colour tokens (text ≥ 4.5:1 on the backgrounds it is
   used on, the heat ramp, graphics and the focus ring ≥ 3:1);
-- the **weight budget** per page type (below).
+- the **share previews** (T-055, sharing.md §14 point 11): the `og:*` tags of
+  every public page, `og:url` equal to the canonical URL, an `og:image` that
+  exists; every shareable page's own `og.png`, 1200 × 630 and at most 300 KB
+  (both modes); the share control on exactly the shareable pages in public
+  mode and on none in pre-launch mode; no link to a non-canonical comparison
+  URL; the excluded words in the `og:` text;
+- the **weight budget** per page type (below; since T-055 it also counts the
+  share script of the public pages).
 
 ### Performance budget (measured 2026-12-07, MVP data)
 
@@ -243,6 +256,13 @@ Each budget is about 1.5 times the largest page of its type and at most
 does not compress; Cloudflare does), the load event came at 2.0–2.1 s
 (home, a timeline, the methodology) and 4.3–4.4 s (a card, an election
 page), with no request to another origin.
+
+**Public mode (T-055, 2026-12-07):** the `og:*` tags, the share control and
+`/assets/share.js` (0.8 KB gzip, `defer`) add about 1.5 KB to a shareable
+page; every page stays within its budget (largest: finding 23.2 KB of 30,
+pollster 36.5 KB of 50, election 31.7 KB of 45). The pages still load no
+font: the web fonts of ADR-0019 D6 (about 140 KB) would exceed every budget,
+so they stay out (T-055 Decision 4); the images use the committed TTFs.
 
 ### Accessibility pass (2026-12-07)
 

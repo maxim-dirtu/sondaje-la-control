@@ -302,3 +302,34 @@ main:focus { outline: none; }
 .reply + .reply { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 .notice-page { max-width: 40rem; }
 .compare-list { columns: 2 16rem; padding-left: var(--space-5); }
+
+/* ---------- T-055: share control (sharing.md §11) ---------- */
+.share { display: flex; justify-content: flex-end; margin-top: var(--space-4); }
+.share__menu { position: relative; }
+.share__button {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); font-weight: var(--fw-semibold);
+  cursor: pointer; list-style: none;
+}
+.share__button::-webkit-details-marker { display: none; }
+.share__button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.share__panel {
+  position: absolute; right: 0; z-index: 20; min-width: 17rem; margin-top: var(--space-2);
+  padding: var(--space-2) 0; background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-2);
+  font-size: var(--fs-sm);
+}
+.share__list { list-style: none; margin: 0; padding: 0; }
+.share__action {
+  display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 var(--space-4);
+  font: inherit; color: var(--color-text); text-decoration: none; text-align: left;
+  background: transparent; border: 0; cursor: pointer;
+}
+.share__action:hover { background: var(--color-surface-sunken); }
+.share__action:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.share__action[hidden], .share__fallback[hidden] { display: none; }
+.share__fallback { margin: var(--space-2) var(--space-4); }
+.share__fallback label { display: grid; gap: var(--space-1); color: var(--color-text-muted); }
+.share__url { width: 100%; min-height: 44px; padding: 0 var(--space-2); font: inherit; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
+.share__status { margin: 0 var(--space-4); min-height: 1.2em; font-weight: var(--fw-semibold); }

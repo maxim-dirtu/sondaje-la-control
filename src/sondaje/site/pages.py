@@ -19,6 +19,7 @@ from sondaje.site.behaviour_view import BehaviourViews
 from sondaje.site.data import ALL_ELECTIONS, OTHERS, SiteData
 from sondaje.site.fmt import Locale
 from sondaje.site.modes import SiteConfig
+from sondaje.site.previews import PreviewViews
 from sondaje.site.public_pages import PublicPages
 from sondaje.site.replies_view import ReplyViews
 from sondaje.site.result_first import ResultFirst
@@ -67,6 +68,8 @@ class Page:
     """Output file relative to the site root, when it is not ``<route>/index.html`` (404)."""
     sitemap: bool = True
     """A canonical page of the site: listed in ``sitemap.xml`` and in the route ledger."""
+    share: Any = None
+    """The page's :class:`~sondaje.site.previews.Share`: ``og:*`` text and ``og.png`` (T-055)."""
 
 
 def _present(value: Any) -> bool:
@@ -192,7 +195,7 @@ class SourceLinks:
         return Markup("".join(out))
 
 
-class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPages):
+class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPages, PreviewViews):
     """Builds the view model of every page of the prototype."""
 
     def __init__(
@@ -658,7 +661,13 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             date=ctx["data_date"] or ctx["generated"],
             url=ctx["canonical"],
         )
-        return Page(route, template, nav, title, ctx)
+        # T-055: the page's preview; its og:* tags and share control are public mode only.
+        share = self.share(route, title)
+        ctx["og_share"] = share
+        ctx["share_control"] = share if self.config.public and share.shareable else None
+        ctx["og_image"] = f"{self.config.absolute(share.image_route)}?v={ctx['asset_version']}"
+        ctx["data_date_iso"] = self.config.data_date
+        return Page(route, template, nav, title, ctx, share=share)
 
     def redirect(self, route: str, target: str) -> Page:
         """A static redirect (sharing.md §4.1: ``/efecte-de-casa/`` -> the default measure)."""
@@ -1937,6 +1946,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             herding=self.herding_block(election_id, pollster_id, entity_id),
             che=t.signed(effect["che"], 1) if _present(effect["che"]) else t("states.no_reference"),
             ci=t.interval(effect["ci90_low"], effect["ci90_high"]),
+            verdict=self.result_verdict(election_id, pollster_id, entity_id),
             final_he=self.pp(final_he.iloc[0]["he"])
             if not final_he.empty
             else t("states.no_final_poll"),

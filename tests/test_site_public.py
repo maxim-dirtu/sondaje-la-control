@@ -19,12 +19,13 @@ import pytest
 from markupsafe import escape
 
 from conftest import RealPipeline, real_scope
-from sondaje.site import check, host, ledger, modes, routes
+from sondaje.site import check, host, ledger, modes, og, previews, routes
 from sondaje.site.build import build_placeholder, build_site, environment
 from sondaje.site.data import load_site_data
 from sondaje.site.fmt import Locale
 from sondaje.site.modes import ModeError, SiteConfig
 from sondaje.site.pages import SiteBuilder
+from sondaje.wording_scan import Checker, LetterSettings, preview_texts
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DESIGN = REPO_ROOT / "docs" / "ux" / "mockups"
@@ -45,7 +46,15 @@ def _config(mode: str, origin: str = modes.DEFAULT_ORIGIN) -> SiteConfig:
 
 
 @pytest.fixture(scope="module")
-def prelaunch(real_pipeline: RealPipeline, tmp_path_factory: pytest.TempPathFactory) -> Path:
+def image_cache(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One og.png cache for the builds of this module (content-addressed, so it changes no byte)."""
+    return tmp_path_factory.mktemp("og-cache")
+
+
+@pytest.fixture(scope="module")
+def prelaunch(
+    real_pipeline: RealPipeline, tmp_path_factory: pytest.TempPathFactory, image_cache: Path
+) -> Path:
     out = tmp_path_factory.mktemp("prelaunch") / "site"
     with real_scope():
         build_site(
@@ -55,12 +64,15 @@ def prelaunch(real_pipeline: RealPipeline, tmp_path_factory: pytest.TempPathFact
             design_dir=DESIGN,
             config=_config(modes.PRELAUNCH),
             ledger_path=None,
+            image_cache=image_cache,
         )
     return out
 
 
 @pytest.fixture(scope="module")
-def public(real_pipeline: RealPipeline, tmp_path_factory: pytest.TempPathFactory):
+def public(
+    real_pipeline: RealPipeline, tmp_path_factory: pytest.TempPathFactory, image_cache: Path
+):
     root = tmp_path_factory.mktemp("public")
     out, ledger_path = root / "site", root / "published_routes.txt"
     with real_scope():
@@ -72,6 +84,7 @@ def public(real_pipeline: RealPipeline, tmp_path_factory: pytest.TempPathFactory
             config=_config(modes.PUBLIC, ORIGIN),
             ledger_path=ledger_path,
             record_routes=True,
+            image_cache=image_cache,
         )
     return out, ledger_path, result
 
@@ -350,7 +363,7 @@ def test_placeholder_is_one_noindex_page(tmp_path: Path) -> None:
 
 
 def test_a_published_route_that_leaves_build_gets_a_notice_page(
-    public, real_pipeline: RealPipeline, tmp_path: Path
+    public, real_pipeline: RealPipeline, tmp_path: Path, image_cache: Path
 ) -> None:
     """sharing.md §2: remove a published item (one bias.csv row) from a copy of build/; its
     route keeps answering with a notice instead of a 404, and leaves the sitemap."""
@@ -372,11 +385,15 @@ def test_a_published_route_that_leaves_build_gets_a_notice_page(
             design_dir=DESIGN,
             config=_config(modes.PUBLIC, ORIGIN),
             ledger_path=ledger_copy,
+            image_cache=image_cache,
         )
     assert rebuilt.retired == [route]
     notice = _read(tmp_path / "site", route)
     assert RO("retired.title") in notice and 'content="noindex, nofollow"' in notice
     assert f'href="{routes.JOURNALISTS}#{routes.CHANGES_ANCHOR}"' in notice  # T-057
+    # A notice gets the generic preview and no share control (T-055).
+    assert f'content="{ORIGIN}/og.png?v={VERSION}"' in notice
+    assert "data-share-control" not in notice
     assert route not in (tmp_path / "site" / "sitemap.xml").read_text(encoding="utf-8")
     assert ledger.read(ledger_copy) == ledger.read(ledger_path)  # append-only, untouched
     assert len(result.canonical) - 1 == len(rebuilt.canonical)
@@ -539,3 +556,226 @@ def test_quoted_reply_is_not_scanned_as_our_copy() -> None:
     html = '<p>Text.</p><blockquote class="reply-text">Sondajul nu este fals.</blockquote>'
     assert not wording.load().scan(html, html=True)
     assert wording.load().scan("<p>Sondajul nu este fals.</p>", html=True)
+
+
+# --- share previews (T-055) -------------------------------------------------------------------
+
+
+def _shares(site_data, mode: str = modes.PUBLIC, origin: str = ORIGIN, grades: bool = True):
+    builder = SiteBuilder(site_data, RO, config=_config(mode, origin))
+    builder.grade_previews = grades
+    with real_scope():
+        return {p.route: p.share for p in builder.pages() if p.share is not None}
+
+
+def test_prelaunch_writes_the_images_but_links_none(prelaunch: Path) -> None:
+    """ADR-0019 D4: the images exist for T-054 to review; no page links them or shares."""
+    for path, text in _html(prelaunch):
+        assert "og.png" not in text and "/assets/share.js" not in text, path
+    for route in (
+        routes.pollster("curs"),
+        routes.heatmap("final"),
+        routes.compare("curs", "sociopol"),
+    ):
+        assert not check.image_issues(prelaunch / route.strip("/") / previews.IMAGE_NAME)
+    assert not check.image_issues(prelaunch / previews.IMAGE_NAME)
+
+
+def test_public_pages_carry_the_og_tags_and_their_own_image(public) -> None:
+    """sharing.md §8.5 on every public page; the shareable ones link their own og.png."""
+    site, _, result = public
+    shareable = 0
+    for route in result.canonical:
+        page = check.parse(site, site / Path(*routes.output_path(route).parts))
+        for tag in check.OG_TAGS:
+            assert page.meta.get(tag), (route, tag)
+        assert page.meta["og:url"] == page.canonical == f"{ORIGIN}{route}"
+        assert page.meta["twitter:card"] == "summary_large_image"
+        if previews.parse(route) is not None:
+            shareable += 1
+            assert page.meta["og:image"] == f"{ORIGIN}{route}og.png?v={VERSION}"
+            assert page.share_control, route
+            assert not check.image_issues(site / route.strip("/") / previews.IMAGE_NAME)
+        else:
+            assert page.meta["og:image"] == f"{ORIGIN}/og.png?v={VERSION}"
+            assert not page.share_control, route
+    assert shareable == len(result.canonical) - 7  # home, 3 indexes, methodology, sources, about
+    assert result.images is not None and result.images.images == shareable + 1
+    assert result.images.largest <= og.MAX_BYTES
+
+
+def test_every_preview_carries_the_caveat_band(site_data) -> None:
+    """sharing.md §7: C1 next to every number, C2, C3, C4 and C5 on every page preview."""
+    date = RO("caveat_band.data_date", date=RO.date("2026-12-02"))
+    method = RO("caveat_band.method", m_id="")
+    for route, share in _shares(site_data).items():
+        image = share.image
+        expected = route if share.shareable else routes.HOME
+        assert image.state and image.url == f"{ORIGIN}{expected}", route
+        assert image.footer.startswith(date), route
+        if share.shareable:
+            assert image.baseline and method in image.footer, route
+            assert not image.number or image.c1, route
+
+
+def test_pooled_previews_never_use_the_peer_baseline(site_data) -> None:
+    """ADR-0016: a pooled m is a deviation from the result; the peer wording would be false."""
+    peers = [
+        RO("caveat_band.baseline_peers_campaign"),
+        RO("preview.og_baseline_peers_campaign"),
+        "celorlalte institute",
+        "celelalte institute",
+    ]
+    pooled = [
+        s
+        for route, s in _shares(site_data).items()
+        if f"/{routes.SCOPE_ALL_KEYWORD}/" in route or route == routes.heatmap("final")
+    ]
+    assert len(pooled) > 30
+    for share in pooled:
+        assert share.contract.reference == previews.RESULT_ALL
+        assert share.image.baseline.startswith(
+            RO("caveat_band.baseline_result", scope="")[:20]
+        ) or share.image.baseline == RO("preview.og_baseline_annulled")
+        text = share.scan_text()
+        assert not any(p in text for p in peers), (share.route, text)
+
+
+def test_a_metric_without_an_interval_never_shows_one(site_data) -> None:
+    """Final-poll errors and house effects have no interval: the "no interval" state, no drawn
+    whisker, and a sensitivity range only with the words that say it is not an interval."""
+    no_interval = RO("caveat_band.no_interval")
+    sensitivity = RO("preview.metric_peers_final", house="", party="", value="", low="", high="")
+    sensitivity = sensitivity.split("(", 1)[1].split(":", 1)[0]  # "fără interval …; în analiza…"
+    shares = [
+        s for s in _shares(site_data).values() if s.contract.uncertainty == previews.NO_INTERVAL
+    ]
+    finals = [s for s in shares if isinstance(s.image.visual, og.Bar)]
+    assert len(finals) > 40 and len(shares) > len(finals)
+    for share in shares:
+        image = share.image
+        assert "90%" not in image.c1 and "interval de 90%" not in " ".join(image.text_lines())
+        if isinstance(image.visual, og.Bar):
+            assert image.visual.low is None and image.visual.high is None
+            assert image.visual.style == "noci" and image.c1 == no_interval
+        assert 'class="ci90"' not in og.preview_svg(image, RO("site.brand"))
+        for line in share.scan_text().splitlines():
+            if "sensibilitate" in line:
+                assert sensitivity in line, line
+
+
+def test_withheld_grade_previews_show_no_grade(site_data) -> None:
+    """T-054 may withhold the grade from the card previews at launch (Decision 1)."""
+    shown = _shares(site_data)[routes.pollster("atlasintel")]
+    withheld = _shares(site_data, grades=False)[routes.pollster("atlasintel")]
+    assert RO("grade.label", grade="C") in shown.scan_text()
+    assert isinstance(withheld.image.visual, og.Badge) and withheld.image.visual.letter is None
+    assert "Notă" not in withheld.scan_text()
+
+
+def test_share_control_makes_no_request_on_page_load(public) -> None:
+    """§11: plain links and a first-party script; no SDK, no request to another origin."""
+    site = public[0]
+    script = (site / "assets" / "share.js").read_text(encoding="utf-8")
+    assert "http" not in script and "fetch(" not in script and "XMLHttpRequest" not in script
+    html = _read(site, routes.finding("atlasintel", "george-simion", "pres-2025-r1", "campaign"))
+    page = check.parse(
+        site, site / "constatari/atlasintel/george-simion/pres-2025-r1/campanie/index.html"
+    )
+    assert [url for _, url in page.requests if check.THIRD_PARTY.match(url)] == []
+    assert ("script", f"/assets/share.js?v={VERSION}") in page.requests
+    for target in (
+        "https://www.facebook.com/sharer/",
+        "https://wa.me/?text=",
+        "https://x.com/intent/post?",
+    ):
+        assert f'href="{target}' in html
+    assert "default-src 'self'" in (site / "_headers").read_text(encoding="utf-8")
+
+
+def test_images_have_the_same_bytes_when_rendered_again(public, site_data) -> None:
+    """The build's og.png (from the cache or the pool) equals a fresh render of its SVG."""
+    site = public[0]
+    shares = _shares(site_data)
+    for route in (
+        routes.pollster("verifield"),
+        routes.election("pres-2025-r2"),
+        routes.heatmap("campaign", "parl-2024-cd"),
+        routes.compare("atlasintel", "curs"),
+        routes.finding("curs", "aur", "parl-2024-cd", "campaign"),
+    ):
+        fresh = og.rasterise(og.preview_svg(shares[route].image, RO("site.brand")))
+        assert (site / route.strip("/") / previews.IMAGE_NAME).read_bytes() == fresh, route
+
+
+def test_site_check_finds_share_problems(public, tmp_path: Path) -> None:
+    site = tmp_path / "site"
+    shutil.copytree(public[0], site)
+    (site / "institute" / "curs" / "og.png").unlink()
+    small = og.rasterise('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>')
+    (site / "alegeri" / "pres-2025-r1" / "og.png").write_bytes(small)
+    page = site / "institute" / "index.html"
+    text = page.read_text(encoding="utf-8")
+    text = text.replace("</main>", '<a href="/comparatie/sociopol/curs/">x</a></main>')
+    text = text.replace('<meta name="twitter:card" content="summary_large_image">\n', "")
+    text = text.replace(
+        'property="og:title" content="', 'property="og:title" content="Manipulare: '
+    )
+    page.write_text(text, encoding="utf-8")
+    report = check.check_site(site, modes.PUBLIC, ORIGIN)
+    details = [str(i) for i in report.issues]
+    assert any("/institute/curs/" in d and "og.png missing" in d for d in details), details
+    assert any("10x10" in d for d in details), details
+    assert any("[canonical]" in d and "/comparatie/sociopol/curs/" in d for d in details)
+    assert any("no twitter:card" in d for d in details)
+    assert any("[wording]" in d for d in details)
+
+
+def test_site_check_finds_a_share_control_in_prelaunch(prelaunch: Path, tmp_path: Path) -> None:
+    site = tmp_path / "site"
+    shutil.copytree(prelaunch, site)
+    page = site / "institute" / "curs" / "index.html"
+    text = page.read_text(encoding="utf-8")
+    page.write_text(
+        text.replace("</main>", "<div data-share-control></div></main>"), encoding="utf-8"
+    )
+    report = check.check_site(site, modes.PRELAUNCH)
+    assert [str(i) for i in report.issues] == [
+        "[mode] /institute/curs/: pre-launch page with a share control"
+    ]
+
+
+def test_real_previews_pass_the_wording_scan(real_pipeline: RealPipeline, site_data) -> None:
+    """og:title, og:description, captions and the text of every og.png (T-054 stage 2 reuses
+    this source)."""
+    settings = LetterSettings(real_pipeline.build_dir, DATA, dt.date(2026, 12, 7), VERSION)
+    texts = list(preview_texts(settings))
+    filled = [t for t in texts if not t.placeholders]
+    shareable = sum(s.shareable for s in _shares(site_data).values())
+    assert len(filled) == shareable + 1  # every shareable page and the generic preview
+    issues = Checker().run(texts)
+    assert not issues, "\n".join(str(i) for i in issues[:10])
+
+
+def test_annulled_round_previews_name_it_and_carry_the_notice(site_data) -> None:
+    """ADR-0020: the election name says "(anulat)", C3 names the official vote count, and the
+    description carries the caveat-band notice; a long hedged headline takes three lines."""
+    shares = _shares(site_data)
+    routes_ = [
+        routes.election("pres-2024-r1"),
+        routes.heatmap("campaign", "pres-2024-r1"),
+        routes.finding("atlasintel", "calin-georgescu", "pres-2024-r1", "campaign"),
+        routes.finding("atlasintel", "cristian-diaconescu", "pres-2024-r1", "final"),
+    ]
+    for route in routes_:
+        share = shares[route]
+        assert "(anulat)" in share.image.headlines[0] + share.title, route
+        assert RO("caveat_band.annulled") in share.description, route
+        og.preview_svg(share.image, RO("site.brand"))  # never fails the build
+    for route in (routes_[0], *routes_[2:]):
+        assert shares[route].image.baseline == RO("preview.og_baseline_annulled"), route
+    long = shares[routes_[2]].image
+    lines, size, _ = og.headline_layout(long.headlines)
+    assert len(lines) == 3 and size == og.HEADLINE_SIZES[-1]
+    assert " ".join(lines) == long.headlines[0]
+    assert long.c1.startswith("interval de 90%") and long.low_certainty

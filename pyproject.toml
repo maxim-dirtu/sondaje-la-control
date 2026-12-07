@@ -5,11 +5,13 @@ description = "Investigative case study of Romanian political pollsters, measure
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fonttools>=4.69.1",
     "jinja2>=3.1.6",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
     "pdfplumber>=0.11.11",
     "pypdf>=7.1.1",
+    "resvg-py==0.5.0",
     "scipy>=1.18.1",
 ]
 
