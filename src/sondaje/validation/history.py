@@ -5,11 +5,13 @@ import io
 import subprocess
 from pathlib import Path
 
-from sondaje.schema import REPLY_TABLES, TABLES, Location, Table
+from sondaje.schema import CHANGELOG_TABLES, REPLY_TABLES, TABLES, Location, Table
 from sondaje.validation.loader import display_path
 from sondaje.validation.model import Reporter
 
-APPEND_ONLY = tuple(table for table in (*TABLES, *REPLY_TABLES) if table.append_only)
+APPEND_ONLY = tuple(
+    table for table in (*TABLES, *REPLY_TABLES, *CHANGELOG_TABLES) if table.append_only
+)
 
 
 class GitError(RuntimeError):
@@ -35,7 +37,7 @@ def _git(cwd: Path, *args: str) -> str:
 def _append_only_table(relative: tuple[str, ...]) -> Table | None:
     """The append-only table of a path relative to the data directory, if any."""
     for table in APPEND_ONLY:
-        for location in (Location.REGISTRY, Location.REPLIES):
+        for location in (Location.REGISTRY, Location.REPLIES, Location.CHANGELOG):
             if location in table.locations and relative == (location, table.filename):
                 return table
         if (

@@ -1,6 +1,7 @@
 """Validation of the CSV files under ``data/`` against docs/DATA_MODEL.md.
 
-Implements the integrity rules of DATA_MODEL.md §7 (R-01…R-94). The schema itself is
+Implements the integrity rules of DATA_MODEL.md §7 (R-01…R-94), of the right-of-reply record
+(§11.5, R-110…R-119) and of the public changelog (§12.3, R-95…R-99). The schema itself is
 in :mod:`sondaje.schema`. Entry points: :func:`validate` and the ``sondaje validate``
 subcommand (:mod:`sondaje.validation.command`).
 """
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from sondaje.validation import (
     loader,
+    rules_changelog,
     rules_dates,
     rules_elections,
     rules_files,
@@ -56,6 +58,7 @@ def validate(data_dir: Path, config: ValidationConfig, against: str | None = Non
     rules_dates.run(dataset, config, reporter)
     rules_sums.run(dataset, config, reporter)
     rules_replies.run(dataset, config, reporter)
+    rules_changelog.run(dataset, config, reporter)
     if against is not None:
         check_against(data_dir, against, reporter)
     return sorted(

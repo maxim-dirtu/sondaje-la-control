@@ -49,10 +49,12 @@ def discover(root: Path, reporter: Reporter) -> Dataset:
             if table is not None:
                 dataset.registry[table.name] = DataFile(table, Location.REGISTRY, None, shown, path)
                 continue
-        elif len(parts) == 2 and parts[0] == Location.REPLIES:
-            table = tables_at(Location.REPLIES).get(parts[1])
+        elif len(parts) == 2 and parts[0] in (Location.REPLIES, Location.CHANGELOG):
+            location = Location(parts[0])
+            table = tables_at(location).get(parts[1])
             if table is not None:
-                dataset.replies[table.name] = DataFile(table, Location.REPLIES, None, shown, path)
+                group = dataset.replies if location is Location.REPLIES else dataset.changelog
+                group[table.name] = DataFile(table, location, None, shown, path)
                 continue
         elif (
             len(parts) == 3

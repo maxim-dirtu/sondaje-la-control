@@ -8,18 +8,20 @@
 - the **comparisons** ``/comparatie/{p1}/…/`` for every canonical selection of 2 to 4 houses with
   a card (sharing.md §5), and the picker ``/comparatie/`` that lists them (no script: every
   choice is a link to a canonical URL);
-- the **404 page**, the **notice** of a retired URL (sharing.md §2), the production
-  **placeholder** (ADR-0019 D3) and the slot page ``/pentru-jurnalisti/`` (its sections "Despre",
-  corrections and the right of reply, licence; T-057 writes the full page).
+- the 404 page, the notice of a retired URL (sharing.md §2), the production
+  **placeholder** (ADR-0019 D3) and the page ``/pentru-jurnalisti/`` (T-057: reuse terms, how
+  to cite, corrections and the right of reply, the public changelog, contact).
 
 As everywhere on the site, values are read as stored; nothing here computes a metric.
 """
 
 import itertools
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
+from sondaje import changelog, replies
+from sondaje.schema import CHANGE_TYPES, CHANGES
 from sondaje.site import routes
 from sondaje.site.result_first import _f, _present
 from sondaje.site.trust_view import ESTIMATED, FEW_UNITS
@@ -28,8 +30,8 @@ if TYPE_CHECKING:
     from sondaje.site.pages import Page, SiteBuilder, SourceLinks
 
 NOT_FOUND_FILE = "404.html"
-DATA_ANCHOR = "data"
-"""The methodology section on data, sources and updates (``methodology.s_data``)."""
+CC_BY_DEED = "https://creativecommons.org/licenses/by/4.0/deed.ro"
+"""The Romanian summary of CC BY 4.0 on the Creative Commons site (ADR-0014)."""
 VERDICT_ORDER: tuple[str, ...] = (
     "constant_above",
     "constant_below",
@@ -304,7 +306,7 @@ class PublicPages:
             self.t("retired.title"),
             self._links(),
             indexes=self.index_links(),
-            changes=f"{routes.METHODOLOGY}#{DATA_ANCHOR}",
+            changes=f"{routes.JOURNALISTS}#{routes.CHANGES_ANCHOR}",
             noindex=True,
         )
         page.sitemap = False
@@ -318,15 +320,133 @@ class PublicPages:
         return page
 
     def journalists(self: "SiteBuilder") -> "Page":
+        """``/pentru-jurnalisti/`` (sharing.md §12; T-057): reuse terms, how to cite, what the
+        numbers mean, examples, data and method, corrections and the right of reply, the public
+        changelog (``#modificari``, Decision 2) and the contact route (Decision 3)."""
+        t, data, config = self.t, self.data, self.config
+        brand = t("site.brand")
+        date = t.date(config.data_date) if config.data_date else t.date(self.generated.isoformat())
+        commit = self._version_commit(config.data_version)
+        elections = data.election_ids
+        examples = []
+        if elections:
+            examples.append(
+                (
+                    t("journalists.example_election", election=self.election_label(elections[-1])),
+                    routes.election(elections[-1]),
+                )
+            )
+        examples += [
+            (t("pooled.title"), routes.heatmap("final")),
+            (t("heatmap.title"), routes.heatmap(routes.DEFAULT_MEASURE)),
+        ]
+        sections = [
+            ("despre", "about_title"),
+            ("citare", "cite_title"),
+            ("licenta", "licence_title"),
+            ("cifre", "numbers_title"),
+            ("exemple", "examples_title"),
+            ("date", "data_title"),
+            (routes.CORRECTIONS_ANCHOR, "corrections_title"),
+            (routes.CHANGES_ANCHOR, "changes_title"),
+            ("contact", "contact_title"),
+        ]
         return self._page(
             routes.JOURNALISTS,
             "journalists.html.j2",
             "",
-            self.t("journalists.title"),
+            t("journalists.title"),
             self._links(),
+            toc=[(anchor, t(f"journalists.{key}")) for anchor, key in sections],
+            cite_model=t(
+                "reuse.attribution_text",
+                brand=brand,
+                title=t("journalists.cite_slot_title"),
+                date=t("journalists.cite_slot_date"),
+                url=t("journalists.cite_slot_url"),
+            ),
+            cite_example=t(
+                "reuse.attribution_text",
+                brand=brand,
+                title=t("pooled.title"),
+                date=date,
+                url=config.absolute(routes.heatmap("final")),
+            ),
+            cite_short=t(
+                "journalists.cite_short",
+                brand=brand,
+                host=config.origin.split("://", 1)[-1],
+                date=date,
+            ),
+            version_link=routes.repository_tree(commit) if commit else "",
+            numbers=[
+                t("journalists.numbers_interval"),
+                t("journalists.numbers_certainty", min=self.min_grade_elections()),
+                t("journalists.numbers_baseline"),
+                t("journalists.numbers_date"),
+                t("journalists.numbers_link"),
+            ],
+            examples=examples,
+            corrections=[
+                t("journalists.how_answer", days=changelog.ACKNOWLEDGE_DAYS),
+                t("journalists.how_check"),
+                t("journalists.how_correct", days=changelog.CORRECTION_DAYS),
+                t("journalists.how_reply", days=replies.PERIOD_DAYS),
+                t("journalists.how_history"),
+            ],
+            kinds=[
+                (t(f"changelog.type_{kind}"), t(f"changelog.about_{kind}"))
+                for kind in CHANGE_TYPES
+                if kind != "launch"
+            ],
+            reply_body=t("journalists.reply_body", days=replies.PERIOD_DAYS),
+            changes=self.changelog_rows(),
             corrections_anchor=routes.CORRECTIONS_ANCHOR,
+            changes_anchor=routes.CHANGES_ANCHOR,
             replied=self.replied_houses(),
             procedure=routes.repository_file("docs/RIGHT_OF_REPLY.md"),
             repository=routes.REPOSITORY_URL,
-            issues=f"{routes.REPOSITORY_URL}/issues",
+            data_files=routes.repository_tree("main", "data"),
+            data_dictionary=routes.repository_file("docs/DATA_MODEL.md"),
+            changelog_file=routes.repository_file(f"data/{changelog.DIRECTORY}/{CHANGES.filename}"),
+            cc_deed=CC_BY_DEED,
+            issues=routes.ISSUES_URL,
+            new_issue=routes.NEW_ISSUE_URL,
         )
+
+    @staticmethod
+    def _version_commit(version: str) -> str:
+        """The commit of a ``data_version`` (``{date}.{hash}``), or "" for a dirty or no build."""
+        if not replies.DATA_VERSION_RE.match(version or ""):
+            return ""
+        return version.split(".", 1)[1]
+
+    def changelog_rows(self: "SiteBuilder") -> list[dict[str, Any]]:
+        """``data/changelog/changelog.csv``, newest first. A pending entry (no
+        ``published_date`` yet) goes online with the next public deploy: the public build that
+        carries it is that deploy, so it shows the build's own version; the preview says
+        "în pregătire"."""
+        t, config = self.t, self.config
+        rows = []
+        for change in reversed(changelog.load(self.data.data_dir)):
+            if change.pending:
+                date = t("changelog.pending_public" if config.public else "changelog.pending")
+                version = config.data_version if config.public else ""
+            else:
+                date, version = t.date(change.published_date), change.data_version
+            commit = self._version_commit(version)
+            rows.append(
+                {
+                    "anchor": f"{routes.CHANGES_ANCHOR}-{change.change_id}",
+                    "date": date,
+                    "type": t(f"changelog.type_{change.change_type}"),
+                    "summary": change.summary,
+                    "version": version,
+                    "version_link": routes.repository_tree(commit) if commit else "",
+                    "pages": [
+                        (t("nav.home") if page == routes.HOME else page, page)
+                        for page in change.pages
+                    ],
+                }
+            )
+        return rows
