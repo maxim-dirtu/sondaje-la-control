@@ -424,8 +424,8 @@ class PublicPages:
     def changelog_rows(self: "SiteBuilder") -> list[dict[str, Any]]:
         """``data/changelog/changelog.csv``, newest first. A pending entry (no
         ``published_date`` yet) goes online with the next public deploy: the public build that
-        carries it is that deploy, so it shows the build's own version; the preview says
-        "în pregătire"."""
+        carries it is that deploy, so it shows the build's own version; the preview shows
+        ``changelog.pending``."""
         t, config = self.t, self.config
         rows = []
         for change in reversed(changelog.load(self.data.data_dir)):
