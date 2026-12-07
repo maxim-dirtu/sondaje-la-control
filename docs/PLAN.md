@@ -236,6 +236,7 @@ provisional grades, and "no grade yet" with its reason for Verifield.
 | T-057 | "Pentru jurnaliști" page: reuse terms (ADR-0014), how to cite, corrections and versioning, a public changelog (I-023) | T-050, T-051, T-052, T-053 |
 | T-058 | Measuring visits, shares and reuse with host-level aggregate counts only (Q6), and the privacy note (I-024) | T-050, T-055 |
 | T-059 | Go-live: preconditions (Q1 name and domain, right-of-reply period ended, the owner's sign-off (T-054) on the launched release), the mode switch, live checks, a tested way back to pre-launch | T-054, T-056, T-057, T-058 |
+| T-071 | Percentile ranking in a small pool of houses: options as sensitivity variants, before/after grades, a draft ADR (the notices wait for it; owner, 2026-12-07) | T-070 |
 
 Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](decisions/0013-distribution-and-reuse.md)).
 
@@ -256,7 +257,12 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
   owner's written sign-off on the reviewed release. The agents give no legal
   advice.
 - **Parallel work:** at most **2 task agents at once**, so one site or docs
-  slot and one data slot. The backfill (T-061) runs in the data slot.
+  slot and one data slot. The backfill (T-061) runs in the data slot. (On
+  2026-12-07 the owner asked for a third agent while away: T-055 and T-057
+  ran in parallel with T-070.)
+- **Contact (2026-12-07, PR #68):** a project email address as well as the
+  repository's GitHub issues. Until the owner sends the address, the
+  journalists page shows the issues only.
 
 **Execution order.**
 - **Site slot:**
@@ -279,16 +285,20 @@ Sharing and embeds go live only at launch, after T-053 and T-054 ([ADR-0013](dec
   - Then one poll-collection task per house, from T-061's inventory (owner,
     2026-12-02), in this order: T-066 CURS, T-067 AtlasIntel, T-068
     Verifield, T-069 Sociopol.
-  - Then T-070, which brings `ep-2024` and `pres-2024-r1` into the analysis
-    and implements ADR-0020 (Option D, adopted by the owner on 2026-12-02).
+  - Then T-070 (done, #67), which brings `ep-2024` and `pres-2024-r1` into
+    the analysis and implements ADR-0020 (Option D, adopted by the owner on
+    2026-12-02).
+  - Then T-071 (the percentile ranking in a small pool; owner, 2026-12-07),
+    and the step that switches the default once the owner approves its ADR.
 
 **Owner actions on the path:**
 1. Create the host account from `docs/deploy.md`, after T-050 and before
    T-052 deploys.
 2. Send the right-of-reply notices as soon as T-053's letters pass the T-054
    wording checks (scan and adversarial review of the letters), the
-   pre-launch preview (T-052) is online, and T-070 is merged (decision point
-   below), so that the 14-day period runs during T-055 to T-058.
+   pre-launch preview (T-052) is online, and the grades are settled: T-070
+   is merged, and the T-071 ranking decision is approved and in the build
+   (decision points below).
 3. Decide the name and domain (Q1) before T-059.
 4. Sign off in writing the release that T-054 reviewed (its commit and
    `data_version`), after reading the risk register and the adversarial
@@ -302,6 +312,13 @@ build with the last notified snapshot (T-053), so a changed grade after the
 notices would need a new notice and a new 14-day period. If T-070 runs late
 compared with the T-052 preview, the coordinator asks the owner again before
 holding the notices.
+
+**Decision on the T-070 build (owner, 2026-12-07, PR #67):** the notices do
+**not** go out on the T-070 build. With the backfill, CURS went F → D and
+Sociopol D → F on a 0.21 pp difference in one election, because a component
+ranked among three houses can only score 0, 50 or 100. T-071 examines that
+ranking and drafts an ADR; the notices wait until the owner has approved it
+and the chosen rule is in the build.
 
 **Milestone M5:** public launch.
 
