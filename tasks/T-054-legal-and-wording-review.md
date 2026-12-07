@@ -348,6 +348,14 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   issues; the review-mark test passes with the new digest). Spot check:
   `acknowledgement.closing_late` states the 7-day publication of a late
   statement.
+- 2026-12-07 (coordinator), **owner decisions on PR #66 (B1 to B4), all as
+  recommended, so the letters stay as reviewed:** B1 the Q1 details are
+  confirmed as written; B2 after launch, corrections and objections to an
+  update notice are settled before the deploy that publishes the changed
+  findings; B3 a statement is declined only if it does not reply to the
+  findings, and the house is told within the publication time (R-S1-10:
+  stage 2 records this as the mitigation); B4 the launch waits for the
+  3-day check of a statement received in time.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
