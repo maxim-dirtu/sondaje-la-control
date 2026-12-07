@@ -123,7 +123,10 @@ Work discovered during the task, proposed for the coordinator to assign IDs.
 - **T-056:** add "Folosește în articol" to the share control (it opens the
   §10 panel); build `chart.png`, `chart-portrait.png` and `chart.svg` on
   `sondaje.site.og` (`Canvas`, the fonts, `rasterise`, `render_images` and
-  its cache); the CSV `url` column can reuse `Share.route`.
+  its cache); the CSV `url` column can reuse `Share.route`. An export of an
+  annulled round carries `caveat_band.annulled` in full; the card and
+  comparison previews, which span several elections, could name the annulled
+  round too (their pages do).
 - **T-058:** `og.png` requests are a proxy for pasted links: per-page images
   live at `{route}og.png`, the generic one at `/og.png`; no parameter was
   added to share links (Q6).
@@ -268,6 +271,53 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 ### Next steps
 - Done: steps 1–10. The coordinator reviews; T-054 stage 2 reviews the
   previews and the new copy (Follow-ups).
+- 2026-12-07 (agent), **coordinator review: merge with T-070 and T-057.**
+  Merged `origin/task/T-070-backfill-into-analysis` (`195fcb6`) and
+  `origin/task/T-057-journalists-page` (`106d4a4`), merge commits; the two
+  conflicts kept both sides (sharing.md changelog: the T-057 row, then
+  T-055's; the retired-route test: T-057's changelog-link assertion and
+  T-055's generic-preview and no-share-control assertions).
+  - **The failure:** with the annulled round and ep-2024, nine finding
+    headlines no longer fit two lines (e.g. "Cu puține sondaje, AtlasIntel
+    pare să fi pus Călin Georgescu mai jos decât rezultatul, la Prez. 2024,
+    turul 1 (anulat)") and the build stopped.
+  - **The fix** (`og.headline_layout`): every candidate is tried in two lines
+    (52, then 48 px) first, so a shorter form of the same facts wins; then
+    three lines at 48 px with a compact main area (`COMPACT_TOP`; shorter bar,
+    120 px number, tighter rows); then 44 and 40 px as a last resort (below
+    §8.2, reached by no page today). Nothing is cut: the hedge, the names and
+    "(anulat)" stay; C1 and C2 are unchanged. Two-line images keep their
+    exact bytes (the pinned fixture hash passes; a rebuild re-rendered only
+    the nine three-line images). Test with exactly that headline in
+    `tests/test_og.py`.
+  - **The annulled round:** its name carries "(anulat)" (T-070's
+    `election_short` / `election_names` keys); C3 of a preview about that
+    round alone is the new short line `preview.og_baseline_annulled` ("Față
+    de numărătoarea oficială a voturilor (tur anulat)"), because
+    `caveat_band.annulled` (T-051, 104 characters) does not fit a 34 px band
+    line; `og:description` ends with `caveat_band.annulled` (election, heatmap
+    and finding previews of that round) or `pooled_finding.annulled` (a pooled
+    finding that includes it, as on its page). Tested.
+  - **Results on the merged branch:** 319 images (318 shareable pages and the
+    generic one), 61–95 KB each (largest 95,124 B), 26 MB; pre-launch and
+    public images byte-identical. Annulled-round sample:
+    `build/site/constatari/atlasintel/calin-georgescu/pres-2024-r1/campanie/og.png`
+    (election: `build/site/alegeri/pres-2024-r1/og.png`).
+  - **Checks:** `uv sync`; `uv run pytest` 931 passed (6 min 24 s); `uv run ruff check .`,
+    `uv run ruff format --check .` clean; `uv run sondaje validate --against
+    main` 0 errors, 104 warnings; from a clean `build/`: `uv run sondaje
+    pipeline --with-sensitivity` 13 steps ok, `uv run sondaje report
+    --summary docs/reports/first-analysis.md` then `git diff --exit-code
+    docs/reports/` clean; `uv run sondaje wording-scan` 351 texts, 0 issues;
+    `uv run sondaje site --skip-pipeline` + `site-check` 327 HTML files, 0
+    issues; public build with a temporary ledger outside the repository +
+    `site-check --mode public` 0 issues. Largest public page:
+    `/institute/sociopol/` at 48.4 KB of its 50 KB budget (the backfill's
+    data; worth watching).
+  - **Follow-up for T-056:** the export images of an annulled round carry
+    `caveat_band.annulled` in full (an export has room for a fourth caveat
+    line); the pollster-card and comparison previews, which span several
+    elections, do not name the annulled round yet (their pages do).
 
 ## Outcome
 **Status: review.**
