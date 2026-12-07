@@ -1,7 +1,7 @@
 ---
 id: T-057
 title: "\"Pentru jurnaliști\" page: reuse terms, citation, corrections and versioning"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-050, T-051, T-052, T-053]
 owner: agent (claude-opus)
@@ -209,6 +209,12 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 
 ### Next steps
 - Done: 1–3. Remaining: the owner's answers to the open questions.
+- 2026-12-07 (coordinator): review passed (909 passed; ruff, format,
+  `validate --against main` 0 errors; `wording-scan` 0 issues; `site-check`
+  0 issues). Spot check: `/pentru-jurnalisti/#modificari` in pre-launch
+  mode shows the banner and the changelog table with the single "Lansare"
+  row ("în pregătire"). Throw-away merge with T-070: 912 passed, no
+  conflicts, report unchanged, scans clean.
 
 ## Outcome
 **Status: review.** The three decisions use their defaults (owner away);
