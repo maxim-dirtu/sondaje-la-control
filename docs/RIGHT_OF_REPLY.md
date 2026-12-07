@@ -133,16 +133,21 @@ notice.
   request date in `notes` (R-111). An extension moves the earliest launch.
 - A reply **after the deadline** is still taken: it is recorded (`replied`,
   with its late `reply_date`) and acknowledged. A **statement** in it is
-  published on the card **within 7 days of receipt**
-  (`sondaje.replies.LATE_STATEMENT_DAYS`; owner decision Q1, PR #63), or at
-  the launch if the site is not public yet. For a statement over the word
-  limit, the 7 days run from the receipt of the version within the limit (or
-  of the link, §5.3). Publishing a reply changes no finding, so it needs no
-  new notice and passes the `reply-check --publication` gate. A late
-  correction or objection is handled as in §5.1 and §5.2; the commitment to
-  settle it before the launch covers only those received by the deadline. An
-  objection published with the house's agreement appears with the next update
-  of the site.
+  added to the card **within 7 days of receipt**
+  (`sondaje.replies.LATE_STATEMENT_DAYS`; owner decision Q1, PR #63). If the
+  results are not public yet, it is added to the preview within the 7 days
+  and goes public with the results at the launch. The 7 days run from the
+  receipt of the version to publish (for a statement over the word limit,
+  the version within the limit or the link, §5.3; a new version after a
+  disputed edit is a new statement). They are extended only if personal data
+  were removed, as far as needed for the house's 3 working days of §5.3 to
+  end; the statement is then published at the latest the day after the check
+  ends. The letters say all of this. Publishing a reply changes no finding,
+  so it needs no new notice and passes the `reply-check --publication` gate.
+  A late correction or objection is handled as in §5.1 and §5.2; the
+  commitment to settle it before the launch covers only those received by
+  the deadline (the acknowledgement says so). An objection published with
+  the house's agreement appears with the next update of the site.
 
 ## 4. The texts
 
@@ -193,10 +198,10 @@ poll) differs from its publication, or that a poll is missing.
    asked.
 5. **A correction received by the deadline** (an extended deadline included)
    **is settled before the launch** (owner decision Q2, PR #63): checked
-   against the publication, corrected if the data differ, and the house told
-   what was found. For an update notice, "before the launch" means before the
-   deploy that publishes the changed findings (the letter says "înainte de a
-   publica aceste rezultate").
+   against the publication, the data corrected if they differ, and the house
+   told what was found, all before the launch. For an update notice, "before
+   the launch" means before the deploy that publishes the changed findings
+   (the letter says "înainte de a publica aceste rezultate").
 
 ### 5.2 A methodological objection (`methodological_objection`)
 The house disagrees with how something is measured.
@@ -224,18 +229,17 @@ The house disagrees with how something is measured.
   and attachments are never published.
 - **The only edits:** contact details and personal data of private persons
   (not of public figures acting in their public role) are removed and marked
-  "[…]". The house is sent the edited text and has **3 working days** to
-  check it (`sondaje.replies.EDIT_CHECK_WORKING_DAYS`; owner decision Q3,
-  PR #63): the statement is published once the house confirms the text, or
-  after the 3 working days if it has not written by then. Within that time
-  the house may object or send a new version, which is handled as a new
-  statement; the edited text is not published while that is open. The owner
-  sends the edited text by the next working day after receipt. The check time
-  is never shortened: if it ends after the 7 days of a late statement (§3),
-  for example because of public holidays, the statement is published the day
-  after it ends. If the owner declines to publish a statement for another
-  reason, the house is told why and may send a new version; the reason goes
-  in `notes`.
+  "[…]". The house is sent the edited text and has **3 working days** from
+  its sending to check it (`sondaje.replies.EDIT_CHECK_WORKING_DAYS`; owner
+  decision Q3, PR #63): the statement is published once the house confirms
+  the text, or after the 3 working days if it has not written by then. If
+  the house disagrees with the edit or sends a new version, the edited text
+  is not published while the edit is discussed, and a new version is handled
+  as a new statement. The owner sends the edited text by the next working day
+  after receipt. The check time is never shortened; for a late statement it
+  can extend the 7 days of §3. If the owner declines to publish a statement
+  for another reason, the house is told why and may send a new version; the
+  reason goes in `notes`.
 - A statement is the house's text, not ours: it is not scanned for our
   excluded words, and the site marks it as a quotation.
 
@@ -422,9 +426,11 @@ The owner's commitments on PR #63 (2026-12-02), written into the letters by
 T-054 stage 1b:
 
 - **Q1:** a statement received after the deadline is published within 7 days
-  of receipt (§3).
+  of receipt (§3: counted from the version to publish, on the preview until
+  the launch, extended only by the check time of Q3).
 - **Q2:** every data correction and methodological objection received by the
-  deadline is settled before the launch (§5.1, §5.2).
+  deadline is settled before the launch (§5.1, §5.2; for an update notice,
+  before the deploy that publishes the changed findings).
 - **Q3:** after personal data are removed from a statement, the house has 3
   working days, unless it confirms sooner, to check the edited text before it
   is published (§5.3).

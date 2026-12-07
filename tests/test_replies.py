@@ -450,7 +450,7 @@ def test_every_letter_renders_without_a_missing_placeholder() -> None:
     assert "în cel mult 7 zile de la primire" in late.body
     assert "în cel mult 7 zile de la primire" in first.body
     assert "3 zile lucrătoare" in first.body and "3 zile lucrătoare" in late.body
-    assert "primite până la 15 iun. 2099 inclusiv" in first.body
+    assert "primită până la 15 iun. 2099 inclusiv" in first.body
     for letter in (first, ack, late):
         assert "{" not in letter.text()
 
