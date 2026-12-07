@@ -103,6 +103,40 @@ about.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **T-056 (exports):** every export that contains an annulled election keeps
+  the `election_status` column (as `prep` now writes it) and adds the caveat
+  line `caveat_band.annulled` to its caveat band (Decision 2 below).
+- **M-5.1b and candidates in "others":** a candidate that a house's final poll
+  does not name falls into "others", which M-4.4 does not model, so that
+  house escapes M-5.1b for the candidate's miss. In `pres-2024-r1` CURS and
+  Sociopol did not name Călin Georgescu (their "others" 7% and 3% against
+  23.1%), AtlasIntel and Verifield did (8.1%, 10.6% against 21.0%): under
+  variant G1 his `m̄` (−10.3 pp) sets AtlasIntel's M-5.1b. Out of the grades
+  today (ADR-0020); a methodology question if the round, or any round with
+  an unnamed major candidate, is ever graded.
+- **Site, pooled `m̄` and the grade use two fits:** the pooled pages and the
+  card's pooled table read `build/bayes/` (every analysed election, the
+  annulled round included, ADR-0020 point 1); the grade's M-5.1b and its
+  explanation read `build/bayes/graded/`. For an entity the annulled round
+  touches (for example PSD via Marcel Ciolacu) the two `m̄` differ. The card
+  could say which one the grade uses.
+- **Entity colours** (R-33): the 10 ep-2024 entities and `mircea-geoana`,
+  `cristian-diaconescu`, `calin-georgescu` stay empty (see the Log); a source
+  for the official visual identity of `psd-pnl` and `alianta-aur` would
+  colour the two largest ep-2024 entities.
+- **`preliminary` flags:** `PRELIMINARY_MAX_ELECTIONS = 3` now makes the
+  convergence rows (5 elections in the data) and 3 of 60 bias rows not
+  `preliminary`, while the site still says every result is preliminary
+  (`s_sure_limits`). Decide the rule for more than 3 elections.
+- **METHODOLOGY M-4.4 sensitivity sentence** still gives the MVP numbers
+  ("20 instead of 9 `m` intervals"); with the backfill it is 39 instead of 20
+  `m` and 14 instead of 0 `b` (report section 9).
+- **docs/ux/site.md route counts** describe the MVP build (187 HTML files);
+  this build has 327 HTML pages (prelaunch).
+- **`sondaje archive`** links every inventory row of a URL, also rows of
+  another election (T-067 to T-069 tool notes); now that the stale rows are
+  gone the risk is smaller, but the tool could link only rows of the same
+  `election_id`.
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -137,6 +171,145 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
      AGENTS.md §8.
   9. Before/after table, `reply-check`, wording-scan, site-check (both
      modes), all checks; Outcome.
+- 2026-12-07, **MVP-only baseline** (step 1): `uv run sondaje pipeline
+  --with-sensitivity --build-dir build/mvp-baseline --site` at 91137fc, before
+  any change: 14 steps ok, 127 s. Kept in `build/mvp-baseline/` (git-ignored).
+- 2026-12-07, **Decision 1: `graded_elections`.** A second tuple on
+  `MethodologyConfig`, next to `analysis_elections` (`src/sondaje/config.py`),
+  with the helper `config.in_graded(id)` (in the analysis scope **and** in the
+  list). Defaults: `ANALYSIS_ELECTIONS = MVP + (ep-2024, pres-2024-r1)` and
+  `GRADED_ELECTIONS = MVP + (ep-2024,)`; `None` means "every analysed
+  election" (the test suite's default, `tests/conftest.py`; `real_scope()`
+  restores both real defaults). Why an inclusion list, not a rule on
+  `elections.status`: the ADR asks for a list; it keeps the analysis choice
+  out of the registry (as T-061 decided for `analysis_elections`); and a new
+  election stays out of the grades until someone lists it, the safe default.
+  Only the intersection with the analysis scope counts, so no ⊆ check that
+  would break a narrower `analysis_elections`.
+- 2026-12-07, **where the scope applies.**
+  - `sondaje bayes` fits M-4.4 twice when an analysed election is not graded:
+    `build/bayes/` (every analysed election, descriptive, section 9, the
+    site) and `build/bayes/graded/` (the graded elections only; the fit whose
+    `m̄` feeds M-5.1b). Same priors and checks; about 7 s more.
+  - `sondaje trust` (`scoped_inputs`) restricts **every** input to
+    `graded_elections`: final polls (`N`, M-5.1e), M-2.6 `ra` (M-5.1a), the
+    per-election `m` and the graded fit (M-5.1b), the M-3.3/M-3.4 units and
+    the polls of M-5.1c and M-5.1d, the verdicts (context) and the registry
+    (recency weights). ADR-0020 names `N`, M-5.1a, M-4.4 and M-5.1d; M-5.1c is
+    included because the ADR's rule is "every M-5 input". Effect: AtlasIntel's
+    only ep-2024 poll (61 days out, no final poll) now counts in M-5.1c
+    (75.0 → 73.0% of items).
+  - `TrustInputs.every_election` holds the same inputs on every analysed
+    election with the fit on all of them: the variant **G1** (`SCOPE_VARIANT`)
+    of `sensitivity.csv`, which gains `n_elections`, `baseline_n_elections`,
+    `certainty`, `baseline_certainty` (appended columns). The report's section
+    12 builds the same inputs in memory (`report_phase4.compute_phase4`).
+  - `settings.csv` gains `graded_elections` and `weights_validated`.
+- 2026-12-07, **checked, not assumed:** only `ep-2024` adds to `N`, for CURS
+  (final poll 23–30 May, 10 days out) and Sociopol (17–22 May, 18 days).
+  AtlasIntel's ep-2024 poll ended 61 days out (no final poll; N stays 3);
+  Verifield has no ep-2024 poll (N stays 1). Under G1, `pres-2024-r1` adds one
+  election to all four houses (final polls 2, 19, 16 and 3 days out).
+- 2026-12-07, **Decision 4 (needed by the data): every grade stays
+  provisional.** The T-043 rule labelled a grade provisional when `N ≤ 3` or
+  when every house has `N ≤ 3`; CURS and Sociopol now have `N = 4`, so their
+  grades would have lost "provizorie" (the site would print "Notă D", and the
+  letters `grade.label_final`). That contradicts ADR-0007/ADR-0010 and the
+  brief, and no decision defines a final grade. Added
+  `TrustSettings.weights_validated = False` (M-5.4: the weights are not
+  validated out of sample): until it is true, every grade is provisional.
+  No weight or grade threshold changes. The explanation note and the site
+  copy (`explain.provisional_unvalidated`, `s_grade_limits`,
+  `why_no_overall`) now say why. **Flagged for the owner** (Open questions).
+- 2026-12-07, **`prep` carries `elections.status`** as `election_status`, the
+  last column of `polls.csv` and `rows.csv` (`held` / `annulled`).
+- 2026-12-07, **Decision 2: the notice in the exports — both.** The only
+  exports today are the build CSVs (T-056 has not started): they get the
+  machine-readable column `election_status`, so a consumer can filter. The
+  human-readable caveat is `caveat_band.annulled` (T-051's line), which
+  T-056 adds to the caveat band of any export that includes an annulled
+  election (Follow-up). On the site: the election page of an annulled round
+  shows the full notice `election.annulled_notice` (the Court's decision no.
+  32 of 6 Dec 2024, the official count of the votes cast as the reference,
+  outside the grades); its heatmap, campaign and final-poll finding pages show
+  `caveat_band.annulled`; a pooled finding with the round in its elections
+  shows `pooled_finding.annulled`. Names: `election_names` and
+  `election_short` use the `_annulled` keys for a registry status
+  `annulled` ("Prezidențiale 2024, turul 1 (anulat)"); `european` keys added
+  ("Europarlamentare 2024"; without them the page fell back to the English
+  registry name). The methodology page uses `s_elections_body_split` when an
+  analysed election is not graded; the leaderboard counts the graded
+  elections. No letter key (`Letters.SITE_KEYS`) and no `[reply]` key changed.
+- 2026-12-07, **stale inventory rows (step 6): dropped.** Every one of
+  atlasintel line 4, sociopol lines 12–18 and verifield lines 10–13 has a
+  row of `pres-2024-r1` for the same URL (added by T-061 and T-066 to T-069;
+  checked by script), so re-pointing would have made duplicates. Sociopol
+  line 19 (round 2, annulled) stays `excluded/out_of_scope` with no election,
+  as does atlasintel line 11 (an image-rating article of 2025, not stale).
+  Inventories are not append-only (R-34); `validate --against main`: 0 errors.
+- 2026-12-07, **entity colours: left empty.** The 10 ep-2024 entities and
+  the independents `mircea-geoana`, `cristian-diaconescu` (and
+  `calin-georgescu`) have no colour. No official visual-identity source for
+  the alliances `psd-pnl` and `alianta-aur` or the minor parties was found
+  within the scope of this task, and independents have no party colour; the
+  rule is to leave them empty rather than guess (Follow-up).
+- 2026-12-07, **`wording.py`: a term glued to a digit is not a word.** The
+  new `/surse/` page lists the SHA-256 of `sociopol-doc-055`, `…2bad349b…`,
+  and the excluded word "bad" matched inside it (`(?<!letter)` let a digit
+  pass). The boundaries now exclude letters **and digits**; a stem still
+  takes trailing letters (possessive, so "fake3" does not match). Test in
+  `test_wording.py`.
+- 2026-12-07, **report text made data-driven** where the backfill made it
+  false: the title ("MVP data"), the sample-of-elections bullet ("one
+  parliamentary election and the two rounds…"), a new "Annulled round"
+  limitation, "Every estimate is preliminary (3 elections or fewer)"
+  (section 9: now the count of `preliminary` rows), "one evaluable house"
+  (sections 10 and 11: now 2 houses), "three elections give the tests too
+  little power", the section 12 limits (graded elections, the behaviour
+  basis, the largest maximum score). Section 12.1 names G1; new section 12.2
+  (default against G1: elections, grade and score, certainty).
+- 2026-12-07, **`reply-check`** (`--build-dir` this build): every house
+  "last notice: no notice / not notified yet", 0 failing, exit 0. With
+  `--publication`: 4 of 4 failing ("never notified"), as expected before the
+  notices.
+- 2026-12-07, **Decision 3: before/after** (MVP-only build at 91137fc against
+  this build; `build/mvp-baseline/trust/scores.csv` and
+  `build/trust/scores.csv`, `sensitivity.csv` variant G1). Certainty is
+  `medium` for N 3 to 5 and `low` below, so it moves nowhere.
+
+  | house | MVP-only: grade, score, N, certainty | this build (default): grade, score, N, certainty | change | G1 (annulled round graded): grade, score, N, certainty |
+  |---|---|---|---|---|
+  | AtlasIntel | C, 66.25, 3, medium | C, 63.75, 3, medium | score −2.50 | D, 44.29, 4, medium |
+  | CURS | F, 37.50, 3, medium | **D**, 45.71, 4, medium | **F → D**, +8.21 | D, 45.31, 5, medium |
+  | Sociopol | D, 46.25, 3, medium | **F**, 38.57, 4, medium | **D → F**, −7.68 | C, 60.94, 5, medium |
+  | Verifield | no grade yet, –, 1, low | no grade yet, –, 1, low | none | no grade yet, –, 2, low |
+
+  Component percentiles (default build; MVP-only in brackets), accuracy /
+  bias / transparency / behaviour / track record: AtlasIntel 100 (100) /
+  100 (100) / 50 (50) / 50 (50) / **0 (50)**; CURS 0 (0) / **50 (0)** /
+  100 (100) / 50 (50) / **75 (50)**; Sociopol 50 (50) / **0 (50)** / 0 (0) /
+  50 (50) / **75 (50)**. Maximum score 75.0 at N = 3, 78.6 at N = 4.
+- 2026-12-07, **changes judged large (flagged for the owner).**
+  1. **CURS F → D and Sociopol D → F (the two swap places).** Two causes:
+     (a) the track record: CURS and Sociopol go to N = 4, AtlasIntel stays at
+     3 (percentiles 75/75/0, from 50/50/50); (b) M-5.1b: both houses' largest
+     consistent deviation is now ADU in ep-2024 (`m̄` +4.17 pp × P for CURS,
+     +4.38 pp for Sociopol), one `few_units` estimate each, of which +3.92 pp
+     is the miss every house shared (`m̄ − b`). A 0.21 pp difference in a
+     mostly-shared miss in one election moves Sociopol from the middle to the
+     bottom of the bias ranking (50 → 0) and CURS from the bottom to the
+     middle. This is the small-pool step the report already warns about, and
+     it is the build the houses would be notified about. In the T-043 grid,
+     Sociopol's F holds in 7 of the 10 variants that give it a grade; B1 (bias
+     over entities with ≥ 2 units, which drops the single-election ADU rows)
+     gives Sociopol D, AtlasIntel D, CURS D; P1 and W1 also give Sociopol D.
+  2. **G1 moves two grades by two steps** (Sociopol F → C, AtlasIntel C → D):
+     with the round graded, Călin Georgescu's `m̄` (−10.3 pp, a shared miss)
+     sets AtlasIntel's M-5.1b, while CURS and Sociopol, whose final polls did
+     not name him, have no row for him (Follow-up on "others"). This is the
+     pattern ADR-0020 described; it supports keeping the round out of the
+     grades (Option D) and is shown in report section 12.2.
+  3. **Provisional label** (Decision 4).
 
 ## Next steps
 - Steps 1-6 coded (not yet tested): config, graded fit, trust scope and G1,

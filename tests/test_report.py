@@ -406,11 +406,15 @@ def test_phase4_sections_state_their_limits_first(real_report: Report) -> None:
     assert "preliminary" in _section(text, "## 9. ").split("**Result.**")[0]
     for heading in ("## 10. ", "## 11. "):
         limits = _section(text, heading).split("**Result.**")[0]
-        assert "one evaluable house" in limits
+        assert re.search(r"\d+ (are evaluable|reach it), in \d+ house", limits), heading
         assert "`insufficient_data`" in limits
     assert "provisional and internal" in _section(text, "## 12. ").split("\n\n")[1]
     assert "### 11.1 Calibration grid" in text
     assert "### 12.1 Sensitivity of the grades" in text
+    # ADR-0020: the annulled round is named in the limits and graded only in variant G1.
+    assert "**Annulled round** (pres-2024-r1" in _section(text, "## 1. ")
+    assert "`pres-2024-r1` is in the descriptive sections" in _section(text, "## 12. ")
+    assert "### 12.2 The annulled round graded (variant G1)" in text
 
 
 def test_baseline_of_the_grid_is_the_commands_own_table(

@@ -865,7 +865,7 @@ The M-3.5 verdicts (`sondaje campaign-accuracy`, ADR-0016) at the T-034 defaults
 
 `b` is empty where it is not identified (`not_identified`: no other house polled the entity in the election).
 
-**Sensitivity to the priors and to `deff` (T-040, S1 to S11).** Read from `build/t070/bayes/prior_sensitivity_summary.csv` (written by `uv run sondaje bayes --sensitivity`; its baseline row matches).
+**Sensitivity to the priors and to `deff` (T-040, S1 to S11).** Read from `build/bayes/prior_sensitivity_summary.csv` (written by `uv run sondaje bayes --sensitivity`; its baseline row matches).
 
 One change at a time from the baseline; `tau_*` are posterior medians (pp); `m excl. 0` / `b excl. 0` count the intervals that exclude 0 and, in brackets, how many of those flags differ from the baseline; the last two columns are the largest change of a posterior mean (pp).
 
@@ -890,7 +890,7 @@ The other 9 variants (S1, S2, S3, S4, S5, S6, S7, S10, S11) move a posterior mea
 
 ## 10. Herding (M-3.4)
 
-**Limits.** 116 (election, house, entity) units have campaign polls (M-3.2, up to 120 days before the vote; "others" is not evaluated). A unit needs at least 5 polls with a market of the other houses and a known sample size (one fewer per extra ballot regime); 17 reach it, in 2 houses (CURS (`curs`), Sociopol (`sociopol`)) and 2 elections (`pres-2024-r1`, `pres-2025-r1`): one evaluable house, so no comparison between houses is possible. 99 units are `insufficient_data` (`below_min_polls` 99); they have no ratio, and none is filled in. Where only the total sample size is published (`n_method = sample_size`), `n` is overstated, the expected variance is understated and the ratio is biased upward. The reference is the market of the other houses, which rests on 3 other houses at most (I-013).
+**Limits.** 116 (election, house, entity) units have campaign polls (M-3.2, up to 120 days before the vote; "others" is not evaluated). A unit needs at least 5 polls with a market of the other houses and a known sample size (one fewer per extra ballot regime); 17 reach it, in 2 houses (CURS (`curs`), Sociopol (`sociopol`)) and 2 elections (`pres-2024-r1`, `pres-2025-r1`). 99 units are `insufficient_data` (`below_min_polls` 99); they have no ratio, and none is filled in. Where only the total sample size is published (`n_method = sample_size`), `n` is overstated, the expected variance is understated and the ratio is biased upward. The reference is the market of the other houses, which rests on 3 other houses at most (I-013).
 
 `ratio` is the observed variance of the house's campaign poll shares over the variance that sampling (with the design effect) and the movement of the other houses' market allow. The flag is `ratio < 0.5`; the 90% interval is reported next to it, not folded in. A low ratio is a statistical pattern (polls varying less than expected); it can come from weighting to fixed targets, smoothing or a stable electorate, and says nothing about a motive ([ADR-0003](../decisions/0003-neutral-language.md)).
 
