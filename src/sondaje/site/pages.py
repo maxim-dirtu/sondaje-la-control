@@ -18,6 +18,9 @@ from sondaje.site import routes, svg
 from sondaje.site.behaviour_view import BehaviourViews
 from sondaje.site.data import ALL_ELECTIONS, OTHERS, SiteData
 from sondaje.site.fmt import Locale
+from sondaje.site.modes import SiteConfig
+from sondaje.site.public_pages import PublicPages
+from sondaje.site.replies_view import ReplyViews
 from sondaje.site.result_first import ResultFirst
 from sondaje.site.sources import (
     ROLE_CROSS_CHECK,
@@ -57,6 +60,10 @@ class Page:
     nav: str
     title: str
     context: dict[str, Any] = field(default_factory=dict)
+    file: str | None = None
+    """Output file relative to the site root, when it is not ``<route>/index.html`` (404)."""
+    sitemap: bool = True
+    """A canonical page of the site: listed in ``sitemap.xml`` and in the route ledger."""
 
 
 def _present(value: Any) -> bool:
@@ -182,7 +189,7 @@ class SourceLinks:
         return Markup("".join(out))
 
 
-class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
+class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPages):
     """Builds the view model of every page of the prototype."""
 
     def __init__(
@@ -192,10 +199,12 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
         *,
         generated: dt.date | None = None,
         fixtures: bool = False,
+        config: SiteConfig | None = None,
     ) -> None:
         self.data = data
         self.t = locale
-        self.generated = generated or dt.date.today()
+        self.config = config or SiteConfig(generated=generated or dt.date.today())
+        self.generated = self.config.generated
         self.fixtures = fixtures
         self.index = SourceIndex(
             data.canonical_polls,
@@ -252,14 +261,24 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
     # --- shared page parts --------------------------------------------------------------------
 
     def base_context(self, links: SourceLinks) -> dict[str, Any]:
-        data, t = self.data, self.t
+        data, t, config = self.data, self.t, self.config
         retrieved = max((v for v in data.canonical_polls.get("retrieved_at", []) if v), default="")
         return {
             "t": t,
             "routes": routes,
             "links": links,
             "fixtures": self.fixtures,
+            "public": config.public,
+            "mode": config.mode,
+            "noindex": False,
             "generated": t.date(self.generated.isoformat()),
+            "data_date": t.date(config.data_date) if config.data_date else "",
+            "data_version": config.data_version,
+            "asset_version": config.data_version or self.generated.isoformat(),
+            "licences": {
+                "code": routes.repository_file("LICENSE"),
+                "data": routes.repository_file("LICENSE-DATA"),
+            },
             "footer": t(
                 "site.footer",
                 polls=len(data.polls),
@@ -603,8 +622,13 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
             yield self.timeline(row["election_id"], row["pollster_id"], row["entity_id"])
         for _, row in data.house_effects.iterrows():
             yield self.final_finding(row["election_id"], row["pollster_id"], row["entity_id"])
+        yield from self.pooled_findings()
+        yield self.compare_picker()
+        for houses in self.comparison_sets():
+            yield self.compare_page(houses)
         yield self.methodology()
         yield self.sources()
+        yield self.journalists()
 
     def _page(
         self, route: str, template: str, nav: str, title: str, links: SourceLinks, **context: Any
@@ -613,14 +637,25 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
         ctx.update(context)
         ctx["page_title"] = title
         ctx["nav"] = nav
+        ctx["route"] = route
+        ctx["canonical"] = self.config.absolute(route)
+        ctx["attribution"] = self.t(
+            "reuse.attribution_text",
+            brand=self.t("site.brand"),
+            title=title,
+            date=ctx["data_date"] or ctx["generated"],
+            url=ctx["canonical"],
+        )
         return Page(route, template, nav, title, ctx)
 
     def redirect(self, route: str, target: str) -> Page:
         """A static redirect (sharing.md §4.1: ``/efecte-de-casa/`` -> the default measure)."""
         links = SourceLinks(self.index, self.t)
-        return self._page(
+        page = self._page(
             route, "redirect.html.j2", "", self.t("nav.heatmap"), links, target=target
         )
+        page.sitemap = False
+        return page
 
     def home(self) -> Page:
         links = SourceLinks(self.index, self.t)
@@ -873,6 +908,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
             cards=cards,
             blocks=blocks,
             overview=self.grade_overview(),
+            compare_route=routes.COMPARE,
         )
 
     def _lead(self, pollster_id: str) -> str:
@@ -1161,6 +1197,9 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews):
             lead_meta=lead_meta,
             grade_info=self.grade_state(pollster_id),
             grade_block=self.grade_block(pollster_id),
+            reply=self.reply_section(pollster_id),
+            reply_line=self.reply_line(pollster_id),
+            compare_with=self.compare_with(pollster_id),
             bias_rows=self.house_bias_rows(pollster_id),
             bias_converged=self.bias_converged(),
             pooled_route=routes.heatmap("final"),

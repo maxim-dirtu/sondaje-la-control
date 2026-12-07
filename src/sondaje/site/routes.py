@@ -20,6 +20,10 @@ FINDINGS = "/constatari/"
 METHODOLOGY = "/metodologie/"
 SOURCES = "/surse/"
 JOURNALISTS = "/pentru-jurnalisti/"
+CORRECTIONS_ANCHOR = "corecturi"
+"""Section of ``/pentru-jurnalisti/`` on corrections and the right of reply (T-053, T-057)."""
+REPLY_ANCHOR = "replica"
+"""Section "the house's reply" (``grade.reply_link``) of a pollster card (T-053 slot spec)."""
 
 MEASURES: tuple[str, ...] = ("final", "campaign")
 """``final``: final polls (M-1.3, M-1.7, M-2.5); ``campaign``: whole campaign (M-3.1, M-3.2)."""
@@ -48,14 +52,24 @@ ENGLISH_KEYWORDS: tuple[str, ...] = (
 """The T-032 keywords replaced by ADR-0015; no generated link may contain one as a segment."""
 
 _SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-_ENTITY = re.compile(r"^_?[a-z0-9]+(-[a-z0-9]+)*$")
-"""Entity IDs of build/ also include the common "others" bucket ``_others`` (M-2.8)."""
+OTHERS = "_others"
+"""The common "others" bucket of ``build/`` (M-2.8): not a registry ID and not a slug."""
+OTHERS_KEYWORD = "altii"
+"""Its path segment (T-052; sharing.md §2 allows only slugs). Reserved: no entity may use it."""
 
 
 def _slug(value: str, kind: str, pattern: re.Pattern[str] = _SLUG) -> str:
     if not pattern.match(value):
         raise ValueError(f"not a valid {kind}: {value!r}")
     return value
+
+
+def _entity(entity_id: str) -> str:
+    if entity_id == OTHERS:
+        return OTHERS_KEYWORD
+    if entity_id == OTHERS_KEYWORD:
+        raise ValueError(f"entity_id {entity_id!r} is reserved for the 'others' bucket")
+    return _slug(entity_id, "entity_id")
 
 
 def _measure(measure: str) -> str:
@@ -85,8 +99,22 @@ def finding(pollster_id: str, entity_id: str, scope: str, measure: str) -> str:
     """One house, one entity, one election (or ``all``), one measure (sharing.md §4.1)."""
     return (
         f"{FINDINGS}{_slug(pollster_id, 'pollster_id')}/"
-        f"{_slug(entity_id, 'entity_id', _ENTITY)}/{_scope(scope)}/{_measure(measure)}/"
+        f"{_entity(entity_id)}/{_scope(scope)}/{_measure(measure)}/"
     )
+
+
+MIN_COMPARE = 2
+MAX_COMPARE = 4
+
+
+def compare(*pollster_ids: str) -> str:
+    """``/comparatie/{p1}/{p2}[/{p3}[/{p4}]]/``: unique IDs in ascending ASCII order (§5)."""
+    ids = [_slug(p, "pollster_id") for p in pollster_ids]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"duplicate pollster_id in a comparison: {ids}")
+    if not MIN_COMPARE <= len(ids) <= MAX_COMPARE:
+        raise ValueError(f"a comparison has {MIN_COMPARE} to {MAX_COMPARE} pollsters: {ids}")
+    return f"{COMPARE}{'/'.join(sorted(ids))}/"
 
 
 def methodology(m_id: str | None = None) -> str:
@@ -100,7 +128,8 @@ def methodology_anchor(m_id: str) -> str:
     return m_id.lower().replace(".", "-")
 
 
-SPEC_URL = "https://github.com/maxim-dirtu/sondaje-la-control/blob/main/docs/METHODOLOGY.md"
+REPOSITORY_URL = "https://github.com/maxim-dirtu/sondaje-la-control"
+SPEC_URL = f"{REPOSITORY_URL}/blob/main/docs/METHODOLOGY.md"
 """The full specification (English) in the public repository; the methodology page links each of
 its sections to the exact heading there."""
 SPEC_HEADINGS: dict[str, str] = {
@@ -142,6 +171,11 @@ against the headings, so a renamed heading fails the tests)."""
 def methodology_spec(m_id: str) -> str:
     """``M-3.5`` -> the URL of that section of METHODOLOGY.md in the public repository."""
     return f"{SPEC_URL}#{SPEC_HEADINGS[m_id]}"
+
+
+def repository_file(path: str) -> str:
+    """A file of the public repository on ``main`` (the licence files, RIGHT_OF_REPLY.md)."""
+    return f"{REPOSITORY_URL}/blob/main/{path}"
 
 
 def source_document(document_id: str) -> str:

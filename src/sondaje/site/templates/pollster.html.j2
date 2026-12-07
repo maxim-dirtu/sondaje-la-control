@@ -20,6 +20,9 @@
   {% if rf_sections | length > 1 %}
   <p class="text-small links-row section-sm">{{ t('pollster.jump') }}: {% for s in rf_sections %}<a href="#{{ s.election_id }}">{{ s.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
   {% endif %}
+  {% if compare_with %}
+  <p class="text-small links-row">{{ t('pollsters.compare_with') }}: {% for label, href in compare_with %}<a href="{{ href }}">{{ label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
 </article>
 
 {% for s in rf_sections %}
@@ -62,7 +65,7 @@
     <tbody>
     {% for r in bias_rows %}
       <tr>
-        <td>{{ party(r.entity, r.swatch) }}{% if r.few %}<br><span class="tag tag--few">{{ t('pooled.few_units') }}</span>{% endif %}</td>
+        <td>{% if r.cell.href %}<a href="{{ r.cell.href }}">{{ party(r.entity, r.swatch) }}</a>{% else %}{{ party(r.entity, r.swatch) }}{% endif %}{% if r.few %}<br><span class="tag tag--few">{{ t('pooled.few_units') }}</span>{% endif %}</td>
         <td class="num">{{ r.n }}</td>
         <td class="num heat {{ r.cell.css }}" title="{{ r.cell.title }}">{{ r.cell.value }}{% if r.cell.small %}<small>{{ r.cell.small }}</small>{% endif %}{% if r.cell.p %}<small>{{ r.cell.p }}</small>{% endif %}</td>
         <td class="num subtle">{{ r.b }}<br><span class="text-small">{{ r.b_interval }}</span></td>
@@ -123,8 +126,9 @@
     {{ grade(grade_block.grade, small=True) }}
   </div>
   <aside class="callout callout--preliminary section-sm">
-    <p class="callout__title">{{ t('grade.internal_title') }}</p>
-    <p>{{ grade_block.grade.internal_long }}</p>
+    <p class="callout__title">{{ grade_block.grade.callout_title }}</p>
+    <p>{{ grade_block.grade.callout_body }}</p>
+    {% if reply_line %}<p>{{ reply_line }}{% if reply %} <a href="#{{ reply.anchor }}">{{ t('grade.reply_link') }}</a>{% endif %}</p>{% endif %}
   </aside>
   {% if grade_block.lines %}
   <ul class="explain section-sm">
@@ -142,6 +146,34 @@
   {% endif %}
   <p class="text-small links-row">{{ t('pollster.links') }}: <a href="{{ routes.POLLSTERS }}#nota">{{ t('pollster.grade_overview_link') }}</a> · <a href="{{ routes.methodology('M-5.2') }}">{{ t('pollster.grade_method_link') }}</a></p>
 </section>
+
+{% if reply %}
+{% macro reply_item(r) -%}
+<div class="reply" data-reply="{{ r.status }}">
+  <p>{{ r.line }}</p>
+  {% if r.text %}
+  {% if r.answer %}<h3 class="chart-title section-sm">{{ t('reply.objection_title') }}</h3>{% endif %}
+  <blockquote class="reply-text">{{ r.text }}</blockquote>
+  {% endif %}
+  {% if r.answer %}
+  <h3 class="chart-title section-sm">{{ r.answer_title }}</h3>
+  <div class="reply-answer">{{ r.answer }}</div>
+  {% endif %}
+  {% if r.link %}<p class="text-small"><a href="{{ r.link }}" rel="noopener noreferrer">{{ r.link_label }} &#8599;</a></p>{% endif %}
+</div>
+{%- endmacro %}
+<section class="card section" id="{{ reply.anchor }}" aria-labelledby="h-reply">
+  <h2 class="card__title" id="h-reply">{{ t('grade.reply_link') }}</h2>
+  {% if reply.current %}{{ reply_item(reply.current) }}{% endif %}
+  {% if reply.earlier %}
+  <details class="disclosure section-sm">
+    <summary>{{ t('reply.earlier') }}</summary>
+    <div class="disclosure__body">{% for r in reply.earlier %}{{ reply_item(r) }}{% endfor %}</div>
+  </details>
+  {% endif %}
+  <p class="text-small links-row"><a href="{{ reply.procedure }}">{{ t('reply.how') }}</a></p>
+</section>
+{% endif %}
 
 <section class="section" aria-labelledby="h-secondary">
 <h2 class="section-title" id="h-secondary">{{ t('pollster.secondary_title') }}</h2>
@@ -219,8 +251,8 @@
         <p class="muted text-small">{{ t('pollster.campaign_chart_caption', days=campaign_days) }}</p>
         {{ s.campaign.chart }}
         <div class="legend">
-          <span class="legend__item"><span class="legend__swatch" style="background:var(--color-over)"></span>{{ t('pollster.legend_clear') }}</span>
-          <span class="legend__item"><span class="legend__swatch" style="background:var(--color-surface);border:1.5px solid var(--color-under)"></span>{{ t('pollster.legend_ns') }}</span>
+          <span class="legend__item"><span class="legend__swatch legend__swatch--clear"></span>{{ t('pollster.legend_clear') }}</span>
+          <span class="legend__item"><span class="legend__swatch legend__swatch--ns-under"></span>{{ t('pollster.legend_ns') }}</span>
           <span class="legend__item">{{ t('pollster.legend_ci') }}</span>
         </div>
       {% else %}

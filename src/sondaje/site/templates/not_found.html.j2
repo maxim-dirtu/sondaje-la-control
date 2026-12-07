@@ -1,0 +1,11 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<div class="page-head notice-page">
+  <h1>{{ t('notfound.title') }}</h1>
+  <p class="question">{{ t('notfound.body') }}</p>
+</div>
+<ul class="links-row" id="comparatie-ids" data-pollsters="{{ pollster_ids }}" data-compare="{{ routes.COMPARE }}">
+  {% for label, href in indexes %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}
+</ul>
+{% endblock %}
+{% block scripts %}<script src="/assets/404.js?v={{ asset_version }}" defer></script>{% endblock %}

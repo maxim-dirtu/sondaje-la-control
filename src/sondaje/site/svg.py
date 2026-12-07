@@ -107,7 +107,7 @@ def diverging_bars(
         if row.swatch:
             parts.append(
                 f'<rect x="0" y="{y + 2}" width="10" height="10" rx="2" class="swatch" '
-                f'style="fill:{escape(row.swatch)}"/>'
+                f'fill="{escape(row.swatch)}"/>'
             )
         parts.append(f'<text x="16" y="{y + 11}" class="t-label">{escape(row.label)}</text>')
         if row.value is None:
@@ -276,7 +276,7 @@ def target_plot(
         if row.swatch:
             parts.append(
                 f'<rect x="0" y="{y0 + 8}" width="10" height="10" rx="2" class="swatch" '
-                f'style="fill:{escape(row.swatch)}"/>'
+                f'fill="{escape(row.swatch)}"/>'
             )
         parts.append(f'<text x="16" y="{y0 + 17}" class="t-label">{escape(row.label)}</text>')
         parts.append(f'<text x="16" y="{y0 + 33}">{escape(row.sublabel)}</text>')

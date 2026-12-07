@@ -139,10 +139,14 @@ class TrustViews:
         t = self.t
         row = self.score_row(pollster_id)
         name = self.house_label(pollster_id)
+        public = self.config.public
         base = {
             "letter": "",
-            "internal": t("grade.internal"),
-            "internal_long": t("grade.internal_long"),
+            # Pre-launch mode only: the "uz intern" tag (ADR-0019 D4); public mode drops it (Q4).
+            "internal": "" if public else t("grade.internal"),
+            "internal_long": "" if public else t("grade.internal_long"),
+            "callout_title": t("grade.public_title") if public else t("grade.internal_title"),
+            "callout_body": t("grade.public_long") if public else t("grade.internal_long"),
             "provisional": False,
             "certainty": "",
             "certainty_label": "",
@@ -650,6 +654,10 @@ class TrustViews:
                 "value": t("common.na"),
                 "title": t("pooled.cell_none"),
             }
+        # Every bias.csv row has its pooled single-finding page (sharing.md §4.1, T-052).
+        empty["href"] = routes.finding(
+            str(row["pollster_id"]), str(row["lean_id"]), routes.SCOPE_ALL, "final"
+        )
         status = str(row["status"])
         if status not in ESTIMATED or _f(row["m_mean"]) is None:
             reason = self.reason_text(row["reason"]) or self.reason_text(status)

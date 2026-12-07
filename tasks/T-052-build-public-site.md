@@ -182,7 +182,16 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
       route changes; tests; accessibility and performance results; Outcome.
 
 ### Next steps
-Step 1 (modes) is next.
+- Done (commit "modes, routes, replies, host files"): steps 1–5 and most of 7
+  (modes, `SiteConfig`, `--mode`/`--origin`/`--placeholder`/`--ledger`/
+  `--record-routes`, `pipeline --site-mode/--site-origin`; public grade
+  display; `#replica` section; `_redirects`/`_headers`/`robots.txt`/
+  `sitemap.xml`/`404.html`+`404.js`; `altii`; pooled findings; comparisons
+  and picker; `/pentru-jurnalisti/` slot; ledger + notice pages; inline
+  styles removed; LICENSE, LICENSE-DATA; footer attribution).
+- Next: tests for T-052 (`tests/test_site_public.py`); `sondaje site-check`
+  (links, third party, a11y automated, budgets); deploy workflow; docs
+  (`docs/ux/site.md`, deploy.md, sharing.md); browser pass; Outcome.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

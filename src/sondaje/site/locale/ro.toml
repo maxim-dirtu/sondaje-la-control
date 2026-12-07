@@ -49,6 +49,15 @@ right_of_reply = "Institutele analizate primesc aceste rezultate înainte de pub
 # Public mode (T-053 adds the link to the reply record).
 right_of_reply_public = "Înainte de publicare, institutele analizate au primit aceste rezultate și au avut drept la replică."
 right_of_reply_link = "Dreptul la replică: procedura și răspunsurile institutelor"
+# Every page (T-052): the data date and version (sharing.md §9), the attribution string
+# (reuse.attribution_text, sharing.md §10.2) and the licences (ADR-0014).
+data_version = "Versiunea datelor: {version}"
+skip_link = "Salt la conținut"
+attribution_label = "Cum citați această pagină:"
+licence = "Datele și graficele sunt sub licența CC BY 4.0, codul sub licența MIT."
+licence_data_link = "Licența datelor (CC BY 4.0)"
+licence_code_link = "Licența codului (MIT)"
+about_link = "Despre proiect, corecturi și dreptul la replică"
 
 [nav]
 label = "Principal"
@@ -260,6 +269,8 @@ read_body = "„Eroare medie” este media diferențelor, în puncte procentuale
 
 [pollsters]
 final_in = "Sondaj final la {n} din {total} alegeri"
+compare_with = "Comparați cu"
+compare_link = "Comparați două sau mai multe institute"
 
 [pollster]
 eyebrow = "Fișa institutului"
@@ -824,6 +835,63 @@ open = "Perioada de replică pentru aceste rezultate este deschisă până la {d
 no_reply = "Nu am primit un răspuns până la {deadline}. Lipsa unui răspuns nu înseamnă că institutul este de acord cu rezultatele. O declarație trimisă mai târziu se publică aici, conform procedurii dreptului la replică."
 earlier = "Răspunsuri la versiuni anterioare ale rezultatelor"
 how = "Cum funcționează dreptul la replică"
+
+# --- T-052: the pages of the URL scheme that the prototype did not have (sharing.md §4.1), the
+# 404 page, the notice of a retired URL (sharing.md §2), and the slot page /pentru-jurnalisti/
+# (its full text is T-057's).
+
+[compare]
+eyebrow = "Comparație"
+picker_title = "Comparați institutele"
+picker_question = "Cum arată două, trei sau patru institute puse alături, alegere cu alegere?"
+picker_conclusion = "Fiecare comparație pune alături sondajele finale și verdictele din campanie ale institutelor alese, față de rezultatul oficial. Sunt {n:de} comparații posibile între {houses:de} institute."
+picker_size = "Câte {k} institute"
+title = "Comparație: {houses}"
+question = "Cât de aproape de rezultat au fost sondajele acestor institute, la aceleași alegeri?"
+conclusion = "{houses}, alegere cu alegere: eroarea medie a sondajului final și verdictele din campanie, față de rezultatul oficial. Eroarea sondajului final nu are încă un interval de încredere."
+col_verdicts = "Verdictele din campanie, pe partide"
+verdict_count = "{label}: {n}"
+not_here = "fără sondaje la această alegere"
+none_here = "Niciunul dintre aceste institute nu are sondaje la această alegere."
+cards = "Fișele institutelor"
+picker_link = "Alte comparații"
+
+[pooled_finding]
+eyebrow = "Constatare pe toate alegerile"
+none = "Pentru această pereche institut–partid nu există o estimare pe mai multe alegeri: {reason}."
+per_election_title = "Alegere cu alegere"
+per_election_caption = "Pentru fiecare alegere: eroarea sondajului final față de rezultat, așa cum a fost măsurată (fără interval), abaterea estimată de model la acea alegere, cu intervalul de 90%, și greșeala comună a tuturor institutelor (γ). Abaterea medie de mai sus pune laolaltă aceste alegeri."
+col_error = "Eroarea sondajului final (p.p.)"
+col_m = "Abaterea estimată (interval de 90%)"
+col_gamma = "Greșeala comună (γ)"
+b_title = "Context: partea proprie a institutului (b)"
+b_body = "{value} p.p. (interval de 90%: {interval}). Este abaterea medie fără greșeala comună, deci se compară, de fapt, cu celelalte institute, nu cu rezultatul."
+b_none = "Partea proprie a institutului nu are o estimare: {reason}."
+link_grid = "Toate perechile institut–partid"
+
+[notfound]
+title = "Pagina nu există"
+body = "Nu există nicio pagină la această adresă. Porniți de la una dintre paginile de mai jos."
+
+[retired]
+title = "Pagina nu mai este publicată"
+body = "Constatarea de la această adresă a fost retrasă sau corectată la o actualizare a datelor. Adresa nu va fi folosită pentru altceva."
+changes_link = "Cum actualizăm datele"
+
+[journalists]
+eyebrow = "Pentru jurnaliști"
+title = "Despre proiect, corecturi și licență"
+about_title = "Despre proiect"
+about_body = "Sondaje la Control compară sondajele de opinie din România cu rezultatele oficiale ale alegerilor. Toate cifrele de pe site sunt calculate din datele și codul publice ale proiectului."
+source_link = "Datele și codul proiectului (depozitul public)"
+corrections_title = "Corecturi și dreptul la replică"
+corrections_body = "Înainte de publicare, fiecare institut analizat primește rezultatele sale și poate răspunde. Un răspuns se publică pe fișa institutului, cu textul trimis de institut, fără modificări."
+corrections_list = "Fișe cu răspunsul institutului:"
+corrections_none = "Niciun răspuns publicat deocamdată."
+procedure_link = "Procedura dreptului la replică (document în limba engleză)"
+report_link = "Semnalați o greșeală în date (depozitul public)"
+licence_title = "Licență și citare"
+cite_body = "Subsolul fiecărei pagini are textul de citare, cu data datelor și adresa paginii."
 
 [component]
 relative_accuracy = "Apropierea de rezultat"
