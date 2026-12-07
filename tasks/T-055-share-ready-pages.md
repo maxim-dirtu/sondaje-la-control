@@ -329,6 +329,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   `constatari/atlasintel/calin-georgescu/pres-2024-r1/campanie/og.png`
   shows the hedge, "(anulat)", −14,3 p.p. with its 90% interval and the
   "tur anulat" band. Merge order: #67 (T-070), #68 (T-057), then this PR.
+- 2026-12-07 (coordinator), **owner decisions on PR #69:** grades appear on
+  the card previews at launch, always as "Notă provizorie X · certitudine
+  Y" (T-054 can still withhold them with `--withhold-grade-previews`); the
+  other defaults stand (image cache, the state designs, system fonts on the
+  pages, the new copy as written, reviewed by T-054 stage 2).
 
 ## Outcome
 **Status: review.**
