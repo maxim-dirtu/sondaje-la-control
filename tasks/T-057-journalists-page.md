@@ -215,6 +215,13 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   mode shows the banner and the changelog table with the single "Lansare"
   row ("în pregătire"). Throw-away merge with T-070: 912 passed, no
   conflicts, report unchanged, scans clean.
+- 2026-12-07 (coordinator), **owner decisions on PR #68:** the 7-day answer
+  and 14-day correction commitments are approved; the other defaults stand
+  (`#modificari` section, the three example pages, the short citation for
+  radio and TV). **Contact: the owner wants a project email address as
+  well as GitHub issues** (this replaces the issues-only decision on PR
+  #64). The address does not exist yet, so the page merges with issues
+  only; adding the address is a small follow-up once the owner sends it.
 
 ## Outcome
 **Status: review.** The three decisions use their defaults (owner away);
