@@ -334,8 +334,9 @@ round follows ADR-0020 Option D.
 | Docs | METHODOLOGY M-4.4 (graded fit), M-5.2, M-5.5, tunable parameters; AGENTS.md §8; site.md; copy-guidelines | |
 | Tests | the annulled round in every descriptive output and in no M-5 input (real data); scope and G1 by hand; provisional rule; wording digits; pinned outputs updated | `tests/test_trust.py`, `test_report.py`, `test_site.py`, `test_wording.py`, `test_metrics_*` |
 
-**Key commits:** 4c88f40 (pick-up), a0c14e0 (scope, fit, trust, status,
-notices, stale rows), 293c840 (tests, report, docs), 4422fab (Log, report).
+**Key commits** (after the rebase on 30ed4e6): f0ede3e (pick-up), 232b1c4
+(scope, fit, trust, status, notices, stale rows), 9ee5985 (tests, report,
+docs), fa45f15 (Log, report), then the Outcome.
 
 **Verification:** `uv sync; uv run pytest; uv run ruff check .; uv run ruff
 format --check .; uv run sondaje validate --against main` (results in the
