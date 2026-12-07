@@ -924,17 +924,34 @@ def compute_bayes(
     attribution: str = "nominated",
     nominations: pd.DataFrame | None = None,
     common_miss: pd.DataFrame | None = None,
+    graded_only: bool = False,
 ) -> BayesResult:
     """M-4.4 from the T-021 error metrics: :func:`bayes_inputs`, then :func:`estimate`.
 
     Implements METHODOLOGY M-4.4. ``sigma_i`` is the M-4.1 ``se`` of
-    :func:`sondaje.stats.significance.poll_z_scores` with ``config.deff``.
+    :func:`sondaje.stats.significance.poll_z_scores` with ``config.deff``. With ``graded_only``
+    the model is fitted on the units of the elections that count for the grades
+    (``config.graded_elections``, ADR-0020): the fit whose ``m̄`` feeds M-5.1b.
     """
     config = config or MethodologyConfig()
     units = bayes_inputs(poll_z_scores(metrics, config), nominations, attribution)
+    if graded_only:
+        units = units[units["election_id"].map(config.in_graded)].reset_index(drop=True)
     return estimate(
         units, settings, deff=config.deff, attribution=attribution, common_miss=common_miss
     )
+
+
+GRADED_SUBDIR = "graded"
+"""Subdirectory of the ``bayes`` output with the fit on ``graded_elections`` only (ADR-0020):
+the tables ``sondaje trust`` reads for M-5.1b."""
+
+
+def needs_graded_fit(metrics: ErrorMetrics, config: MethodologyConfig) -> bool:
+    """Whether a final poll of an election outside ``config.graded_elections`` enters the model
+    (otherwise the graded fit is the descriptive fit)."""
+    finals = metrics.final_polls
+    return bool((~finals["election_id"].map(config.in_graded)).any()) if len(finals) else False
 
 
 # --- Prior sensitivity (T-040 D-2) ----------------------------------------------------------
@@ -1138,7 +1155,9 @@ def register(subparsers: "Subparsers") -> None:
             "expected error against the official result m = b + gamma (primary), the house term "
             "b net of the common miss, and the common miss gamma, each with a 90% credible "
             "interval and sign probabilities. Writes bias.csv, election_miss.csv, "
-            "house_election_error.csv, diagnostics.csv and units.csv; with --sensitivity also "
+            "house_election_error.csv, diagnostics.csv and units.csv, and the same tables of "
+            "the fit on the graded elections only (graded_elections, ADR-0020) under graded/, "
+            "which sondaje trust reads; with --sensitivity also "
             "prior_sensitivity.csv and prior_sensitivity_summary.csv."
         ),
     )
@@ -1207,6 +1226,17 @@ def run(args: argparse.Namespace) -> int:
             nominations=prepared.nominations,
             common_miss=analyze(prepared).common,
         )
+        graded = result
+        if needs_graded_fit(metrics, prepared.config):
+            graded = compute_bayes(
+                metrics,
+                prepared.config,
+                settings,
+                attribution=args.attribution,
+                nominations=prepared.nominations,
+                common_miss=analyze(prepared).common,
+                graded_only=True,
+            )
         sensitivity = None
         if args.sensitivity:
             sensitivity = prior_sensitivity(
@@ -1221,6 +1251,12 @@ def run(args: argparse.Namespace) -> int:
         return 1
     out.write(summarize(result))
     paths = write_outputs(result, args.output)
+    paths += write_outputs(graded, args.output / GRADED_SUBDIR)
+    if graded is not result:
+        out.write(
+            f"\nGraded fit (graded_elections only, ADR-0020; read by sondaje trust): "
+            f"{len(graded.bias)} (house, entity) rows, converged {graded.converged}.\n"
+        )
     if sensitivity is not None:
         detail, summary = sensitivity
         detail.to_csv(args.output / "prior_sensitivity.csv", index=False)

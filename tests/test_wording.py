@@ -22,6 +22,9 @@ def test_stems_words_and_phrases_match_whole_romanian_words(excluded) -> None:
     assert _found(excluded, "comandat de un partid") == []
     # A diacritic is a letter: "înșelător" is one word, found by its stem.
     assert _found(excluded, "un rezultat înșelător") == ["înșelător"]
+    # A term glued to digits is part of a hash or an ID, not a word (T-070).
+    assert _found(excluded, "SHA-256 54a1fc2bad349b, fake3") == []
+    assert _found(excluded, "bad, 3 fake") == ["bad", "fake"]
 
 
 def test_languages_placeholders_and_tags(excluded) -> None:

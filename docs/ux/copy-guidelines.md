@@ -241,7 +241,8 @@ assert not hits, wording.describe(hits)
   always carries "(anulat)" ("Prezidențiale 2024, turul 1 (anulat)",
   `election_names.presidential_annulled`). Wherever it appears, the notice
   states who annulled it and that the reference is the official count of
-  the votes cast (`caveat_band.annulled`; the full notice is T-070's). Copy
+  the votes cast (`caveat_band.annulled`; on its election page the full
+  notice `election.annulled_notice`, T-070). Copy
   says nothing about candidates or the campaign beyond the Court's own
   words, and a house's error on this round is a deviation from the count,
   not a finding about the annulment.

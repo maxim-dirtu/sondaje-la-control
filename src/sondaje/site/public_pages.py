@@ -152,6 +152,9 @@ class PublicPages:
             cell=cell,
             b_text=b_text,
             per_election=per_election,
+            annulled_notice=t("pooled_finding.annulled")
+            if any(self.annulled_caveat(str(e)) for e in errors["election_id"])
+            else "",
             grid_route=routes.heatmap("final"),
         )
 

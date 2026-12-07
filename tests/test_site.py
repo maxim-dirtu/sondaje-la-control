@@ -1190,7 +1190,9 @@ def test_leaderboard_lists_grades_by_stored_score_then_unranked(built, site_data
     _, site_dir = built
     ro = Locale.load()
     html = _page(site_dir, routes.POLLSTERS)
-    assert ro("leaderboard.finding", elections=len(site_data.election_ids)) in html
+    graded_elections = [e for e in site_data.election_ids if site_data.config.in_graded(e)]
+    assert len(graded_elections) == len(site_data.election_ids) - 1  # ADR-0020: pres-2024-r1
+    assert ro("leaderboard.finding", elections=len(graded_elections)) in html
     section = html.split('id="nota"', 1)[1].split("</table>", 1)[0]
     scores = site_data.trust_scores
     graded = scores[scores["grade_status"] == "graded"].sort_values("score", ascending=False)
