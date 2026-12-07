@@ -1052,12 +1052,12 @@ def _limitations(report: Report) -> list[str]:
     n_tested = int((tests["status"] == STATUS_TESTED).sum())
     two_house = sets[sets["n_houses"] == 2]["election_id"].tolist()
     head_to_head = sets[sets["k_common"] == 2]["election_id"].tolist()
+    annulled = sorted(set(polls.loc[polls["election_status"] == "annulled", "election_id"]))
     lines = [
-        f"**Sample of elections.** {len(elections)} elections ({', '.join(elections)}): one "
-        "parliamentary election and the two rounds of one presidential election. The two "
-        "rounds are two weeks apart and polled by the same houses, so their errors are "
-        "unlikely to be independent; they still count as separate units (M-1.6, owner decision "
-        "2026-11-28).",
+        f"**Sample of elections.** {len(elections)} elections ({', '.join(elections)}). Each "
+        "round of a presidential election counts as a separate unit (M-1.6, owner decision "
+        "2026-11-28), although two rounds of one election are two weeks apart and polled by "
+        "the same houses, so their errors are unlikely to be independent.",
         f"**Houses.** {len(houses)} pollsters ({', '.join(houses)}; ADR-0012). Houses with a "
         f"final poll per election: {per_election}. A house effect is measured against the other "
         "houses of the dataset only (M-2.8, I-013), so it is relative to 1 to 3 other houses, "
@@ -1082,6 +1082,17 @@ def _limitations(report: Report) -> list[str]:
         "two-sided sign test cannot give a p-value below 0.25, and a t-test has 2 degrees of "
         "freedom. Benjamini-Hochberg q-values are shown next to the p-values.",
     ]
+    if annulled:
+        lines.append(
+            f"**Annulled round** ({', '.join(annulled)}; registry status `annulled`): the "
+            "Constitutional Court annulled the whole 2024 presidential electoral process "
+            "(decision no. 32 of 6 December 2024). Its polls are compared with the official "
+            "count of the votes cast, as for any round, and it is in every descriptive section; "
+            "it is in no input of the trust score of section 12 (`graded_elections`, "
+            "[ADR-0020](../decisions/0020-annulled-election-in-analysis.md)), whose variant G1 "
+            "grades it. A house's error on it is a deviation from the count, not a finding "
+            "about the annulment."
+        )
     if two_house:
         lines.append(
             f"**Two-house elections** ({', '.join(two_house)}): {TWO_HOUSE_NOTE} They stay in "
@@ -1380,7 +1391,7 @@ def _section_significance(report: Report) -> str:
         out.write(_md_table(table, formats))
         out.write(
             "\nA p-value or q-value above 0.05 means the house effects are consistent with "
-            "sampling noise or that three elections give the tests too little power; it is "
+            "sampling noise or that so few elections give the tests too little power; it is "
             "not evidence of no lean.\n"
         )
     return out.getvalue()
@@ -1593,7 +1604,7 @@ def _section_test_stability(report: Report) -> str:
 def render_markdown(report: Report) -> str:
     """The Markdown summary (``docs/reports/first-analysis.md``)."""
     out = io.StringIO()
-    out.write("# First analysis report: pollster accuracy and house effects (MVP data)\n\n")
+    out.write("# First analysis report: pollster accuracy and house effects\n\n")
     out.write(
         "> Generated from `data/` by `uv run sondaje report --summary "
         "docs/reports/first-analysis.md` (T-025, T-046). Do not edit by hand: change the data or "

@@ -402,7 +402,16 @@ class TrustViews:
                 max=t.number(score["max_score"], 0),
             )
         if code == "provisional":
-            return t("explain.provisional", max_n=self.trust_setting("provisional_max_elections"))
+            max_n = self.trust_setting("provisional_max_elections")
+            scores = self.data.trust_scores
+            if scores["n_elections"].astype(float).max() <= float(max_n or 0):
+                return t("explain.provisional", max_n=max_n)
+            # T-070: a house above max_n stays provisional while the weights are unvalidated.
+            n = int(score["n_elections"]) if score is not None else 0
+            return t(
+                "explain.provisional_unvalidated",
+                n=t.count(n, "common.elections_one", "common.elections_many"),
+            )
         if code == "few_houses" and score is not None:
             return t("explain.few_houses", pool=int(float(score["pool_size"])))
         if code == "unverified_polls":

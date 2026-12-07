@@ -97,8 +97,10 @@ POLL_COLUMNS: tuple[str, ...] = (
     "n",
     "n_method",
     "k",
+    "election_status",
 )
-"""Columns of :attr:`Prepared.polls`, in order."""
+"""Columns of :attr:`Prepared.polls`, in order. `election_status` is the registry `status`
+(`held`, `annulled`; ADR-0020): an annulled round is descriptive only, outside the grades."""
 
 ROW_COLUMNS: tuple[str, ...] = (
     "poll_id",
@@ -127,6 +129,7 @@ ROW_COLUMNS: tuple[str, ...] = (
     "in_window",
     "final_poll",
     "exclusion_reason",
+    "election_status",
 )
 """Columns of :attr:`Prepared.rows`, in order."""
 
@@ -193,6 +196,8 @@ class _Election:
     election_id: str
     election_type: str
     election_date: dt.date
+    status: str = ""
+    """The registry ``status`` (``held``, ``annulled``; ADR-0020)."""
     result_shares: dict[str, dict[str, float]] = field(default_factory=dict)
     """scope → contestant → ``r`` in [0, 1] (M-1.4)."""
     mapping: dict[str, tuple[str, str | None]] = field(default_factory=dict)
@@ -253,6 +258,7 @@ def _elections(dataset: Dataset, config: MethodologyConfig) -> dict[str, _Electi
             election_id=election_id,
             election_type=row.get_str("election_type") or "",
             election_date=election_date,
+            status=row.get_str("status") or "",
             result_shares=_result_shares(dataset, election_id),
         )
         for map_row in dataset.election_rows(election_id, "entity_map"):
@@ -438,6 +444,7 @@ def _prepare_poll(
         "n": n,
         "n_method": n_method,
         "k": 0,
+        "election_status": election.status,
     }
     result = election.result_shares.get(scope)
     if not result:

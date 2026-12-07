@@ -602,7 +602,10 @@ sensitivity option).
 
 **Conventions (T-040).** Implemented by `sondaje.stats.bayes`, command
 `sondaje bayes`, outputs in `build/bayes/` (`bias.csv`,
-`house_election_error.csv`, `election_miss.csv`, `diagnostics.csv`). The
+`house_election_error.csv`, `election_miss.csv`, `diagnostics.csv`), fitted
+on every analysed election, and the same tables of a second fit on the
+`graded_elections` only in `build/bayes/graded/`, which M-5.1b reads (M-5.5,
+ADR-0020). The
 options and reasons are in the T-040 Log (D-1 to D-7).
 - **Units.** The final poll of each (house, election) (M-1.3, M-1.6), each
   named entity with its own M-2.1 row and `σ_i` = the M-4.1 `se`
@@ -699,7 +702,10 @@ Each component is converted to a 0–100 percentile among the houses rated.
 
 ### M-5.2 Shrinkage and certainty
 `score = (N · raw + N0 · 50) / (N + N0)`, where `N` is the number of elections
-covered and `N0 = 3`.
+covered and `N0 = 3`. Only the elections of `graded_elections` count
+([ADR-0020](decisions/0020-annulled-election-in-analysis.md); M-5.5): an
+election analysed but outside it (the annulled `pres-2024-r1`) adds nothing to
+`N`.
 The certainty level is *low* when N < 3, *medium* when 3 ≤ N < 6, and *high*
 when N ≥ 6.
 Grades: A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, F < 40 (± modifiers, defined later).
@@ -707,6 +713,8 @@ Grades: A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, F < 40 (± modifiers, defined la
 uncertainty are still shown. While every pollster has N ≤ 3 (the MVP), grades
 are labelled **provisional**. With N = 3 and N0 = 3 the maximum score is 75,
 so grade A cannot be reached yet ([ADR-0010](decisions/0010-grades-and-card-framing.md)).
+A grade on more elections stays **provisional** while the weights are not
+validated out of sample (M-5.4); today every grade is provisional (T-070).
 
 ### M-5.3 Transparency checklist
 Each item scores 1 if published for the poll: sample size, fieldwork dates,
@@ -726,6 +734,18 @@ The weights must be validated out-of-sample: score computed on elections before
 Implemented by `sondaje.metrics.trust`, command `sondaje trust`, outputs in
 `build/trust/`. The options and reasons are in the T-043 Log (D-1 to D-11).
 The inputs are read from the upstream tables; nothing is recomputed.
+- **Grade scope** ([ADR-0020](decisions/0020-annulled-election-in-analysis.md),
+  T-070): every input of the score keeps only the elections of
+  `graded_elections` (a subset of `analysis_elections`; tunable parameters):
+  the final polls (`N`, M-5.1e), the M-5.1a `RA` values, the M-3.3 and M-3.4
+  units and the polls of M-5.1c and M-5.1d, and the M-4.4 fit whose `m̄`
+  feeds M-5.1b, which `sondaje bayes` fits a second time on those elections
+  only (`build/bayes/graded/`). An analysed election outside the list (the
+  annulled `pres-2024-r1`) is in every descriptive metric (M-2, M-3, M-4 and
+  the M-4.4 fit in `build/bayes/`) and in no input of the score. The
+  sensitivity variant G1 grades every analysed election (the fit on all of
+  them, `build/bayes/`) and reports each house's grade, score, `N` and
+  certainty next to the default.
 - **Elections covered `N`:** elections with a final poll (M-1.3, ADR-0010),
   for the shrinkage, the grade, the certainty and M-5.1e.
 - **Percentile:** among the houses with `N ≥ 3` whose component has a value;
@@ -809,6 +829,8 @@ T-020 task Log.
 | `common_min_houses` | 3 | M-3.5 | T-034 |
 | `accuracy_regimes` | final_ballot | M-3.5 | T-034; T-036 sensitivity `all`: 3 new verdicts, none changes |
 | `N0` | 3 | M-5.2 | T-043 |
+| `analysis_elections` | `parl-2024-cd`, `pres-2025-r1`, `pres-2025-r2`, `ep-2024`, `pres-2024-r1` | M-1, all outputs | T-061 (scope switch), T-070 (the 2024 backfill); an election in `data/` outside it is in no output |
+| `graded_elections` | `analysis_elections` without `pres-2024-r1` | M-5.2, M-5.5 | ADR-0020, T-070 (sensitivity: variant G1, every analysed election graded) |
 | priors of `τ_b`, `τ_γ`, `τ_ε` | HalfNormal(5 pp) each, truncated at `tau_max` = 30 pp | M-4.4 | T-040 (sensitivity: half-normal 2.5 and 10, half-Cauchy 2.5, uniform, `τ_ε = 0`) |
 | `min_units` (bias model) | 1 (`few_units` at 1) | M-4.4 | T-040 |
 | bias-model grid and fit checks | 64 cells per axis; edge mass ≤ 0.01; grid change ≤ 0.05 pp | M-4.4 | T-040 |

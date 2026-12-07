@@ -34,14 +34,29 @@ DEFAULT_TRUST_WEIGHTS: dict[str, float] = {
 MVP_ELECTIONS: tuple[str, ...] = ("parl-2024-cd", "pres-2025-r1", "pres-2025-r2")
 """The elections of the MVP analysis (ADR-0007)."""
 
-DEFAULT_ANALYSIS_ELECTIONS: tuple[str, ...] | None = MVP_ELECTIONS
+ANALYSIS_ELECTIONS: tuple[str, ...] = (*MVP_ELECTIONS, "ep-2024", "pres-2024-r1")
+"""The elections of the analysis: the MVP and the 2024 backfill (T-061, T-070)."""
+
+GRADED_ELECTIONS: tuple[str, ...] = (*MVP_ELECTIONS, "ep-2024")
+"""The elections the grades use (ADR-0020, T-070): :data:`ANALYSIS_ELECTIONS` without the
+annulled round ``pres-2024-r1``, which is descriptive only."""
+
+DEFAULT_ANALYSIS_ELECTIONS: tuple[str, ...] | None = ANALYSIS_ELECTIONS
 """Default of :attr:`MethodologyConfig.analysis_elections` (T-061), read when a config is
 created. ``None`` means every registered election; the test suite uses it for its fictitious
 elections (``tests/conftest.py``)."""
 
+DEFAULT_GRADED_ELECTIONS: tuple[str, ...] | None = GRADED_ELECTIONS
+"""Default of :attr:`MethodologyConfig.graded_elections` (T-070), read when a config is
+created. ``None`` means every election of the analysis scope (the test suite's default)."""
+
 
 def _default_analysis_elections() -> tuple[str, ...] | None:
     return DEFAULT_ANALYSIS_ELECTIONS
+
+
+def _default_graded_elections() -> tuple[str, ...] | None:
+    return DEFAULT_GRADED_ELECTIONS
 
 
 @dataclass(frozen=True)
@@ -83,13 +98,25 @@ class MethodologyConfig:
     """M-5.1: component weights of the trust score."""
     analysis_elections: tuple[str, ...] | None = field(default_factory=_default_analysis_elections)
     """Analysis scope (T-061): the registered elections that the metrics, the report and the
-    site use; default :data:`MVP_ELECTIONS`; ``None`` = every registered election. Elections in
-    ``data/`` outside it (results or inventory rows collected ahead of their polls) are left out
-    of every output; ``sondaje validate`` still checks them."""
+    site use; default :data:`ANALYSIS_ELECTIONS`; ``None`` = every registered election. Elections
+    in ``data/`` outside it (results or inventory rows collected ahead of their polls) are left
+    out of every output; ``sondaje validate`` still checks them."""
+    graded_elections: tuple[str, ...] | None = field(default_factory=_default_graded_elections)
+    """Grade scope (ADR-0020, T-070): the elections of :attr:`analysis_elections` that the
+    trust score (M-5) uses; default :data:`GRADED_ELECTIONS`; ``None`` = every election of the
+    analysis scope. Only its intersection with the analysis scope counts (:meth:`in_graded`).
+    An election outside it enters every descriptive metric but no M-5 input."""
 
     def in_analysis(self, election_id: str) -> bool:
         """Whether ``election_id`` is in the analysis scope (:attr:`analysis_elections`)."""
         return self.analysis_elections is None or election_id in self.analysis_elections
+
+    def in_graded(self, election_id: str) -> bool:
+        """Whether ``election_id`` counts for the grades: in the analysis scope and in
+        :attr:`graded_elections`."""
+        return self.in_analysis(election_id) and (
+            self.graded_elections is None or election_id in self.graded_elections
+        )
 
     def __post_init__(self) -> None:
         if self.window_days < 0:
@@ -117,3 +144,5 @@ class MethodologyConfig:
             raise ValueError("share_base_priority is empty")
         if self.analysis_elections is not None and not self.analysis_elections:
             raise ValueError("analysis_elections is empty")
+        if self.graded_elections is not None and not self.graded_elections:
+            raise ValueError("graded_elections is empty")

@@ -24,6 +24,7 @@ from sondaje.metrics.trust import (
     BUILD_INPUTS,
     COMPONENTS,
     DATA_INPUTS,
+    SCOPE_VARIANT,
     STATUS_INSUFFICIENT,
     STATUS_NOT_IN_BASIS,
     STATUS_OK,
@@ -31,11 +32,13 @@ from sondaje.metrics.trust import (
     TRANSPARENCY,
     TrustInputs,
     TrustSettings,
+    analyze,
     certainty_of,
     compute_trust,
     election_weights,
     grade_of,
     percentiles,
+    scoped_inputs,
     shrink,
     transparency_items,
 )
@@ -587,7 +590,10 @@ def test_explanations_are_neutral_and_cite_the_components() -> None:
 def write_tables(inputs: TrustInputs, build: Path, data: Path) -> None:
     for key, (rel, _) in BUILD_INPUTS.items():
         (build / rel).parent.mkdir(parents=True, exist_ok=True)
-        inputs[key].to_csv(build / rel, index=False)
+        frame = inputs.tables.get(key)
+        if frame is None:  # the fit on every analysis election: here the same as the graded one
+            frame = inputs[key.removesuffix("_all")]
+        frame.to_csv(build / rel, index=False)
     for key, rel in DATA_INPUTS.items():
         (data / rel).parent.mkdir(parents=True, exist_ok=True)
         inputs[key].to_csv(data / rel, index=False)
@@ -646,7 +652,8 @@ def test_real_data(real_build: Path, tmp_path: Path) -> None:
         if int(row["n_elections"]) >= 3:
             assert row["grade_status"] in {"graded", STATUS_INSUFFICIENT}
             assert row["certainty"] == "medium"
-            assert float(row["max_score"]) == pytest.approx(75.0)
+            n = int(row["n_elections"])
+            assert float(row["max_score"]) == pytest.approx((100 * n + 3 * 50) / (n + 3))
             if row["grade_status"] == "graded":
                 assert row["grade"] in {"B", "C", "D", "F"}, house
     explanations = pd.read_csv(out / "explanations.csv", keep_default_na=False)
@@ -657,3 +664,109 @@ def test_real_data(real_build: Path, tmp_path: Path) -> None:
     assert len(top) == 5 * len(scores)
     empty = top[top["status"] != STATUS_OK]
     assert (empty["percentile"] == "").all()
+
+
+# --- Grade scope (ADR-0020, T-070) ------------------------------------------------------------
+
+
+def test_an_election_outside_graded_elections_enters_no_input_but_variant_g1() -> None:
+    hand = make_inputs(houses=HOUSES)
+    tables = dict(hand.tables)
+    tables["bias"] = tables["bias"].assign(elections="e1;e2", n_units="2")  # the graded fit
+    # The fit on every analysis election: a different m, so that G1 shows which fit it reads.
+    tables["bias_all"] = tables["bias"].assign(m_mean="9.0", elections="e1;e2;e3")
+    config = MethodologyConfig(analysis_elections=None, graded_elections=("e1", "e2"))
+    scoped = scoped_inputs(tables, hand.polls, config)
+    for key in ("final_polls", "relative_accuracy", "house_election_error", "verdicts"):
+        assert "e3" not in set(scoped[key]["election_id"]), key
+    assert "e3" not in set(scoped["elections"]["election_id"])
+    assert "e3" not in set(scoped.polls["election_id"])
+    result = analyze(scoped)
+    assert set(result.scores["n_elections"]) == {2}
+    assert set(result.scores["grade_status"]) == {"no_grade_yet"}
+    assert not result.components["part"].eq("e3").any()
+    assert not result.components["inputs"].str.contains("e3").any()
+    settings = result.settings.set_index("parameter")["value"]
+    assert settings["graded_elections"] == "e1;e2"
+    bias = result.components[(result.components["component"] == BIAS)]
+    assert bias["sources"].str.contains("build/bayes/graded/bias.csv").all()
+    # Variant G1 grades e3 too, with the fit on every analysis election.
+    g1 = result.sensitivity[result.sensitivity["variant"] == SCOPE_VARIANT[0]]
+    g1 = g1.set_index("pollster_id")
+    assert set(g1["n_elections"]) == {3} and set(g1["baseline_n_elections"]) == {2}
+    assert set(g1["grade_status"]) == {"graded"}
+    assert set(g1["certainty"]) == {"medium"} and set(g1["baseline_certainty"]) == {"low"}
+    every = scoped.every_election
+    assert every is not None and set(every["bias"]["m_mean"]) == {"9.0"}
+    assert set(every["final_polls"]["election_id"]) == {"e1", "e2", "e3"}
+
+
+def test_every_grade_is_provisional_while_the_weights_are_not_validated() -> None:
+    houses = dict.fromkeys(("alfa", "beta", "gama"), ("e1", "e2", "e3", "e4"))
+    hand = make_inputs(houses=houses)
+    tables = dict(hand.tables)
+    tables["elections"] = frame(
+        [
+            {"election_id": k, "election_date": v}
+            for k, v in {**ELECTIONS, "e4": "2099-06-01"}.items()
+        ],
+        ["election_id", "election_date"],
+    )
+    inputs = TrustInputs(tables=tables, polls=hand.polls)
+    scores = compute_trust(inputs).scores
+    assert set(scores["n_elections"]) == {4}
+    assert scores["provisional"].all()
+    validated = compute_trust(inputs, TrustSettings(weights_validated=True)).scores
+    assert not validated["provisional"].any()
+
+
+def test_real_data_the_annulled_round_is_descriptive_only(real_build: Path, tmp_path: Path) -> None:
+    """ADR-0020: pres-2024-r1 is in every descriptive output and in no input of M-5."""
+    annulled = "pres-2024-r1"
+    descriptive = [
+        "prep/polls.csv",
+        "prep/rows.csv",
+        "errors/final_polls.csv",
+        "errors/entity_errors.csv",
+        "relative/relative_accuracy.csv",
+        "relative/house_effects.csv",
+        "m3/effects.csv",
+        "significance/z_scores.csv",
+        "significance/tests.csv",
+        "campaign_accuracy/verdicts.csv",
+        "campaign_accuracy/common_miss.csv",
+        "bayes/house_election_error.csv",
+        "bayes/election_miss.csv",
+        "convergence/flags.csv",
+        "herding/ratios.csv",
+    ]
+    for rel in descriptive:
+        table = pd.read_csv(real_build / rel, dtype=str, keep_default_na=False)
+        column = "election_id" if "election_id" in table.columns else "elections"
+        assert table[column].str.contains(annulled).any(), rel
+    polls = pd.read_csv(real_build / "prep/polls.csv", dtype=str, keep_default_na=False)
+    assert set(polls.loc[polls["election_id"] == annulled, "election_status"]) == {"annulled"}
+    assert set(polls.loc[polls["election_id"] != annulled, "election_status"]) == {"held"}
+    bias = pd.read_csv(real_build / "bayes/bias.csv", dtype=str, keep_default_na=False)
+    assert bias["elections"].str.contains(annulled).any()
+    # The M-5 inputs: the graded fit, and the score's own tables.
+    for rel in ("bayes/graded/bias.csv", "bayes/graded/house_election_error.csv"):
+        assert annulled not in (real_build / rel).read_text(encoding="utf-8"), rel
+    out = tmp_path / "trust"
+    argv = ["trust", "--build-dir", str(real_build), "--data-dir", str(REPO_ROOT / "data")]
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert main([*argv, "--output", str(out)]) == 0
+    for name in ("components", "scores", "explanations", "settings"):
+        assert annulled not in (out / f"{name}.csv").read_text(encoding="utf-8"), name
+    settings = pd.read_csv(out / "settings.csv", keep_default_na=False).set_index("parameter")
+    assert (
+        settings.loc["graded_elections", "value"]
+        == "ep-2024;parl-2024-cd;pres-2025-r1;pres-2025-r2"
+    )
+    # Variant G1 grades it: one more election for every house with a final poll in it.
+    sensitivity = pd.read_csv(out / "sensitivity.csv", keep_default_na=False)
+    g1 = sensitivity[sensitivity["variant"] == SCOPE_VARIANT[0]].set_index("pollster_id")
+    finals = pd.read_csv(real_build / "errors/final_polls.csv", dtype=str, keep_default_na=False)
+    houses = set(finals.loc[finals["election_id"] == annulled, "pollster_id"])
+    for house, row in g1.iterrows():
+        assert row["n_elections"] == row["baseline_n_elections"] + (house in houses), house

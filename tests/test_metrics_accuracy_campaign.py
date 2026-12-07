@@ -169,6 +169,7 @@ def bundle(
                 "n": spec["n"],
                 "n_method": spec["n_method"] if spec["n"] is not None else "missing",
                 "k": len(names) + (1 if r_others else 0),
+                "election_status": "held",
             }
         )
         for j in (*names, *([OTHERS] if r_others else [])):

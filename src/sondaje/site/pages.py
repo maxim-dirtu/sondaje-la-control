@@ -51,6 +51,9 @@ HEAT_RAMP: tuple[int, ...] = (2, 3, 5)
 three steps, so the steps stay far apart in lightness."""
 MIN_POLLS_LINE = 3
 """Below this many polls, the timeline shows dots only (storyboard §5)."""
+ANNULLED = "annulled"
+"""Registry ``status`` of an annulled round (ADR-0020): its name says so, and its page carries
+the notice."""
 
 
 @dataclass
@@ -223,7 +226,14 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
         key = f"election_names.{kind}" if self.t.has(f"election_names.{kind}") else None
         if key is None:
             return self.t("election_names.other", name=row["name"])
+        if str(row.get("status", "")) == ANNULLED and self.t.has(f"{key}_annulled"):
+            key = f"{key}_annulled"
         return self.t(key, year=year, round=row["round"])
+
+    def annulled_caveat(self, election_id: str) -> str:
+        """The short notice of an annulled round (ADR-0020) on a page of one of its findings."""
+        row = self.data.registry.election_row(election_id)
+        return self.t("caveat_band.annulled") if str(row.get("status", "")) == ANNULLED else ""
 
     def entity_label(self, entity_id: str) -> str:
         if entity_id == OTHERS:
@@ -422,6 +432,8 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
         key = f"election_short.{row['election_type']}"
         if not self.t.has(key):
             return self.election_label(election_id)
+        if str(row.get("status", "")) == ANNULLED and self.t.has(f"{key}_annulled"):
+            key = f"{key}_annulled"
         return self.t(key, year=str(row["election_date"])[:4], round=row["round"])
 
     def campaign_cells(
@@ -904,7 +916,10 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             t("leaderboard.title"),
             links,
             conclusion=conclusion,
-            finding=t("leaderboard.finding", elections=len(data.election_ids)),
+            finding=t(
+                "leaderboard.finding",
+                elections=sum(1 for e in data.election_ids if data.config.in_graded(e)),
+            ),
             cards=cards,
             blocks=blocks,
             overview=self.grade_overview(),
@@ -1425,11 +1440,9 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             links,
             election_id=election_id,
             label=label,
-            # ADR-0020: an annulled round is descriptive only; this is the notice slot (the
-            # short caveat line of T-051; T-070 writes the full notice when the round enters
-            # the analysis).
-            annulled_notice=t("caveat_band.annulled")
-            if str(data.registry.election_row(election_id).get("status", "")) == "annulled"
+            # ADR-0020: an annulled round is descriptive only, with the notice on its page.
+            annulled_notice=t("election.annulled_notice")
+            if str(data.registry.election_row(election_id).get("status", "")) == ANNULLED
             else "",
             rf_conclusion=rf_conclusion,
             rf_tags=rf_tags,
@@ -1724,6 +1737,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             f"{t('heatmap.title')} · {label}",
             links,
             label=label,
+            annulled_notice=self.annulled_caveat(election_id),
             view=view,
             views=self._views(view, election_id),
             elections=[
@@ -1899,6 +1913,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             entity=entity,
             swatch=self.entity_colour(entity_id),
             label=label,
+            annulled_notice=self.annulled_caveat(election_id),
             election_route=routes.election(election_id),
             heatmap_route=routes.heatmap("campaign", election_id),
             final_route=(
@@ -2014,6 +2029,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
             entity=entity,
             swatch=self.entity_colour(entity_id),
             label=label,
+            annulled_notice=self.annulled_caveat(election_id),
             election_route=routes.election(election_id),
             heatmap_route=routes.heatmap("final", election_id),
             campaign_route=(
@@ -2120,6 +2136,13 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
         window = self.window()
         setting = self.acc_setting
         n_elections = len(data.election_ids)
+        graded_elections = [e for e in data.election_ids if data.config.in_graded(e)]
+        # ADR-0020: the page says once which elections count for the grade, when not all do.
+        body_keys = (
+            {"s_elections": "s_elections_body_split"}
+            if len(graded_elections) < (n_elections)
+            else {}
+        )
         campaign_days = self.days(data.config.campaign_days)
         # (part, [(anchor or None, key, M-IDs, values)]): one section per number the site
         # shows; the anchor defaults to the first M-ID, the other M-IDs get an anchor too.
@@ -2206,6 +2229,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
                             "elections": self.join(
                                 [self.election_label(e) for e in data.election_ids]
                             ),
+                            "graded": self.join([self.election_label(e) for e in graded_elections]),
                         },
                     ),
                 ],
@@ -2252,7 +2276,7 @@ class SiteBuilder(ResultFirst, TrustViews, BehaviourViews, ReplyViews, PublicPag
                         "extra_anchors": extra,
                         "key": key,
                         "title": t(f"methodology.{key}_title", **values),
-                        "body": t(f"methodology.{key}_body", **values),
+                        "body": t(f"methodology.{body_keys.get(key, key + '_body')}", **values),
                         "limits": t(f"methodology.{key}_limits", **values),
                         "specs": [
                             (

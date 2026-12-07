@@ -7,6 +7,7 @@
   <p class="eyebrow">{{ t('heatmap.eyebrow') }} · {{ label }}</p>
   <h1>{{ t('heatmap.title') }}</h1>
   <p class="question">{{ t('heatmap.question') }}</p>
+  {% if annulled_notice %}<p class="callout callout--caveat" data-annulled="true">{{ annulled_notice }}</p>{% endif %}
   {{ takeaway(t, grid.finding, grid.meta, grid.tags) }}
   <p class="finding-meta">{{ grid.thin_market }}</p>
 </div>

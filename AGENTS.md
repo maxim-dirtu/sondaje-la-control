@@ -169,4 +169,7 @@ uv sync; uv run pytest; uv run ruff check .; uv run ruff format --check .
 
 New CLI subcommands are registered in `src/sondaje/cli.py` (see its
 docstring). Poll collection follows [docs/POLL_INGESTION.md](docs/POLL_INGESTION.md).
-`.venv/`, `build/`, and `data/raw/` are git-ignored.
+`.venv/`, `build/`, and `data/raw/` are git-ignored. A new election in `data/`
+stays out of every output until it is listed in
+`MethodologyConfig.analysis_elections`, and out of the grades until it is also
+listed in `graded_elections` (`src/sondaje/config.py`, ADR-0020).
