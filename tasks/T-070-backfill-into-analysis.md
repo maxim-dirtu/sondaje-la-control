@@ -1,7 +1,7 @@
 ---
 id: T-070
 title: "Backfill, part 2: bring EP 2024 and Presidential 2024 R1 into the analysis (ADR-0020)"
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-066, T-067, T-068, T-069]
 owner: agent (claude-opus)
@@ -89,16 +89,16 @@ about.
    certainty against the MVP-only build).
 
 ## Acceptance criteria
-- [ ] `pres-2024-r1` appears in every descriptive output and never in a M-5
+- [x] `pres-2024-r1` appears in every descriptive output and never in a M-5
       input; a test proves both.
-- [ ] The sensitivity variant runs and the report shows it next to the
+- [x] The sensitivity variant runs and the report shows it next to the
       default.
-- [ ] A table in the Log compares every house's grade, score and certainty
+- [x] A table in the Log compares every house's grade, score and certainty
       before and after (MVP-only build against this build).
-- [ ] The stale inventory rows are resolved; `uv run sondaje validate
+- [x] The stale inventory rows are resolved; `uv run sondaje validate
       --against main` passes.
-- [ ] The committed report regenerates byte-for-byte from a clean `build/`.
-- [ ] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`
+- [x] The committed report regenerates byte-for-byte from a clean `build/`.
+- [x] `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`
       pass.
 
 ## Follow-ups
@@ -312,12 +312,41 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   3. **Provisional label** (Decision 4).
 
 ## Next steps
-- Steps 1-6 coded (not yet tested): config, graded fit, trust scope and G1,
-  `provisional` rule (weights not validated), prep `election_status`, site
-  notice and names, stale rows dropped. Next: run the test suite and fix
-  the pinned outputs; report section 12 text; METHODOLOGY/AGENTS docs;
-  before/after table in the Log.
+- None: the task is in `review`. If the owner changes Decision 4 or asks for
+  another grade treatment, rerun `uv run sondaje pipeline --with-sensitivity;
+  uv run sondaje report --summary docs/reports/first-analysis.md` and refresh
+  the before/after table.
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+**Delivered.** `ep-2024` and `pres-2024-r1` are in the analysis; the annulled
+round follows ADR-0020 Option D.
+
+| Area | What changed | Where |
+|---|---|---|
+| Scope | `analysis_elections` = MVP + `ep-2024`, `pres-2024-r1`; new `graded_elections` = MVP + `ep-2024`, helper `in_graded` | `src/sondaje/config.py`; `tests/conftest.py` |
+| M-4.4 | second fit on the graded elections in `build/bayes/graded/` (the descriptive fit stays in `build/bayes/`) | `src/sondaje/stats/bayes.py` |
+| M-5 | every input filtered on `graded_elections`; variant G1 (every analysed election graded) with `N` and certainty in `sensitivity.csv`; `settings.csv` rows `graded_elections`, `weights_validated`; every grade provisional while the weights are not validated (Decision 4) | `src/sondaje/metrics/trust.py` |
+| M-1 | `election_status` in `prep` `polls.csv` / `rows.csv` | `src/sondaje/prep.py` |
+| Report | section 12 limits, 12.1 names G1, new 12.2 (default vs G1); "Annulled round" limitation; data-driven text where the backfill made it false; regenerated | `src/sondaje/report.py`, `report_phase4.py`, `docs/reports/first-analysis.md` |
+| Site | full notice on the annulled round's page, short notice on its heatmap/finding pages and pooled findings, "(anulat)" names, `european` names, methodology split body, leaderboard count, provisional copy | `site/pages.py`, `public_pages.py`, `trust_view.py`, 4 templates, `locale/ro.toml` |
+| Wording scan | a term glued to a digit is not a word (a SHA-256 on `/surse/`) | `src/sondaje/wording.py` |
+| Data | 12 stale pre-T-061 inventory rows dropped (sociopol round 2 stays) | `data/polls/{atlasintel,sociopol,verifield}/inventory.csv` |
+| Docs | METHODOLOGY M-4.4 (graded fit), M-5.2, M-5.5, tunable parameters; AGENTS.md §8; site.md; copy-guidelines | |
+| Tests | the annulled round in every descriptive output and in no M-5 input (real data); scope and G1 by hand; provisional rule; wording digits; pinned outputs updated | `tests/test_trust.py`, `test_report.py`, `test_site.py`, `test_wording.py`, `test_metrics_*` |
+
+**Key commits:** 4c88f40 (pick-up), a0c14e0 (scope, fit, trust, status,
+notices, stale rows), 293c840 (tests, report, docs), 4422fab (Log, report).
+
+**Verification:** `uv sync; uv run pytest; uv run ruff check .; uv run ruff
+format --check .; uv run sondaje validate --against main` (results in the
+final report); the committed report regenerates byte-for-byte from a clean
+`build/`; `wording-scan` 0 issues; `site-check` 0 issues in pre-launch and
+public mode (public built with a scratch copy of the route ledger, not
+committed); `reply-check`: no house notified yet.
+
+**Known limitations:** the grades move (CURS F → D, Sociopol D → F; see the
+Log, flagged for the owner) on a 0.21 pp difference in a single-election,
+mostly shared ADU miss; Decision 4 (provisional while the weights are not
+validated) is new and needs the owner's approval; entity colours of the new
+entities are empty; the site's pooled `m̄` includes the annulled round while
+the grade's does not (Follow-ups).
