@@ -328,6 +328,15 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   percentiles 50 and 0 in a pool of 3. Throw-away merge with T-057: 912
   passed, report unchanged, scans clean. The owner decides on sending the
   notices on this build (PR form).
+- 2026-12-07 (coordinator), **owner decisions on PR #67:**
+  - **The right-of-reply notices do NOT go out on this build.** They wait
+    while the bias component is revisited: new task T-071 examines the
+    percentile ranking in a pool of only 3 houses (the 0.21 pp gap that
+    swaps CURS and Sociopol). The owner chose that scope only; the
+    single-party maximum and the "others" bucket stay as Follow-ups.
+  - The rule `weights_validated = False` (every grade provisional until
+    M-5.4 validates the weights) is approved.
+  - The new entities' colours stay empty until the owner gives a source.
 
 ## Outcome
 **Delivered.** `ep-2024` and `pres-2024-r1` are in the analysis; the annulled
