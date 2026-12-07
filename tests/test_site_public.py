@@ -376,6 +376,7 @@ def test_a_published_route_that_leaves_build_gets_a_notice_page(
     assert rebuilt.retired == [route]
     notice = _read(tmp_path / "site", route)
     assert RO("retired.title") in notice and 'content="noindex, nofollow"' in notice
+    assert f'href="{routes.JOURNALISTS}#{routes.CHANGES_ANCHOR}"' in notice  # T-057
     assert route not in (tmp_path / "site" / "sitemap.xml").read_text(encoding="utf-8")
     assert ledger.read(ledger_copy) == ledger.read(ledger_path)  # append-only, untouched
     assert len(result.canonical) - 1 == len(rebuilt.canonical)

@@ -48,6 +48,7 @@ class Location(StrEnum):
     ELECTION = "elections"
     POLL = "polls"
     REPLIES = "replies"
+    CHANGELOG = "changelog"
 
 
 @dataclass(frozen=True)
@@ -538,11 +539,38 @@ NOTIFIED_FINDINGS = Table(
 REPLY_TABLES: tuple[Table, ...] = (REPLIES, NOTIFIED_FINDINGS)
 """The right-of-reply record of DATA_MODEL.md §11, kept apart from the §6 tables."""
 
-TABLES_BY_NAME = {table.name: table for table in (*TABLES, *REPLY_TABLES)}
+# --- Public changelog (DATA_MODEL.md §12, T-057) ---------------------------------------------
+
+CHANGE_TYPES = ("launch", "update", "correction", "methodology", "withdrawal")
+
+CHANGES = Table(
+    name="changes",
+    filename="changelog.csv",
+    locations=(Location.CHANGELOG,),
+    section="12.2",
+    append_only=True,
+    key=("change_id",),
+    columns=(
+        _col("change_id", T.SLUG),
+        _col("published_date", T.DATE, COND),
+        _col("data_version", T.TEXT, COND),
+        _col("change_type", T.ENUM, YES, CHANGE_TYPES),
+        _col("summary", T.TEXT),
+        _col("pages", T.TEXT, NO),
+        *PROVENANCE,
+    ),
+)
+
+CHANGELOG_TABLES: tuple[Table, ...] = (CHANGES,)
+"""The public changelog of DATA_MODEL.md §12, kept apart from the §6 tables like §11."""
+
+TABLES_BY_NAME = {table.name: table for table in (*TABLES, *REPLY_TABLES, *CHANGELOG_TABLES)}
 
 
 def tables_at(location: Location) -> dict[str, Table]:
     """Return the tables allowed in a location, keyed by file name."""
     return {
-        table.filename: table for table in (*TABLES, *REPLY_TABLES) if location in table.locations
+        table.filename: table
+        for table in (*TABLES, *REPLY_TABLES, *CHANGELOG_TABLES)
+        if location in table.locations
     }

@@ -78,7 +78,7 @@ MVP data (2026-12-07) a build has **187 HTML files** and 194 files in all:
 | **Pooled findings** | `/constatari/{p}/{lean}/toate/finale/`, one per `bias.csv` row | 35 | T-052 |
 | **Comparison picker, comparisons** | `/comparatie/`, `/comparatie/{p1}/{p2}[/{p3}[/{p4}]]/` | 1 + 11 | T-052 |
 | Methodology, sources | `/metodologie/`, `/surse/` | 2 | T-030, T-051 |
-| **About, corrections, licence (slot)** | `/pentru-jurnalisti/` (`#despre`, `#corecturi`, `#licenta`) | 1 | T-052 (text: T-057) |
+| **For journalists: citation, reuse terms, corrections, changelog, contact** | `/pentru-jurnalisti/` (`#despre`, `#citare`, `#licenta`, `#cifre`, `#exemple`, `#date`, `#corecturi`, `#modificari`, `#contact`) | 1 | T-052 (slot), T-057 |
 | **404** | `/404.html` | 1 | T-052 |
 | **Notice of a retired route** | any route of the ledger that `build/` no longer produces | 0 today | T-052 |
 
@@ -143,9 +143,10 @@ launch.
 
 - **Every build** reads it. A ledger route that `build/` no longer produces
   (a withdrawn or corrected-away item) gets a notice page
-  (`retired.title`, `retired.body`, a link to "Cum actualizăm datele",
-  `noindex`), never a 404, and is left out of the sitemap. The route is
-  never reused.
+  (`retired.title`, `retired.body`, a link to the public changelog
+  `/pentru-jurnalisti/#modificari`, `noindex`), never a 404, and is left out
+  of the sitemap. The route is never reused; the withdrawal gets a
+  `withdrawal` entry in the changelog (below).
 - **A public build refuses to run** when one of its canonical routes is not
   in the ledger, so a route cannot go public unrecorded. Before a public
   deploy (T-059, and every later one), run
@@ -169,6 +170,33 @@ and older replies are listed under `reply.earlier`:
 The wording scan leaves `blockquote.reply-text` out, as it leaves `<cite>`
 out: the house's words are not our copy (copy-guidelines §6). In public
 mode, `/pentru-jurnalisti/#corecturi` lists the cards with a reply.
+
+## The journalists page and the public changelog (T-057)
+
+`/pentru-jurnalisti/` is described section by section in
+[sharing.md](sharing.md) §12; its copy is `[journalists]` and `[changelog]`
+in the locale file. It is built in both modes; in pre-launch mode it carries
+the banner and a callout (`journalists.prelaunch_title`, `prelaunch_body`)
+saying that its rules apply from the launch.
+
+- **Changelog** (`#modificari`, ADR-0019 D9): read from
+  `data/changelog/changelog.csv` (DATA_MODEL.md §12; `sondaje.changelog`),
+  newest first. `sondaje validate` checks it (R-95…R-99), and `data_date`
+  leaves `data/changelog/` out, like `data/replies/`.
+- **How an entry is made:** the task that changes data, method or a page
+  appends a row with an empty `published_date` and `data_version` (pending),
+  in the same pull request. A public build shows a pending row with its own
+  `data_version`, since that build is the deploy that publishes it. After
+  the deploy, the coordinator fills both columns with the deploy's date and
+  the footer's version (a `chore/T-000-…` branch; `verified = true`). T-059
+  does this for the launch entry.
+- **Contact:** the repository's GitHub issues (`routes.ISSUES_URL`; owner
+  decision on PR #64). No email address is printed.
+- **Corrections policy** (constants in `sondaje.changelog`): an answer within
+  `ACKNOWLEDGE_DAYS` (7), a confirmed error corrected and listed within
+  `CORRECTION_DAYS` (14) of the confirmation, unless it changes a house's
+  findings materially: then the right-of-reply period comes first
+  (RIGHT_OF_REPLY.md §8).
 
 ## Checks (`sondaje site-check`)
 

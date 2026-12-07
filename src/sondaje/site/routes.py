@@ -22,6 +22,21 @@ SOURCES = "/surse/"
 JOURNALISTS = "/pentru-jurnalisti/"
 CORRECTIONS_ANCHOR = "corecturi"
 """Section of ``/pentru-jurnalisti/`` on corrections and the right of reply (T-053, T-057)."""
+CHANGES_ANCHOR = "modificari"
+"""Section of ``/pentru-jurnalisti/`` with the public changelog (T-057 Decision 2; no new route
+keyword, ADR-0015)."""
+JOURNALIST_ANCHORS: tuple[str, ...] = (
+    "despre",
+    "citare",
+    "licenta",
+    "cifre",
+    "exemple",
+    "date",
+    CORRECTIONS_ANCHOR,
+    CHANGES_ANCHOR,
+    "contact",
+)
+"""The sections of ``/pentru-jurnalisti/``, in page order (sharing.md §12)."""
 REPLY_ANCHOR = "replica"
 """Section "the house's reply" (``grade.reply_link``) of a pollster card (T-053 slot spec)."""
 
@@ -176,6 +191,16 @@ def methodology_spec(m_id: str) -> str:
 def repository_file(path: str) -> str:
     """A file of the public repository on ``main`` (the licence files, RIGHT_OF_REPLY.md)."""
     return f"{REPOSITORY_URL}/blob/main/{path}"
+
+
+def repository_tree(ref: str = "main", path: str = "") -> str:
+    """A directory of the public repository at ``ref`` (a branch or a commit)."""
+    return f"{REPOSITORY_URL}/tree/{ref}" + (f"/{path}" if path else "")
+
+
+ISSUES_URL = f"{REPOSITORY_URL}/issues"
+"""The contact route of the site (T-057 Decision 3; owner decision on PR #64)."""
+NEW_ISSUE_URL = f"{ISSUES_URL}/new"
 
 
 def source_document(document_id: str) -> str:

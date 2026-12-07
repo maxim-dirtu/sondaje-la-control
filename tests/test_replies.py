@@ -294,7 +294,8 @@ def test_data_version_follows_adr_0019() -> None:
 
 
 def test_recording_a_notice_does_not_move_the_data_date(tmp_path: Path) -> None:
-    """``data_date`` leaves out ``data/replies/`` (RIGHT_OF_REPLY.md §7)."""
+    """``data_date`` leaves out ``data/replies/`` (RIGHT_OF_REPLY.md §7) and the public changelog
+    ``data/changelog/`` (DATA_MODEL.md §12, T-057)."""
 
     def git(*args: str, date: str | None = None) -> None:
         env = {**os.environ, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date} if date else None
@@ -303,7 +304,11 @@ def test_recording_a_notice_does_not_move_the_data_date(tmp_path: Path) -> None:
     git("init", "-q")
     for name, value in (("user.email", "t@example.org"), ("user.name", "t")):
         git("config", name, value)
-    for path, date in (("data/polls.csv", "2099-05-01T12:00:00"), ("data/replies/r.csv", None)):
+    for path, date in (
+        ("data/polls.csv", "2099-05-01T12:00:00"),
+        ("data/replies/r.csv", None),
+        ("data/changelog/changelog.csv", "2099-06-03T12:00:00"),
+    ):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text("x\n", encoding="utf-8")
         git("add", path)

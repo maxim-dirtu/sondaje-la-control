@@ -20,6 +20,7 @@ Contents:
 9. [Changing the schema](#9-changing-the-schema)
 10. [Worked example (fictitious)](#10-worked-example-fictitious)
 11. [Right-of-reply record (T-053)](#11-right-of-reply-record-t-053)
+12. [Public changelog (T-057)](#12-public-changelog-t-057)
 
 ---
 
@@ -1198,3 +1199,87 @@ Plain UTF-8 text files, LF line endings, ending with a newline:
 The record schema is 1.0 (T-053, 2026-12-02). It adds files and rules but
 changes no table of §6, so the version of §9.1 is not bumped here; the
 coordinator records it there when the section is folded in.
+
+## 12. Public changelog (T-057)
+
+The public list of what changed between the published versions of the data
+and the method ([ADR-0019](decisions/0019-public-web-stack.md) D9: no
+versioned paths; every page carries `data_date` and `data_version`, and
+this list says what changed). The site shows it on `/pentru-jurnalisti/`,
+section `#modificari`, newest first. It lives in `data/changelog/`, apart
+from the analysis data: no metric reads it, and `data_date` (ADR-0019 D3)
+leaves it out, like `data/replies/` (§11), so that recording an entry does
+not move the data date of the pages.
+
+Like §11, this section has its own small schema (T-057 was allowed a new
+section of this document only; the coordinator may fold it into §2.1,
+§6.14, §7 and §9 later). In code it is `sondaje.schema.CHANGELOG_TABLES`
+and `sondaje.changelog`; `sondaje validate` checks it with the general
+rules (R-01…R-06, R-10…R-14, R-34) and the rules of §12.3.
+
+### 12.1 File and header line
+
+```
+data/changelog/
+└── changelog.csv           §12.2 one row per published change
+```
+
+The file is append-only (§2.2, R-34): an entry is never deleted, reordered
+or re-keyed; its `published_date` and `data_version` are filled in once the
+deploy that publishes it is live. Header line:
+
+```text
+changelog/changelog.csv
+change_id,published_date,data_version,change_type,summary,pages,source_url,source_type,retrieved_at,verified,notes
+```
+
+### 12.2 `changelog/changelog.csv`
+
+One row per change that reaches the public site. Key: `change_id`.
+
+| Column | Type | Req | Allowed values / format | Example | Description |
+|---|---|---|---|---|---|
+| `change_id` | slug | yes | unique, never reused | `2027-02-curs-correction` | Stable ID of the entry; the page anchors it as `#modificari-<change_id>`. The launch entry is `launch`. |
+| `published_date` | date | cond | `YYYY-MM-DD` | `2027-02-14` | The day the change went online (the public deploy). Empty while the entry is **pending**; set together with `data_version` (R-95). |
+| `data_version` | text | cond | `<YYYY-MM-DD>.<commit hash>` | `2027-02-10.32b1d0e` | The first public build that carries the change (ADR-0019 D3), as printed in that build's footer; never a `-dirty` build (R-95). |
+| `change_type` | enum | yes | `launch` · `update` · `correction` · `methodology` · `withdrawal` | `correction` | What kind of change (below). |
+| `summary` | text | yes | Romanian, one or two sentences | `Corectură: data publicării unui sondaj CURS din 2024.` | Public copy: shown as is on the site. It follows the copy guidelines and passes the excluded-words scan (R-96). |
+| `pages` | text | no | routes separated by `;` | `/institute/curs/;/alegeri/parl-2024-cd/` | The main pages affected, as root-relative routes (sharing.md §4.1), optionally with a fragment (`/metodologie/#m-3-5`); R-97. Empty when the change touches no page in particular. |
+| provenance block | | | §5.1 | | `source_url`: the pull request, task file or commit of the change on the public repository; `source_type`: `other`; `retrieved_at`: the date of the last change to the row; `verified`: `true` once the coordinator checked `published_date` and `data_version` against the deploy; `notes`: anything a contributor needs (English). |
+
+`change_type` values (T-057 Decision 1, also on the page):
+
+| Value | When |
+|---|---|
+| `launch` | The first public deploy (T-059). Exactly the first row. |
+| `update` | New data (polls, an election, official results) change the figures, and nothing published was wrong. |
+| `correction` | A published value differed from its source (a figure, a date, a poll detail, a poll that should have been included), or a code error changed a figure. Includes corrections that follow a pollster's reply (RIGHT_OF_REPLY.md §5.1). |
+| `methodology` | How a figure is computed changes (METHODOLOGY.md changes; the methodology page says what and why). |
+| `withdrawal` | A published page is no longer produced; its route keeps a notice page (sharing.md §2, the route ledger of `docs/ux/site.md`). |
+
+A change of wording or layout that changes no figure and no conclusion gets
+no entry.
+
+**Pending entries.** An entry cannot name the commit that contains it, so it
+is committed with an empty `published_date` and `data_version`, together
+with the change it describes. A public build shows a pending entry with its
+own `data_version` (that build is the deploy that publishes it); the
+pre-launch preview shows it as "în pregătire". After the deploy, the
+coordinator fills both columns with the deploy's date and the version in its
+footer, on a `chore/T-000-…` branch, and sets `verified = true`.
+
+### 12.3 Integrity rules
+
+| ID | Sev | Rule |
+|---|---|---|
+| R-95 | E | `published_date` and `data_version` are both set or both empty; `data_version` matches `^\d{4}-\d{2}-\d{2}\.[0-9a-f]{7,40}$` (no `-dirty`); its date ≤ `published_date` ≤ the reference date. |
+| R-96 | E | `summary` passes the excluded-words scan (`src/sondaje/excluded_words.toml`), cedilla characters included. |
+| R-97 | E | Every `pages` item is a root-relative route of the site (`/`, slug segments each followed by `/`, an optional `#fragment`), with no duplicate. |
+| R-98 | E | A `launch` row is the first row; there is at most one. |
+| R-99 | W | File order is publication order: published rows by non-decreasing `published_date`, pending rows after every published row. |
+
+### 12.4 Versions
+
+The changelog schema is 1.0 (T-057, 2026-12-07). Like §11, it adds a file
+and rules but changes no table of §6, so the version of §9.1 is not bumped
+here.
