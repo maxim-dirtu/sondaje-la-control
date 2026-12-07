@@ -139,6 +139,82 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
      the text drawn into every `og.png`).
   8. Tests; 9. docs (sharing.md §8, §11, changelog; site.md); 10. checks,
      sample previews, Outcome, review.
+- 2026-12-07 (agent), **decisions** (owner away; each the recommended
+  default, listed as an owner question in the final report):
+  1. **The grade on the pollster-card preview** (Decision 1): shown in public
+     mode, always as "Notă provizorie X · certitudine Y" in one line of the
+     image and "Notă provizorie X, certitudine Y (n alegeri)." in
+     `og:description`; a house without a grade gets the hatched "–" badge and
+     "Fără notă deocamdată (n)". The comparison previews carry no grade. The
+     images are the same in both modes (pre-launch images are not linked), so
+     T-054 reviews exactly what goes public. T-054 can withhold the grade at
+     launch with `sondaje site --withhold-grade-previews` (no badge, no grade
+     in the text; tested).
+  2. **Build time and image count** (Decision 2): 179 images on the MVP data
+     (178 shareable pages and the generic `/og.png`), 60–95 KB each (limit
+     300 KB), 14 MB in all. Rendering runs in a process pool (from 24 new
+     images) and adds about 4 s to a build; the images are **cached between
+     builds** in `build/og-cache/` (git-ignored), keyed by the SHA-256 of the
+     SVG, the resvg-py version and the font files, so a cached PNG has the
+     same bytes as a fresh one and an unchanged image costs nothing. Images
+     are written in both modes (ADR-0019 D4: generated for T-054, linked only
+     in public mode).
+  3. **States of `og.png`** (Decision 3): insufficient data = a hatched area,
+     no number, the stored reason in words; no grade = a dashed, hatched "–"
+     badge and "Fără notă deocamdată (n)"; no interval = a hatched bar
+     without a whisker and "fără interval de încredere încă"; interval through
+     zero = a hollow bar, "≈" and a muted number; low certainty (few polls,
+     one election) = a dashed state label, a dashed outline on the visual and
+     a hedged headline ("pare să"). sharing.md §8.4.
+  4. **Web fonts on the pages** (owner decision on PR #64, default "only if
+     the budgets still pass"): **not added**. Inter (3 weights, about 66 KB)
+     and the unmodified Source Serif 4 WOFF2 (76 KB) would take every page
+     type over its `site-check` budget (20–50 KB per first visit). The pages
+     keep the system stack; the images use the committed TTFs.
+- 2026-12-07 (agent), **other choices**:
+  - **Preview contract** (sharing.md §8.3): result first everywhere a page
+    has a result-relative value; the peer heatmaps keep the peers, labelled
+    "context". The pooled `m̄` never uses the peer baseline (tested). A
+    preview shows only values its page shows, so the campaign finding page
+    now also shows the M-3.5 verdict of that house and party against the
+    result, with its interval ("Față de rezultatul oficial",
+    `timeline.stat_result`), which its preview leads with; the final-poll
+    finding preview leads with the poll's error against the result, already
+    on the page ("Cum s-a calculat").
+  - **Metrics without an interval** (final-poll error, `he`, the election and
+    comparison errors): "fără interval de încredere încă", no whisker drawn;
+    the `he` sensitivity range appears only in `og:description`, in the T-051
+    wording that puts "fără interval de încredere încă" first (tested).
+  - **The printed URL** (C5) is shortened to its start plus "…/" when it does
+    not fit the band (sharing.md §7 does the same); headlines are never cut:
+    shorter candidates (the short election name, the party without its
+    candidate) are tried, and the build fails if none fits two lines.
+  - **The share control** is one `<details>` menu per shareable page, at the
+    top of the content (in `base.html.j2`, so no page template changed),
+    plain links plus `/assets/share.js` (52 lines, 0.8 KB gzip). No "Folosește
+    în articol" entry yet (T-056's panel).
+  - **The page context key** of the preview is `og_share`: the final-poll
+    finding page already uses `share` (the poll's share of the vote); a test
+    caught the clash.
+  - **New copy** for T-054 to review (T-051 had none for these states): in
+    `[preview]` `metric_verdict_unclear`, `metric_verdict_insufficient`,
+    `metric_final_party`, `metric_pooled_none`, `pollster_*` (the card
+    description in parts, replacing the single `pollster_description`, which
+    cannot express "no final poll", "no grade" or a withheld grade),
+    `election_description_one/none`, `heatmap_final_*`, `finding_status`,
+    `scope_mixed`, the `kind_*`, `state_*`, `og_*` image texts and
+    `og_baseline_peers_campaign` (a shorter band line; the T-051 one does not
+    fit 34 px); in `[caption]` `finding_noci`, `finding_all(_ns)`,
+    `finding_insufficient`; in `[timeline]` `stat_result`, `verdict_value`.
+    `sondaje wording-scan` reports 0 issues on all of them.
+- 2026-12-07 (agent), **checks so far:** `sondaje site --skip-pipeline` and
+  `site-check`: 0 issues in pre-launch mode; a public build with a temporary
+  ledger outside the repository and `site-check --mode public`: 0 issues;
+  `sondaje wording-scan`: 211 texts, 0 issues; focused tests pass.
+
+### Next steps
+- Full test suite, `validate`, the sample previews in the Log, Outcome,
+  status `review`.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

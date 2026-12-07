@@ -302,23 +302,55 @@ size and in a 360 px phone feed.
 
 ### 8.3 Content per shareable item
 
-| Item | Headline (pattern) | Visual | C1 / C2 |
-|---|---|---|---|
-| Pollster card | Balanced summary: average error of the final polls vs. the other houses; number of clear deviations out of the parties measured. No party named (ADR-0010). | Grade badge (or "–" hatched) + per-election error strip | Error range across elections; "Nota C (provizorie) · certitudine medie (3 alegeri)" or "Fără notă deocamdată (2 alegeri)" |
-| Election page | How close the final polls were, and whether they missed together | One dot per house (shape, not colour) on an error axis, with the house average tick | Margins of error; "o singură alegere: nu spune cum vor fi alte alegeri"; "Rezultate preliminare" |
-| Heatmap | "Abaterile sistematice ale institutelor față de celelalte, pe partide" + count of clear cells | Small grid: coloured cells only where the interval excludes zero, "≈" elsewhere; at most 4 × 6 cells, else top-left crop with "+ N" | Interval legend in words; "provizoriu" |
-| Comparison | The 2–4 houses' average errors side by side, no ranking words | One row per house: average error with range | Range per house; certainty per house |
-| Single finding | "[Institut] a arătat [partidul] cu [X] p.p. [peste / sub] media celorlalte institute" | Diverging bar with whisker on a fixed ±5 p.p. axis | Interval; "Rezultat provizoriu · certitudine …"; for "≈": "nu se poate deosebi de zero" |
+*As built by T-055* (`src/sondaje/site/previews.py`, copy in the `[preview]` and
+`[caption]` keys of §13). This is the **preview contract**: for each page, the
+metric the preview leads with, its reference (C3), the result scope and the
+uncertainty shown (C1). Leads follow
+[ADR-0016](../decisions/0016-official-result-as-primary-reference.md): the
+official result first; the other houses only on the pages that are about them,
+always labelled "context". A preview shows only values that its page shows.
+
+| Page | Lead metric | Reference (C3) | Scope | Uncertainty (C1) | Visual |
+|---|---|---|---|---|---|
+| Pollster card | M-3.5 verdicts counted ("{k} din {n} partide: constant peste sau sub rezultat"); the M-5.2 grade (Decision 1) | official result | the scopes of the house's polls (`în țară`, `total`, or `în țară sau total`) | every verdict rests on its 90% interval ("Fiecare verdict are intervalul său de 90%"); the grade line always has "provizorie" and the certainty | grade badge (or a hatched "–"), the grade line, the verdict count, the elections with a final poll |
+| Election page | M-2.8 mean error of each house's final poll (common set) | official result | the final polls' scopes | none: "Eroarea medie pe partid (p.p.), fără interval încă" | one row per house in name order (no ranking), one shape per house on a 0–5 p.p. axis that starts at the result |
+| Heatmap, campaign (one election, or all elections) | M-3.2 campaign house effect: how many cells are clear | the other houses at the same dates (context) | – | 90% interval: "≈ nu se poate deosebi de zero · interval de 90%" | "{k} din {n}"; a grid of at most 4 × 6 cells, coloured only where the interval excludes zero, "≈" elsewhere; the all-elections page lists the count per election (no pooled value, §4.1) |
+| Heatmap, final polls, one election | M-2.5 final-poll house effect | the other houses' final polls (context) | – | none: "Fără interval de încredere încă: celule necolorate" | a grid of uncoloured cells |
+| Heatmap, final polls, all elections | M-4.4 pooled `m̄`: how many pairs are clear | official result, mean over elections | pooled | 90% credible interval | "{k} din {n}" and the grid, coloured only where the interval excludes zero |
+| Comparison | M-2.8 mean error of each house's final poll, election by election | official result | the final polls' scopes | none: "Eroarea medie pe alegere (p.p.), fără interval încă" | one row per house: its elections as shapes joined by their range, and the range in numbers |
+| Single finding, campaign | M-3.5 verdict, `mean_w` (shown on the page since T-055, "Față de rezultatul oficial") | official result | the polls' scopes | 90% interval of `mean_w`; the campaign house effect (M-3.2) only in `og:description`, as context | diverging bar and whisker around the result |
+| Single finding, final poll | M-2.1 signed error of the final poll for the party | official result | the poll's scope | none: "fără interval de încredere încă"; the final-poll house effect (M-2.5) only in `og:description`, as context, with its sensitivity range named "în analiza de sensibilitate" after "fără interval de încredere încă" | hatched bar, no whisker |
+| Single finding, all elections | M-4.4 `m̄` | official result, mean over elections | pooled | 90% credible interval; P(direction) in `og:description` | diverging bar and whisker |
+| Any other page | none (§8.6) | – | – | – | generic preview |
+
+The T-032 single-finding headline "[Institut] a arătat [partidul] cu [X]
+p.p. [peste / sub] media celorlalte institute" is **not used**: it would be
+false for a pooled `m̄`, which is a deviation from the result. A test checks
+that no pooled preview uses the peer baseline, and that no metric without an
+interval shows a sensitivity range as an interval.
+
+**Headlines** are chosen from candidates, longest first; the first that fits
+two lines at 52 or 48 px is drawn. When none fits, the build fails: a headline
+is never truncated (ADR-0019 D5). Only the printed URL (C5) is shortened, to
+its start plus "…/", when the path is longer than the band; `og:url` and the
+image's alt text carry the full address.
 
 ### 8.4 States
 
 | State | Preview |
 |---|---|
 | Clear deviation | Solid bar, signed number, interval |
-| Interval includes zero | Hollow bar, "≈" before the number, "nu se poate deosebi de zero" |
-| Low certainty | Dashed outline on the visual, "certitudine scăzută", hedged headline ("pare să…") |
-| Insufficient data | Hatched area, **no number**, the reason in words ("fără sondaj final în ultimele 28 de zile") |
-| No grade (< 3 elections) | Hatched "–" badge, "Fără notă deocamdată" |
+| Interval includes zero | Hollow bar, "≈" before the number (muted), the interval |
+| Low certainty (few polls; one election) | Dashed state label and a dashed outline on the visual, the state in words ("Rezultat preliminar · puține sondaje", "… · o singură alegere"), hedged headline ("pare să…") |
+| No interval yet (final-poll error) | Hatched bar, no whisker, "fără interval de încredere încă" |
+| Insufficient data | Hatched area, **no number**, the reason in words ("date insuficiente: doar 1 sondaj, minimum 3"; for "Alții": "fără verdict: „Alții” înseamnă altceva la fiecare institut") |
+| No grade (< 3 elections) | Dashed, hatched "–" badge, "Fără notă deocamdată (1 alegere)" |
+| Grade previews withheld (`sondaje site --withhold-grade-previews`, for T-054) | No badge, no grade in the image or the description; the card preview keeps its other lines |
+
+*As built (T-055 Decision 3).* The state label (C2) is "Rezultat preliminar"
+for a finding and "Rezultate preliminare" for the other items; the grade's
+own label sits in the card's visual. When a long state label needs the room,
+the item type after the brand is left out (C2 first).
 
 ### 8.5 Metadata per page
 
@@ -345,12 +377,39 @@ Every shareable page has, in the static HTML `<head>` (no JavaScript):
 `{description}` always contains C1 and C2 in words, because some apps show
 the text without the image. The copy is in §13.3 (`[preview]` keys).
 
+*As built (T-055):* the tags are written by `base.html.j2` in public mode
+only; a pre-launch page has none of them (ADR-0019 D4). `og:type` is
+`website` on the pages without a page-specific preview; the 404 page, which
+has no canonical URL, has no `og:url`. `{data_version}` is the build's
+`data_version` (§9). `sondaje site-check --mode public` checks every tag, that
+`og:url` equals the canonical URL, and that `og:image` resolves to an image of
+1200 × 630 px of at most 300 KB.
+
 ### 8.6 Generic preview
 
 Pages without a page-specific preview (home, indexes, methodology, data,
 journalists, 404) use one generic image: the brand, the one-line purpose
 ("Cât de aproape de rezultat au fost sondajele?"), "Rezultate preliminare ·
 3 alegeri analizate", the data date and the domain. It carries no finding.
+*As built:* it is the home page's `/og.png`; a notice page of a retired route
+(§2) also uses it, and has no share control.
+
+### 8.7 Images: renderer, size and build time (T-055)
+
+- SVG written in Python and rasterised with resvg through `resvg-py` 0.5.0,
+  with the committed Inter 4.1 and Source Serif 4 files only (ADR-0019 D5,
+  D6; `src/sondaje/site/fonts/`, with their OFL licences). The renderer is
+  `src/sondaje/site/og.py`; T-056 builds its export images on it.
+- Every image is byte-identical between builds and platforms; a test pins
+  the hash of a fixture image, and another re-renders five real previews and
+  compares them with the build's files.
+- On the MVP data (2026-12-07): 179 images (178 shareable pages and the
+  generic one), 60 to 95 KB each, 14 MB in all. The first build renders them
+  in a process pool in about 4 s; later builds take them from a
+  content-addressed cache (`build/og-cache/`, keyed by the SVG, the resvg
+  version and the font files), so an unchanged image costs nothing
+  (Decision 2). Pre-launch builds write the same images, not linked, for
+  T-054 to review.
 
 ## 9. Data date and version
 
@@ -461,6 +520,37 @@ Mock-up: [mockups/share-control.html](mockups/share-control.html).
   marked `data-share="off"`; when the share control is built (T-050), it must
   not attach to them, and the pollster-card preview (§8.3) leaves out the
   grade badge until the owner decides Q4.
+  *Superseded by Q4 (2026-12-02) and T-055 Decision 1:* in public mode, the
+  pollster-card preview shows the grade, always as "Notă provizorie X" with its
+  certainty in the same line ("Fără notă deocamdată (n)" without a grade).
+  T-054 may withhold it at launch with `sondaje site --withhold-grade-previews`.
+  The share control still never attaches to a grade block: it is one control
+  per page and shares the page.
+
+### 11.1 As built (T-055)
+
+- **One control per shareable page** (the ✓ rows of §4.1), at the top of the
+  page's content, right-aligned (`src/sondaje/site/templates/_share.html.j2`,
+  marked `data-share-control`). It is a `<details>` menu: it opens and closes
+  without a script, by mouse, touch or keyboard, and its links work without
+  one. The heatmap cells link to their findings, which have their own
+  control, so the heatmap's side panel has none.
+- **No third-party request on page load.** Facebook, WhatsApp and X are
+  plain links that the reader follows (no SDK); the only script is the
+  first-party `/assets/share.js` (about 50 lines): it shows the device share
+  menu when `navigator.share` exists, the copy button when the Clipboard API
+  is available (and then hides the fallback field), announces "Link copiat"
+  in an `aria-live` region for 3 s, shows the fallback and "Nu s-a putut
+  copia automat…" when copying fails, and closes the menu with `Esc`. A
+  cancelled native share does nothing. The content security policy of
+  `_headers` (`default-src 'self'`) blocks any other request.
+- **Captions** (WhatsApp, X) are the `[caption]` keys, filled in with the
+  page's own values; each carries the interval, "≈" or the "no interval"
+  wording. Share links add no parameter (§4.4, Q6).
+- **"Folosește în articol"** is not built yet: it opens the panel of §10,
+  which is T-056.
+- **Public mode only.** A pre-launch page has no control and does not load
+  the script; `site-check` reports either as an error.
 
 ## 12. "Pentru jurnaliști" page
 
@@ -557,7 +647,7 @@ the interval or the "≈" wording, so the number never travels without C1.
    status 200 without JavaScript.
 2. **Per-page `<head>` metadata** (§8.5) written into that static HTML,
    readable by crawlers that do not run JavaScript (Facebook, WhatsApp, X,
-   LinkedIn, Slack, Telegram).
+   LinkedIn, Slack, Telegram). *Built by T-055 (§8.5), public mode only.*
 3. **Image generation from `build/` at build time**: `og.png` (1200×630),
    `chart.png`, `chart-portrait.png`, `chart.svg` for every shareable page
    (§4.3), from the same numbers as the page (ADR-0013 point 4). The
@@ -569,7 +659,7 @@ the interval or the "≈" wording, so the number never travels without C1.
    D5, D6):* SVG written in Python, rasterised with resvg (`resvg-py`) using
    only the committed Inter and Source Serif 4 fonts; byte-identical on
    Windows and Linux in the spike, `og.png` about 77 KB. Built by T-055 and
-   T-056.
+   T-056. *`og.png` built by T-055 (§8.7).*
 4. **CSV generation** per shareable page (§10.3) and for `/date/`.
    *Settled by T-050 (ADR-0019 D1, D3):* the Python generator writes them
    from `build/`, with the `data_version` of D3 in every row. Built by T-056.
@@ -587,12 +677,17 @@ the interval or the "≈" wording, so the number never travels without C1.
    email addresses can open ([deploy.md](../deploy.md) step 6).
 10. **Share actions** as plain links plus about 40 lines of script for the
     device share menu and the clipboard (§11). No third-party SDK, no
-    third-party request when a page loads.
+    third-party request when a page loads. *Built by T-055 (§11.1).*
 11. **Checks in CI:** the URL builder tests (§6); every generated page has a
     canonical tag equal to its own URL and an existing `og.png` of the
     right size; no page links to a non-canonical comparison URL; an
     automated scan of generated text for the words excluded by ADR-0003 and
-    visual-language §8.
+    visual-language §8. *Built by T-055:* `sondaje site-check` (run before
+    every upload by the deploy workflow) checks the tags, the images, the
+    comparison links and the `og:` text; `sondaje wording-scan` (source
+    `previews`) scans `og:title`, `og:description`, the captions and the text
+    drawn into every `og.png`; `pytest` runs both on the real build, and pins
+    the renderer's output.
 12. **Later (T-056):** `/incorporare/{path}` pages: the same chart, the caveat
     band, the attribution and a link back; responsive iframe snippet.
 
@@ -650,3 +745,4 @@ the interval or the "≈" wording, so the number never travels without C1.
 | 2026-12-02 | T-050: Part B only, routes unchanged. §14 points 3, 4 and 9 and §15 question 4 marked as settled by the draft ADR on the public web stack. |
 | 2026-12-02 | T-051: Part B only, routes unchanged. §13 drafts replaced by the reviewed copy in the locale file (`[share]`, `[reuse]`, `[caveat_band]`, `[preview]`, `[caption]`), result first (ADR-0016), with one wording per metric for T-055; §7 examples and §10.2 aligned (the 90% interval, "preliminar", the data date format, the brand "Sondaje la Control"). |
 | 2026-12-07 | T-052: the public site generates every route of §4.1 that `build/` supports. The common "others" bucket of `build/` (`_others`, not a slug) has the path segment `altii` (§4.1 notes). The pooled single findings `/constatari/{p}/{lean}/toate/finale/` exist (one per `bias.csv` row) and the pooled cells link to them. The comparisons and the picker `/comparatie/` exist (§5; the picker is a static list of every canonical selection, no script). `/pentru-jurnalisti/` exists as a slot page (T-057 writes it). `/date/` (T-056) and `/incorporare/` stay reserved. A published URL that leaves `build/` keeps a notice page (§2, the route ledger of [site.md](site.md)). |
+| 2026-12-07 | T-055: Part B only, routes unchanged. §8.3 is the preview contract as built (result first, ADR-0016; peers only as labelled context; the T-032 peer headline is dropped); §8.4 adds the "no interval" and "withheld" states; §8.5 and §8.6 as built; §8.7 new (renderer, sizes, build time, cache); §11 grades on the card preview after Q4 (Decision 1) and §11.1 the control as built; §14 point 11 built. The `og.png` files exist in both modes; only public pages link them. |
