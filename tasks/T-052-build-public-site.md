@@ -1,14 +1,14 @@
 ---
 id: T-052
 title: Build the public site (pre-launch mode first)
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-050, T-051, T-053]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-052-public-site
 methodology: []
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 ## Goal
@@ -142,6 +142,47 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
 - 2026-12-02 (coordinator): task file written for the start of Phase 5. It
   takes the T-045 Follow-ups on pooled finding pages and the per-election `m`.
   Owner decision Q4 sets the public grade display.
+- 2026-12-07 (agent, claude-opus): picked up; worktree
+  `E:\Projects\sondaje-wt\T-052`, branch `task/T-052-public-site` from
+  `origin/main` 0a54c94 (T-054 stage 1 merged; T-070 still `todo`). Read:
+  AGENTS, PLAN Phase 5, ADR-0010/0013/0014/0016/0017/0019/0020, deploy.md,
+  sharing.md §2, §4, §6, §9, §14, copy-guidelines, `ro.toml` (`[site]`,
+  `[grade]`, `[reply]`), the T-053 Outcome (slot spec), the Follow-ups of
+  T-045, T-046, T-050, T-051, T-054 that name T-052.
+- 2026-12-07 (agent), **plan** (one commit per step):
+  1. Generator modes: `SiteConfig` (mode, origin, `data_date`,
+     `data_version` from `sondaje.replies.version`), `--mode`/`--origin` on
+     `sondaje site` and `sondaje pipeline --site`; `<head>`: robots,
+     canonical; banner and footer by mode; data date and version in the
+     footer; public mode refuses a dirty tree or a shallow clone.
+  2. Public grade display (no "uz intern", `grade.public_*`,
+     `grade.reply_line` with the `#replica` link); pre-launch keeps "uz intern".
+  3. Replies: read `data/replies/`, render `#replica` in its states
+     (published, late, no text, open (pre-launch only), no reply, earlier).
+  4. Host files: `_redirects` (one 301 per directory, the heatmap default
+     in one hop, ≤ 2,000), `_headers` (one block per pattern, CSP,
+     X-Robots-Tag by mode), `robots.txt`, `sitemap.xml` (public only),
+     `404.html` with `/assets/404.js` (comparison canonicalisation), the
+     production placeholder (`--placeholder`).
+  5. Routes: the `_others` segment → `altii`; pooled single-finding pages
+     `/constatari/{p}/{lean}/toate/finale/` linked from the pooled cells;
+     comparison pages `/comparatie/…` and the picker (sharing.md §4.1, §5);
+     "Despre" / contact slot decision.
+  6. Retired URLs: a committed ledger of published routes; a notice page for
+     a route that left `build/`.
+  7. Inline styles removed (CSP without `style-src-attr 'unsafe-inline'`);
+     fonts (Inter subset, decide on Source Serif); licences (`LICENSE` MIT,
+     `LICENSE-DATA` CC BY 4.0, OFL) and the footer attribution.
+  8. Site checks (`sondaje site-check`): internal links, no third-party
+     request, mode invariants, limits (files, redirects), accessibility
+     (automated), page weight budget per page type.
+  9. Deploy workflow `.github/workflows/deploy.yml` (dispatch only, mode
+     input, environments, wrangler-action pinned, reply-check for public).
+  10. Docs: `docs/ux/site.md` (from prototype.md), deploy.md, sharing.md if a
+      route changes; tests; accessibility and performance results; Outcome.
+
+### Next steps
+Step 1 (modes) is next.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
