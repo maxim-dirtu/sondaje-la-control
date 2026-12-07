@@ -1,7 +1,7 @@
 ---
 id: T-070
 title: "Backfill, part 2: bring EP 2024 and Presidential 2024 R1 into the analysis (ADR-0020)"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-066, T-067, T-068, T-069]
 owner: agent (claude-opus)
@@ -316,6 +316,18 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   another grade treatment, rerun `uv run sondaje pipeline --with-sensitivity;
   uv run sondaje report --summary docs/reports/first-analysis.md` and refresh
   the before/after table.
+- 2026-12-07 (coordinator): review passed (893 passed; ruff, format,
+  `validate --against main` 0 errors). From a clean `build/`:
+  `pipeline --with-sensitivity` then `report --summary` leaves
+  `docs/reports/` unchanged; `wording-scan` 0 issues; `site-check` 0 issues
+  (327 pages); `reply-check` 0 failing. Spot check: `build/trust/scores.csv`
+  gives CURS D 45.71 (N=4), Sociopol F 38.57 (N=4), AtlasIntel C 63.75
+  (N=3), Verifield no grade (N=1), all provisional. `components.csv`
+  confirms the swap: the M-5.1b bias of both CURS (4.17 pp) and Sociopol
+  (4.38 pp) is set by ADU in `ep-2024`, and the 0.21 pp gap gives
+  percentiles 50 and 0 in a pool of 3. Throw-away merge with T-057: 912
+  passed, report unchanged, scans clean. The owner decides on sending the
+  notices on this build (PR form).
 
 ## Outcome
 **Delivered.** `ep-2024` and `pres-2024-r1` are in the analysis; the annulled
