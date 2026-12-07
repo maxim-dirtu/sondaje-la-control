@@ -1,14 +1,14 @@
 ---
 id: T-070
 title: "Backfill, part 2: bring EP 2024 and Presidential 2024 R1 into the analysis (ADR-0020)"
-status: todo            # todo | in-progress | review | done | blocked | dropped
+status: in-progress     # todo | in-progress | review | done | blocked | dropped
 phase: 6
 depends_on: [T-066, T-067, T-068, T-069]
-owner: null
-branch: null
+owner: agent (claude-opus)
+branch: task/T-070-backfill-into-analysis
 methodology: [M-1, M-5.1, M-5.2, M-5.5]
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 ## Goal
@@ -111,6 +111,35 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   backfill keeps the 120-day collection window; **the right-of-reply notices
   and the launch wait for this task** (decision point after T-061). Model:
   Opus (grade eligibility, sensitivity statistics, public notice wording).
+- 2026-12-07 (agent, claude-opus): picked up; worktree
+  `E:\Projects\sondaje-wt\T-070`, branch `task/T-070-backfill-into-analysis`
+  from `origin/main` 91137fc (T-052, T-066 to T-069 merged). **Plan:**
+  1. MVP-only baseline: `pipeline --with-sensitivity --site` at 91137fc into
+     `build/mvp-baseline/` (kept, git-ignored) for the before/after table.
+  2. Config: `graded_elections` next to `analysis_elections`
+     (`MethodologyConfig`, helper `in_graded`), `ep-2024` and
+     `pres-2024-r1` added to the analysis scope; test fixtures and
+     `real_scope()` follow.
+  3. Grades on `graded_elections`: `bayes` also fits the graded elections only
+     (`build/bayes/graded/`); `trust` filters every M-5 input on
+     `graded_elections` (final polls, `ra`, flags, polls, registry, verdicts)
+     and reads the graded fit; the report's trust section does the same.
+  4. Sensitivity variant `G1` (the annulled round graded: the inputs on
+     `analysis_elections`, the fit on every analysis election), with `N` and
+     certainty in `sensitivity.csv`; report section 12 shows it.
+  5. `prep` carries `election_status` (polls and rows); the notice in the
+     exports and on the election page (locale keys, template slot).
+  6. Stale inventory rows (atlasintel 4, sociopol 12-18 dropped or
+     re-pointed; sociopol 19 stays `out_of_scope`; verifield 10-13).
+  7. Entity colours (R-33) from official identities where sourced.
+  8. Tests (descriptive in, M-5 out; variant), real-data pins, committed
+     report regenerated; METHODOLOGY (M-5.2, M-5.5, tunable parameters) and
+     AGENTS.md §8.
+  9. Before/after table, `reply-check`, wording-scan, site-check (both
+     modes), all checks; Outcome.
+
+## Next steps
+- Step 1 running; then step 2.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
