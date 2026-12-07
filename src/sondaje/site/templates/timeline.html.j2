@@ -27,6 +27,7 @@
   {% if unverified_ref %}<p class="callout callout--reduced section-sm">{{ unverified_ref }}</p>{% endif %}
   <div class="card__section">
     <dl class="stats">
+      {% if verdict %}<div class="stat"><dt>{{ t('timeline.stat_result') }}</dt><dd>{{ verdict }}</dd></div>{% endif %}
       <div class="stat"><dt>{{ t('timeline.stat_che') }}</dt><dd>{{ che }} <small>{{ ci }}</small>{% if few %} <span class="tag">{{ t('states.few_polls') }}</span>{% endif %}</dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_final') }}</dt><dd>{% if final_route %}<a href="{{ final_route }}">{{ final_he }}</a>{% else %}{{ final_he }}{% endif %}</dd></div>
       <div class="stat"><dt>{{ t('timeline.stat_polls') }}</dt><dd>{{ n_polls }}</dd></div>

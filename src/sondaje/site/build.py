@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 
-from sondaje.site import host, ledger, routes
+from sondaje.site import host, ledger, og, previews, routes
 from sondaje.site.data import PipelineError, load_site_data, run_pipeline
 from sondaje.site.fmt import Locale
 from sondaje.site.modes import (
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 DESIGN_FILES: tuple[str, ...] = ("tokens.css", "components.css")
 """The T-031 design system, copied unchanged from ``docs/ux/mockups/`` (ADR-0009)."""
 DEFAULT_DESIGN_DIR = Path("docs") / "ux" / "mockups"
-STATIC_FILES: tuple[str, ...] = ("site.css", "404.js")
+STATIC_FILES: tuple[str, ...] = ("site.css", "404.js", "share.js")
 """Files of ``src/sondaje/site/static/`` served from ``/assets/``."""
 HOST_FILES: tuple[str, ...] = ("_redirects", "_headers", "robots.txt")
 
@@ -62,6 +62,7 @@ class SiteBuild:
     canonical: list[str] = field(default_factory=list)
     retired: list[str] = field(default_factory=list)
     recorded: list[str] = field(default_factory=list)
+    images: og.RenderStats | None = None
 
     def __len__(self) -> int:
         return len(self.pages)
@@ -161,16 +162,23 @@ def build_site(
     config: SiteConfig | None = None,
     ledger_path: Path | None = None,
     record_routes: bool = False,
+    images: bool = True,
+    image_cache: Path | None = None,
+    grade_previews: bool = True,
 ) -> SiteBuild:
     """Render every page from the pipeline output in ``build_dir``; return what was written.
 
     ``config`` sets the mode, the origin and the data version (default: a pre-launch build
     without a data version, for tests). ``ledger_path`` is the route ledger; with
     ``record_routes`` the canonical routes of this build are added to it after the build.
+    ``images`` writes the ``og.png`` of every shareable page and the generic one (in both modes:
+    pre-launch pages do not link them, T-054 reviews them); ``image_cache`` reuses the PNG of an
+    unchanged SVG; ``grade_previews=False`` withholds the grade from the card previews (T-055).
     """
     config = config or SiteConfig(generated=generated or dt.date.today())
     data = load_site_data(build_dir, data_dir)
     builder = SiteBuilder(data, Locale.load(), fixtures=fixtures, config=config)
+    builder.grade_previews = grade_previews
     pages = list(builder.pages())
     canonical = [p.route for p in pages if p.sitemap]
     published = ledger.read(ledger_path) if ledger_path is not None else []
@@ -188,6 +196,11 @@ def build_site(
     _fresh(output)
     copy_assets(output, design_dir)
     written = render_pages(pages, output)
+    stats = None
+    if images:
+        shares = [p.share for p in pages if p.share is not None]
+        jobs = previews.image_jobs(shares, output, builder.t("site.brand"))
+        stats = og.render_images(jobs, image_cache)
     directories = [p.route for p in pages if p.file is None]
     _write(output, "_redirects", host.redirects(directories))
     _write(output, "_headers", host.headers(config))
@@ -196,7 +209,7 @@ def build_site(
         _write(output, "sitemap.xml", host.sitemap(config, canonical))
     _check_file_count(output)
     recorded = ledger.record(ledger_path, canonical) if record_routes and ledger_path else []
-    return SiteBuild(output, config, written, canonical, retired, recorded)
+    return SiteBuild(output, config, written, canonical, retired, recorded, stats)
 
 
 class _Handler(http.server.SimpleHTTPRequestHandler):
@@ -288,6 +301,17 @@ def register(subparsers: "Subparsers") -> None:
         action="store_true",
         help="reuse the CSV tables already in the build directory",
     )
+    parser.add_argument(
+        "--image-cache",
+        type=Path,
+        default=Path("build") / "og-cache",
+        help="cache of rendered og.png images, keyed by their SVG (default: build/og-cache)",
+    )
+    parser.add_argument(
+        "--withhold-grade-previews",
+        action="store_true",
+        help="leave the grade out of the pollster-card previews (T-055 Decision 1, T-054)",
+    )
     parser.add_argument("--serve", action="store_true", help="serve the site after building it")
     parser.add_argument("--host", default="127.0.0.1", help="host to serve on (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="port to serve on (default: 8000)")
@@ -325,14 +349,23 @@ def run(args: argparse.Namespace) -> int:
                 config=config,
                 ledger_path=args.ledger,
                 record_routes=args.record_routes,
+                image_cache=args.image_cache,
+                grade_previews=not args.withhold_grade_previews,
             )
     except (PipelineError, FileNotFoundError, ValueError, KeyError) as exc:
+        # og.FitError is a ValueError: a preview text that does not fit fails the build.
         sys.stderr.write(f"error: {exc}\n")
         return 1
     sys.stdout.write(
         f"wrote {len(result.pages)} pages to {args.output} ({config.mode} mode, "
         f"data_version {config.data_version}, origin {config.origin})\n"
     )
+    if result.images is not None:
+        stats = result.images
+        sys.stdout.write(
+            f"{stats.images} og.png images ({stats.rendered} rendered, {stats.cached} from the "
+            f"cache; largest {stats.largest} B)\n"
+        )
     if result.retired:
         sys.stdout.write(f"notice pages for {len(result.retired)} retired routes\n")
     if result.recorded:

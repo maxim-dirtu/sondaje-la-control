@@ -11,7 +11,23 @@
 <link rel="stylesheet" href="/assets/tokens.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/assets/components.css?v={{ asset_version }}">
 <link rel="stylesheet" href="/assets/site.css?v={{ asset_version }}">
-{% if public %}{% block social %}{% endblock %}{% endif %}
+{% if public %}{% block social %}
+<meta name="description" content="{{ share.description }}">
+<meta property="og:type" content="{{ 'article' if share.shareable else 'website' }}">
+<meta property="og:site_name" content="{{ t('site.brand') }}">
+<meta property="og:locale" content="ro_RO">
+{% if canonical %}<meta property="og:url" content="{{ canonical }}">
+{% endif %}
+<meta property="og:title" content="{{ share.title }}">
+<meta property="og:description" content="{{ share.description }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ share.alt }}">
+{% if data_date_iso %}<meta property="article:modified_time" content="{{ data_date_iso }}">
+{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}{% endif %}
 </head>
 <body>
 <a class="skip-link" href="#continut">{{ t('site.skip_link') }}</a>
@@ -26,6 +42,7 @@
   </div>
 </header>
 <main class="container" id="continut" tabindex="-1">
+{% if share_control %}{% include "_share.html.j2" %}{% endif %}
 {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">
@@ -42,6 +59,8 @@
   </div>
 </footer>
 {{ links.popovers() }}
+{% if share_control %}<script src="/assets/share.js?v={{ asset_version }}" defer></script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

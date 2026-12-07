@@ -1,0 +1,21 @@
+{# The share control of sharing.md §11 (T-055), public mode only: plain links, no third-party
+   script; /assets/share.js adds the device share menu and copy link. Without the script the
+   links work and the address stays selectable in the field. #}
+{% set url = canonical %}
+{% set caption = share_control.caption %}
+<div class="share" data-share-control data-share-url="{{ url }}" data-share-title="{{ share_control.title }}" data-share-text="{{ caption }}">
+  <details class="share__menu">
+    <summary class="share__button">{{ t('share.button') }}</summary>
+    <div class="share__panel">
+      <ul class="share__list">
+        <li><button type="button" class="share__action" data-share-native hidden>{{ t('share.native') }}</button></li>
+        <li><a class="share__action" href="https://www.facebook.com/sharer/sharer.php?u={{ url | urlencode }}" target="_blank" rel="noopener noreferrer">{{ t('share.facebook') }}</a></li>
+        <li><a class="share__action" href="https://wa.me/?text={{ (caption ~ ' ' ~ url) | urlencode }}" target="_blank" rel="noopener noreferrer">{{ t('share.whatsapp') }}</a></li>
+        <li><a class="share__action" href="https://x.com/intent/post?text={{ caption | urlencode }}&amp;url={{ url | urlencode }}" target="_blank" rel="noopener noreferrer">{{ t('share.x') }}</a></li>
+        <li><button type="button" class="share__action" data-share-copy data-done="{{ t('share.copied') }}" data-failed="{{ t('share.copy_failed') }}" hidden>{{ t('share.copy') }}</button></li>
+      </ul>
+      <p class="share__fallback" data-share-fallback><label><input class="share__url" type="text" readonly value="{{ url }}" data-share-field> <span>{{ t('share.fallback') }}</span></label></p>
+      <p class="share__status" data-share-status aria-live="polite"></p>
+    </div>
+  </details>
+</div>
