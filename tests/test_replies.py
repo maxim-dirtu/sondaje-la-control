@@ -447,6 +447,10 @@ def test_every_letter_renders_without_a_missing_placeholder() -> None:
         letters.acknowledgement(notice, dt.date(2099, 6, 5), [*every_type, "no_comment"])
     late = letters.acknowledgement(notice, dt.date(2099, 6, 20), ["statement"], 20)
     assert "după 15 iun. 2099" in late.body
+    assert "în cel mult 7 zile de la primire" in late.body
+    assert "în cel mult 7 zile de la primire" in first.body
+    assert "3 zile lucrătoare" in first.body and "3 zile lucrătoare" in late.body
+    assert "primite până la 15 iun. 2099 inclusiv" in first.body
     for letter in (first, ack, late):
         assert "{" not in letter.text()
 

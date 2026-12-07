@@ -1,8 +1,9 @@
 # Right of reply for pollsters
 
-**Status:** v1.1, T-053 (2026-12-02), wording checked by T-054 stage 1
+**Status:** v1.2, T-053 (2026-12-02), wording checked by T-054 stage 1
 (2026-12-02: the wording scan and the adversarial review by a second model,
-[adversarial-review.md](legal/adversarial-review.md)). A later change to a
+[adversarial-review.md](legal/adversarial-review.md)) and stage 1b
+(2026-12-07: the owner's commitments on PR #63, Q1 to Q3). A later change to a
 letter needs a new stage-1 review of the changed text (§4).
 
 Every house named on the site sees its findings and its provisional grade
@@ -106,7 +107,7 @@ Then, counted in calendar days from the day the notices are sent (day 0):
 | 1–14 | owner, coordinator | Each reply is acknowledged within 2 working days (§9, step 5). |
 | 7 | owner | The reminder, to each house that has not replied (§3). If there is no sign that a house received the notice, the owner confirms receipt by phone or through a second published channel. |
 | 14 | | **Deadline**, inclusive (end of the day, Romanian time). |
-| 15 | coordinator | Records the outcome of each notice (`replied` or `no_reply`). Starts the follow-ups: correction tasks (§5.1), answers to objections (§5.2, within 10 days of receipt), statements ready for the site (§5.3). |
+| 15 | coordinator | Records the outcome of each notice (`replied` or `no_reply`). Starts the follow-ups: correction tasks (§5.1), answers to objections (§5.2, within 10 days of receipt), statements ready for the site (§5.3). Every correction and objection received by the deadline is settled before the launch (§5.1, §5.2). |
 | 15+ | coordinator | `uv run sondaje reply-check` on the corrected build. A material change for a house (§8) means an **update notice** to that house, with a new 14-day period, before the launch. |
 | end of the last period | owner | Removes the contacts from the access policy ([deploy.md](deploy.md) step 4.3); gives access again to a house that asks (the letter offers it). |
 
@@ -114,8 +115,10 @@ The 14 days run while T-055 to T-058 are built (PLAN, owner action 2). After
 the period: T-054 stage 2 reviews everything, including the published replies,
 and the owner signs off the release; **T-059 launches only if
 `uv run sondaje reply-check --publication` passes on the launch build** (§8).
-The earliest launch is day 15 with no material change; with an update notice,
-14 days after that notice.
+The earliest launch is day 15 with no material change, once every correction
+and objection received by the deadline is settled (an objection received on
+day 14 can take until day 24); with an update notice, 14 days after that
+notice.
 
 ## 3. The period, the reminder and an extension
 
@@ -129,8 +132,17 @@ The earliest launch is day 15 with no material change; with an update notice,
   deadline in writing. The new deadline goes in the record with the
   request date in `notes` (R-111). An extension moves the earliest launch.
 - A reply **after the deadline** is still taken: it is recorded (`replied`,
-  with its late `reply_date`), acknowledged, and what is published from it
-  appears with the next update of the site.
+  with its late `reply_date`) and acknowledged. A **statement** in it is
+  published on the card **within 7 days of receipt**
+  (`sondaje.replies.LATE_STATEMENT_DAYS`; owner decision Q1, PR #63), or at
+  the launch if the site is not public yet. For a statement over the word
+  limit, the 7 days run from the receipt of the version within the limit (or
+  of the link, §5.3). Publishing a reply changes no finding, so it needs no
+  new notice and passes the `reply-check --publication` gate. A late
+  correction or objection is handled as in §5.1 and §5.2; the commitment to
+  settle it before the launch covers only those received by the deadline. An
+  objection published with the house's agreement appears with the next update
+  of the site.
 
 ## 4. The texts
 
@@ -179,12 +191,21 @@ poll) differs from its publication, or that a poll is missing.
 4. The corrected build goes through `reply-check`: a material change (§8)
    means an update notice to every house it affects, not only to the one that
    asked.
+5. **A correction received by the deadline** (an extended deadline included)
+   **is settled before the launch** (owner decision Q2, PR #63): checked
+   against the publication, corrected if the data differ, and the house told
+   what was found. For an update notice, "before the launch" means before the
+   deploy that publishes the changed findings (the letter says "înainte de a
+   publica aceste rezultate").
 
 ### 5.2 A methodological objection (`methodological_objection`)
 The house disagrees with how something is measured.
 - We answer in writing **within 10 days** of receiving it (the date is in the
   acknowledgement). The answer is drafted by the coordinator in Romanian, under
-  the copy guidelines, and sent by the owner.
+  the copy guidelines, and sent by the owner. An objection received by the
+  deadline is answered **before the launch** (owner decision Q2, PR #63; for
+  an update notice, before the deploy that publishes the changed findings):
+  the launch waits for the answer if needed.
 - With the house's **written agreement**, the objection (its words, verbatim)
   and our answer are published together on its card. Without it, neither is
   published; the record keeps `published = false`.
@@ -203,9 +224,18 @@ The house disagrees with how something is measured.
   and attachments are never published.
 - **The only edits:** contact details and personal data of private persons
   (not of public figures acting in their public role) are removed and marked
-  "[…]", and the house is sent the edited text before publication. If the
-  owner declines to publish a statement for another reason, the house is told
-  why and may send a new version; the reason goes in `notes`.
+  "[…]". The house is sent the edited text and has **3 working days** to
+  check it (`sondaje.replies.EDIT_CHECK_WORKING_DAYS`; owner decision Q3,
+  PR #63): the statement is published once the house confirms the text, or
+  after the 3 working days if it has not written by then. Within that time
+  the house may object or send a new version, which is handled as a new
+  statement; the edited text is not published while that is open. The owner
+  sends the edited text by the next working day after receipt. The check time
+  is never shortened: if it ends after the 7 days of a late statement (§3),
+  for example because of public holidays, the statement is published the day
+  after it ends. If the owner declines to publish a statement for another
+  reason, the house is told why and may send a new version; the reason goes
+  in `notes`.
 - A statement is the house's text, not ours: it is not scanned for our
   excluded words, and the site marks it as a quotation.
 
@@ -388,6 +418,17 @@ The five decisions of T-053 (reasons in the task's Log):
    `locale/ro.toml [reply]`, the record in `data/replies/` (CSV snapshot,
    DATA_MODEL.md §11).
 
+The owner's commitments on PR #63 (2026-12-02), written into the letters by
+T-054 stage 1b:
+
+- **Q1:** a statement received after the deadline is published within 7 days
+  of receipt (§3).
+- **Q2:** every data correction and methodological objection received by the
+  deadline is settled before the launch (§5.1, §5.2).
+- **Q3:** after personal data are removed from a statement, the house has 3
+  working days, unless it confirms sooner, to check the edited text before it
+  is published (§5.3).
+
 Changelog:
 - 2026-12-02 (T-053): first version.
 - 2026-12-02 (T-054 stage 1): the letters changed after the wording scan and
@@ -397,3 +438,8 @@ Changelog:
   deadline inclusive, confirmed in writing), §5.1 (wider data correction),
   §5.3 (only the marked statement is published; the edited text is sent
   before publication).
+- 2026-12-07 (T-054 stage 1b), v1.2: the owner's commitments Q1 to Q3 (PR
+  #63) in the letters and here: §2 (launch after the corrections and
+  objections received in time are settled), §3 (a late statement within 7
+  days of receipt), §5.1 and §5.2 (settled before the launch), §5.3 (3
+  working days to check an edited statement), §11.
