@@ -263,6 +263,12 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   0 differences. Spot check: `verifield-pres-2024-r1-20241114` matches
   `verifield-doc-023` page 2 (the orange "8 - 14 Noiembrie" bars) for all 14
   options (Ciolacu 26.3 … Altul 0.2).
+- 2026-12-02 (coordinator), **owner decisions on PR #62:** the Google Drive
+  PDF is Verifield's own document (`source_type = pollster`; 8–14 Nov
+  `verified = true`); the 1–6 Nov shares come from the PDF and the poll stays
+  `verified = false` (sample size, mode and margin of error from HotNews
+  only); USR is the client of the 15–30 Aug poll and the 28 Aug poll's client
+  is `not_disclosed`.
 
 ## Outcome
 Status: **review**. Branch `task/T-068-polls-verifield-backfill` (commits `T-068: ...`;
