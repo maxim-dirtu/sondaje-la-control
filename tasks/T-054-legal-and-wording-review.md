@@ -271,6 +271,14 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   texts, 0 issues), also on a throw-away merge with T-068. Spot check:
   finding 3's fixed sentence is in `[notification] body`; `[review]` holds
   status "passed", the commit and the digest.
+- 2026-12-02 (coordinator), **owner decisions on PR #63 (Q1 to Q3):** a
+  statement received after the deadline is published within 7 days of
+  receipt; every correction and objection received on time is settled before
+  launch; a house has 3 working days (unless it confirms sooner) to check its
+  statement after personal data is removed. These commitments go into the
+  letters and RIGHT_OF_REPLY.md in a short **stage 1b** (same reviewer model,
+  gpt-6.1-sol, on the changed sentences; the digest enforces it), before any
+  notice goes out. Risks R-S1-04, R-S1-05 and R-S1-08 are then mitigated.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,
