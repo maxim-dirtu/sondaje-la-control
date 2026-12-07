@@ -1,7 +1,7 @@
 ---
 id: T-055
 title: "Share-ready pages: Open Graph metadata, preview images, share actions"
-status: review          # todo | in-progress | review | done | blocked | dropped
+status: done            # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-052]
 owner: agent (claude-opus)
@@ -318,6 +318,17 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
     `caveat_band.annulled` in full (an export has room for a fourth caveat
     line); the pollster-card and comparison previews, which span several
     elections, do not name the annulled round yet (their pages do).
+- 2026-12-07 (coordinator): review passed. Alone: 907 passed; the campaign
+  finding and card previews checked by eye. A throw-away merge with T-070
+  and T-057 failed (a long annulled-round headline did not fit 2 lines), so
+  the branch merged both and fixed the renderer. On the merged branch: 931
+  passed; ruff, format, `validate --against main` 0 errors; from a clean
+  build the report regenerates unchanged; `wording-scan` 351 texts, 0
+  issues; `site-check` 0 issues in pre-launch and in a public build with a
+  temporary ledger; 319 images, largest 95,124 B. Spot check:
+  `constatari/atlasintel/calin-georgescu/pres-2024-r1/campanie/og.png`
+  shows the hedge, "(anulat)", −14,3 p.p. with its 90% interval and the
+  "tur anulat" band. Merge order: #67 (T-070), #68 (T-057), then this PR.
 
 ## Outcome
 **Status: review.**
