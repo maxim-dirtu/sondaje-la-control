@@ -38,8 +38,8 @@
         <td class="subtle" colspan="4">{{ t('compare.not_here') }}</td>
         {% else %}
         <td>{{ r.final }}</td>
-        <td class="num">{% if r.has_final %}{{ r.mae_common }}<br><span class="subtle text-small">{{ t('leaderboard.mae_help', k=r.k_common) }}</span>{% else %}{{ t('common.na') }}{% endif %}</td>
-        <td class="num">{% if r.has_final %}{{ r.ra }}{% else %}{{ t('common.na') }}{% endif %}</td>
+        <td class="num">{% if r.has_final %}{{ r.mae_common }} {{ t('common.pp') }}<br><span class="subtle text-small">{{ t('leaderboard.mae_help', k=r.k_common) }}</span>{% else %}{{ t('common.na') }}{% endif %}</td>
+        <td class="num">{% if r.has_final %}{{ r.ra }} {{ t('common.pp') }}{% else %}{{ t('common.na') }}{% endif %}</td>
         <td class="text-small">{% if r.verdicts %}{{ r.verdicts | join(' · ') }}{% else %}{{ t('common.na') }}{% endif %}</td>
         {% endif %}
       </tr>

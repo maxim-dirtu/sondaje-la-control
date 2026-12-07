@@ -99,9 +99,16 @@ class PublicPages:
         errors = errors[(errors["pollster_id"] == pid) & (errors["lean_id"] == lean)]
         order = {e: i for i, e in enumerate(data.election_ids)}
         errors = errors.assign(_o=errors["election_id"].map(order)).sort_values(["_o", "entity_id"])
+        miss = data.election_miss
         per_election = []
         for _, err in errors.iterrows():
             ok = str(err["status"]) in ESTIMATED and _f(err["m_mean"]) is not None
+            gamma = miss[(miss["election_id"] == err["election_id"]) & (miss["lean_id"] == lean)]
+            gamma_ok = (
+                not gamma.empty
+                and str(gamma.iloc[0]["status"]) in ESTIMATED
+                and _f(gamma.iloc[0]["gamma_mean"]) is not None
+            )
             per_election.append(
                 {
                     "election": self.election_label(str(err["election_id"])),
@@ -113,9 +120,14 @@ class PublicPages:
                     "m_interval": t.interval(err["m_ci90_low"], err["m_ci90_high"])
                     if ok
                     else self.reason_text(err["reason"]),
-                    "gamma": self.pp(err["gamma_mean"], 1)
-                    if ok and _present(err["gamma_mean"])
+                    "gamma": self.pp(gamma.iloc[0]["gamma_mean"], 1)
+                    if gamma_ok
                     else t("common.not_available_short"),
+                    "gamma_interval": t.interval(
+                        gamma.iloc[0]["gamma_ci90_low"], gamma.iloc[0]["gamma_ci90_high"]
+                    )
+                    if gamma_ok
+                    else "",
                 }
             )
         route = routes.finding(pid, lean, routes.SCOPE_ALL, "final")
@@ -132,11 +144,8 @@ class PublicPages:
             finding=finding,
             tags=tags,
             meta=t(
-                "pooled.meta",
-                few=t.count(
-                    int(str(row["status"]) == FEW_UNITS), "common.pairs_one", "common.pairs_many"
-                ),
-                elections=len(data.election_ids),
+                "pooled_finding.meta",
+                n=t.count(n, "common.elections_one", "common.elections_many"),
             ),
             cell=cell,
             b_text=b_text,

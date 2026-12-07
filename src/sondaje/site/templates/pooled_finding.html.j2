@@ -43,7 +43,7 @@
         <td>{{ party(r.entity, r.swatch) }}</td>
         <td class="num">{{ r.error }}</td>
         <td class="num">{{ r.m }}<br><span class="subtle text-small">{{ r.m_interval }}</span></td>
-        <td class="num">{{ r.gamma }}</td>
+        <td class="num">{{ r.gamma }}{% if r.gamma_interval %}<br><span class="subtle text-small">{{ r.gamma_interval }}</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
