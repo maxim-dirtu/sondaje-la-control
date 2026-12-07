@@ -293,6 +293,9 @@ main:focus { outline: none; }
 .site-footer .data-version { font-variant-numeric: tabular-nums; }
 .site-footer .attribution { word-break: break-word; }
 .attribution__label { font-weight: var(--fw-semibold); }
+/* The citation model and example on /pentru-jurnalisti/ (T-057; mock-up sharing.css). */
+.prose-card .attribution { font-size: var(--fs-sm); background: var(--color-surface-sunken); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); overflow-wrap: anywhere; }
+.prose-card span.attribution { display: block; margin-top: var(--space-2); }
 /* The house's own words are quoted verbatim, with their line breaks (T-053 slot spec). */
 .reply-text, .reply-answer { white-space: pre-line; margin: var(--space-2) 0; }
 .reply-text { border-left: 3px solid var(--color-border-strong); padding-left: var(--space-4); }

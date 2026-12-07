@@ -108,6 +108,8 @@ class Dataset:
     replies: dict[str, DataFile] = field(default_factory=dict)
     reply_texts: list[Path] = field(default_factory=list)
     """Text files under ``replies/texts/`` (DATA_MODEL.md §11.4); not CSV, checked by R-117."""
+    changelog: dict[str, DataFile] = field(default_factory=dict)
+    """The public changelog under ``changelog/`` (DATA_MODEL.md §12)."""
 
     def files(self) -> Iterator[DataFile]:
         yield from self.registry.values()
@@ -115,6 +117,7 @@ class Dataset:
             for files in group.values():
                 yield from files.values()
         yield from self.replies.values()
+        yield from self.changelog.values()
 
     def reply_rows(self, table: str) -> list[Row]:
         data_file = self.replies.get(table)

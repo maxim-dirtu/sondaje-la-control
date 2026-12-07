@@ -1,30 +1,154 @@
 {% extends "base.html.j2" %}
-{% from "_macros.html.j2" import takeaway %}
+{% from "_macros.html.j2" import caveats, takeaway %}
 {% block content %}
 <div class="page-head">
   <p class="eyebrow">{{ t('journalists.eyebrow') }}</p>
   <h1>{{ t('journalists.title') }}</h1>
-  {{ takeaway(t, t('journalists.about_body')) }}
+  {{ takeaway(t, t('journalists.lead'), meta=t('journalists.lead_meta')) }}
 </div>
-<section class="card section-sm" id="despre" aria-labelledby="h-about">
-  <h2 class="card__title" id="h-about">{{ t('journalists.about_title') }}</h2>
-  <p class="links-row"><a href="{{ routes.METHODOLOGY }}">{{ t('nav.methodology') }}</a> · <a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <a href="{{ repository }}">{{ t('journalists.source_link') }}</a></p>
-</section>
-<section class="card section" id="{{ corrections_anchor }}" aria-labelledby="h-corrections">
-  <h2 class="card__title" id="h-corrections">{{ t('journalists.corrections_title') }}</h2>
-  <p>{{ t('journalists.corrections_body') }}</p>
-  {% if replied %}
-  <p class="section-sm">{{ t('journalists.corrections_list') }}</p>
-  <ul>{% for r in replied %}<li><a href="{{ r.route }}">{{ r.house }}</a></li>{% endfor %}</ul>
-  {% else %}
-  <p class="subtle section-sm">{{ t('journalists.corrections_none') }}</p>
-  {% endif %}
-  <p class="links-row"><a href="{{ procedure }}">{{ t('journalists.procedure_link') }}</a> · <a href="{{ issues }}">{{ t('journalists.report_link') }}</a></p>
-</section>
-<section class="card section" id="licenta" aria-labelledby="h-licence">
-  <h2 class="card__title" id="h-licence">{{ t('journalists.licence_title') }}</h2>
-  <p>{{ t('reuse.license') }}</p>
-  <p>{{ t('journalists.cite_body') }}</p>
-  <p class="links-row"><a href="{{ licences.data }}">{{ t('site.licence_data_link') }}</a> · <a href="{{ licences.code }}">{{ t('site.licence_code_link') }}</a></p>
-</section>
+{% if not public %}
+<aside class="callout callout--preliminary section-sm" data-prelaunch-note>
+  <p class="callout__title">{{ t('journalists.prelaunch_title') }}</p>
+  <p>{{ t('journalists.prelaunch_body') }}</p>
+</aside>
+{% endif %}
+<div class="layout-toc section">
+  <nav class="toc" aria-label="{{ t('journalists.toc') }}">
+    <p class="eyebrow">{{ t('journalists.toc') }}</p>
+    <ol>{% for anchor, label in toc %}<li><a href="#{{ anchor }}">{{ label }}</a></li>{% endfor %}</ol>
+  </nav>
+  <div class="stack">
+    <section class="card prose-card" id="despre" aria-labelledby="h-about">
+      <h2 id="h-about">{{ t('journalists.about_title') }}</h2>
+      <p>{{ t('journalists.about_body') }}</p>
+      <p class="links-row"><a href="{{ routes.METHODOLOGY }}">{{ t('nav.methodology') }}</a> · <a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <a href="{{ repository }}" rel="noopener">{{ t('journalists.source_link') }}</a></p>
+    </section>
+
+    <section class="card prose-card" id="citare" aria-labelledby="h-cite">
+      <h2 id="h-cite">{{ t('journalists.cite_title') }}</h2>
+      <h3>{{ t('journalists.start_title') }}</h3>
+      <ol>
+        <li>{{ t('journalists.start_open') }}</li>
+        <li>{{ t('journalists.start_copy') }}</li>
+        <li>{{ t('journalists.start_keep') }}</li>
+      </ol>
+      <p class="subtle">{{ t('journalists.start_later') }}</p>
+      <h3>{{ t('journalists.cite_model_title') }}</h3>
+      <p class="attribution">{{ cite_model }}</p>
+      <p>{{ t('journalists.cite_example_label') }}</p>
+      <p class="attribution">{{ cite_example }}</p>
+      <p>{{ t('journalists.cite_short_label') }} <span class="attribution">{{ cite_short }}</span></p>
+      <h3>{{ t('journalists.stable_title') }}</h3>
+      <p>{{ t('journalists.stable_body') }}</p>
+      <p>{{ t('journalists.version_body', version=data_version or t('common.na')) }}{% if version_link %} <a href="{{ version_link }}" rel="noopener">{{ t('journalists.version_link') }}</a>{% endif %}</p>
+    </section>
+
+    <section class="card prose-card" id="licenta" aria-labelledby="h-licence">
+      <h2 id="h-licence">{{ t('journalists.licence_title') }}</h2>
+      <p>{{ t('journalists.licence_ours') }}</p>
+      <p>{{ t('journalists.licence_may') }}</p>
+      <h3>{{ t('journalists.licence_conditions_title') }}</h3>
+      <ol>
+        <li>{{ t('journalists.licence_credit', brand=t('site.brand')) }}</li>
+        <li>{{ t('journalists.licence_link') }}</li>
+        <li>{{ t('journalists.licence_changes') }}</li>
+        <li>{{ t('journalists.licence_endorsement') }}</li>
+      </ol>
+      <p class="callout">{{ t('journalists.licence_request') }}</p>
+      <h3>{{ t('journalists.licence_not_title') }}</h3>
+      <ul>
+        <li>{{ t('journalists.licence_not_reports') }}</li>
+        <li>{{ t('journalists.licence_not_official') }}</li>
+        <li>{{ t('journalists.licence_not_replies') }}</li>
+        <li>{{ t('journalists.licence_not_titles') }}</li>
+      </ul>
+      <p>{{ t('journalists.licence_not_body') }}</p>
+      <p>{{ t('journalists.licence_code') }}</p>
+      <p class="subtle">{{ t('journalists.licence_summary_note') }}</p>
+      <p class="links-row"><a href="{{ licences.data }}" rel="noopener">{{ t('site.licence_data_link') }}</a> · <a href="{{ cc_deed }}" rel="noopener">{{ t('journalists.licence_deed_link') }}</a> · <a href="{{ licences.code }}" rel="noopener">{{ t('site.licence_code_link') }}</a></p>
+    </section>
+
+    <section class="card prose-card" id="cifre" aria-labelledby="h-numbers">
+      <h2 id="h-numbers">{{ t('journalists.numbers_title') }}</h2>
+      <p>{{ t('journalists.numbers_intro') }}</p>
+      <ol>{% for line in numbers %}<li>{{ line }}</li>{% endfor %}</ol>
+      {{ caveats(t, preliminary) }}
+    </section>
+
+    <section class="card prose-card" id="exemple" aria-labelledby="h-examples">
+      <h2 id="h-examples">{{ t('journalists.examples_title') }}</h2>
+      <p>{{ t('journalists.examples_intro') }}</p>
+      <ul>{% for label, href in examples %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}</ul>
+    </section>
+
+    <section class="card prose-card" id="date" aria-labelledby="h-data">
+      <h2 id="h-data">{{ t('journalists.data_title') }}</h2>
+      <p>{{ t('journalists.data_files') }}</p>
+      <p>{{ t('journalists.data_page_later') }}</p>
+      <p>{{ t('journalists.method_body') }}</p>
+      <p class="links-row"><a href="{{ data_files }}" rel="noopener">{{ t('journalists.data_files_link') }}</a> · <a href="{{ data_dictionary }}" rel="noopener">{{ t('journalists.data_dictionary_link') }}</a> · <a href="{{ routes.METHODOLOGY }}">{{ t('nav.methodology') }}</a> · <a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a></p>
+    </section>
+
+    <section class="card prose-card" id="{{ corrections_anchor }}" aria-labelledby="h-corrections">
+      <h2 id="h-corrections">{{ t('journalists.corrections_title') }}</h2>
+      <h3>{{ t('journalists.report_title') }}</h3>
+      <p>{{ t('journalists.report_body') }}</p>
+      <p><a href="{{ new_issue }}" rel="noopener">{{ t('journalists.report_link') }}</a></p>
+      <h3>{{ t('journalists.how_title') }}</h3>
+      <ul>{% for line in corrections %}<li>{{ line }}</li>{% endfor %}</ul>
+      <h3>{{ t('journalists.kinds_title') }}</h3>
+      <ul>{% for label, text in kinds %}<li><strong>{{ label }}:</strong> {{ text }}</li>{% endfor %}</ul>
+      <p>{{ t('journalists.kinds_not') }}</p>
+      <h3>{{ t('journalists.reply_title') }}</h3>
+      <p>{{ reply_body }}</p>
+      {% if replied %}
+      <p>{{ t('journalists.corrections_list') }}</p>
+      <ul>{% for r in replied %}<li><a href="{{ r.route }}">{{ r.house }}</a></li>{% endfor %}</ul>
+      {% else %}
+      <p class="subtle">{{ t('journalists.corrections_none') }}</p>
+      {% endif %}
+      <p class="links-row"><a href="{{ procedure }}" rel="noopener">{{ t('journalists.procedure_link') }}</a></p>
+    </section>
+
+    <section class="card prose-card" id="{{ changes_anchor }}" aria-labelledby="h-changes">
+      <h2 id="h-changes">{{ t('journalists.changes_title') }}</h2>
+      <p>{{ t('journalists.changes_intro') }}</p>
+      {% if changes %}
+      <div class="table-wrap">
+      <table class="table table--changes">
+        <caption class="visually-hidden">{{ t('journalists.changes_title') }}</caption>
+        <thead><tr>
+          <th scope="col">{{ t('changelog.col_date') }}</th>
+          <th scope="col">{{ t('changelog.col_type') }}</th>
+          <th scope="col">{{ t('changelog.col_summary') }}</th>
+          <th scope="col">{{ t('changelog.col_version') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for c in changes %}
+          <tr id="{{ c.anchor }}">
+            <td>{{ c.date }}</td>
+            <td>{{ c.type }}</td>
+            <td>{{ c.summary }}{% if c.pages %}<br><span class="subtle text-small">{{ t('changelog.pages_label') }} {% for label, href in c.pages %}<a href="{{ href }}">{{ label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
+            <td>{% if c.version_link %}<a href="{{ c.version_link }}" rel="noopener"><code>{{ c.version }}</code></a>{% elif c.version %}<code>{{ c.version }}</code>{% else %}{{ t('common.na') }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="subtle">{{ t('journalists.changes_none') }}</p>
+      {% endif %}
+      <p class="links-row"><a href="{{ changelog_file }}" rel="noopener">{{ t('journalists.changes_file_link') }}</a></p>
+    </section>
+
+    <section class="card prose-card" id="contact" aria-labelledby="h-contact">
+      <h2 id="h-contact">{{ t('journalists.contact_title') }}</h2>
+      <p>{{ t('journalists.contact_body') }}</p>
+      <p><a href="{{ issues }}" rel="noopener">{{ t('journalists.contact_link') }}</a></p>
+      <p>{{ t('journalists.contact_houses') }}</p>
+      <h3>{{ t('reuse.embed_later') }}</h3>
+      <p class="subtle">{{ t('journalists.embed_later_body') }}</p>
+    </section>
+  </div>
+</div>
 {% endblock %}

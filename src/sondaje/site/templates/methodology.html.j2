@@ -39,7 +39,7 @@
       </div>
       {% endif %}
       <p><strong>{{ t('methodology.limits_label') }}:</strong> {{ s.limits }}</p>
-      {% if s.key == 's_data' %}<p><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a></p>{% endif %}
+      {% if s.key == 's_data' %}<p class="links-row"><a href="{{ routes.SOURCES }}">{{ t('nav.sources') }}</a> · <a href="{{ routes.JOURNALISTS }}#{{ routes.CHANGES_ANCHOR }}">{{ t('changelog.link') }}</a></p>{% endif %}
       {% if s.specs %}<p class="text-small links-row">{{ t('methodology.spec_label') }}: {% for label, href in s.specs %}<a href="{{ href }}" rel="noopener">{{ label }} &#8599;</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     </section>
     {% endfor %}

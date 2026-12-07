@@ -25,6 +25,7 @@ is only a short guide.
 | `polls/<pollster_id>/archive_manifest.csv` | archived original reports: URL, Web Archive URL, SHA-256 | that pollster's task | owned |
 | `polls/<pollster_id>/inventory.csv` | every discovered publication, how it was found, and its status (`found` → `archived` → `extracted` → `verified`, or `excluded` with a reason) | that pollster's task | owned |
 | `replies/replies.csv`, `replies/notified_findings.csv`, `replies/texts/` | the right-of-reply record: notices, the findings each one showed, replies (DATA_MODEL.md §11, [RIGHT_OF_REPLY.md](../docs/RIGHT_OF_REPLY.md)); no contact details | `sondaje reply-notice --record`, then the coordinator | append-only |
+| `changelog/changelog.csv` | the public changelog: every published update, correction, method change or withdrawn page, with the first `data_version` that carries it (DATA_MODEL.md §12); shown on `/pentru-jurnalisti/#modificari` | the task that makes the change; the coordinator fills `published_date` and `data_version` after the deploy | append-only |
 | `raw/` | local copies of downloaded sources | tools | **git-ignored** |
 
 The MVP election directories (`parl-2024-cd`, `pres-2025-r1`, `pres-2025-r2`)

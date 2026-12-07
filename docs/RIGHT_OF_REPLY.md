@@ -192,7 +192,9 @@ poll) differs from its publication, or that a poll is missing.
    (AGENTS §6). The house's word alone does not change data.
 2. If the data differ from the publication, the task corrects them, the
    rows are re-verified, and the correction is listed in the public changelog
-   (T-057). The task and commit go in the notice's `notes`.
+   (T-057: a `correction` row of `data/changelog/changelog.csv`, DATA_MODEL.md
+   §12, shown on `/pentru-jurnalisti/#modificari`). The task and commit go in
+   the notice's `notes`.
 3. The owner tells the house what was found, in both cases.
 4. The corrected build goes through `reply-check`: a material change (§8)
    means an update notice to every house it affects, not only to the one that
@@ -284,7 +286,8 @@ Each notice records:
 - **`data_version`**, as ADR-0019 D3 defines it: `{data_date}.{short hash of
   the built commit}`, computed by `sondaje.replies.version` (the generator of
   T-052 should use the same function). A notice is never recorded from a
-  `-dirty` build. `data_date` leaves out `data/replies/`, so recording a
+  `-dirty` build. `data_date` leaves out `data/replies/` (and, since T-057,
+  the public changelog `data/changelog/`), so recording a
   notice does not change the date shown on the pages.
 - **A snapshot of the house's findings** in that build, committed in
   `data/replies/notified_findings.csv` (DATA_MODEL.md §11.3): the grade, its
@@ -451,3 +454,6 @@ Changelog:
   objections received in time are settled), §3 (a late statement within 7
   days of receipt), §5.1 and §5.2 (settled before the launch), §5.3 (3
   working days to check an edited statement), §11.
+- 2026-12-07 (T-057): pointers only, no change to the procedure: §5.1 names
+  the changelog file and page, §7 notes that `data_date` also leaves out
+  `data/changelog/`.

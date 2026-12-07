@@ -390,6 +390,7 @@ def test_a_published_route_that_leaves_build_gets_a_notice_page(
     assert rebuilt.retired == [route]
     notice = _read(tmp_path / "site", route)
     assert RO("retired.title") in notice and 'content="noindex, nofollow"' in notice
+    assert f'href="{routes.JOURNALISTS}#{routes.CHANGES_ANCHOR}"' in notice  # T-057
     # A notice gets the generic preview and no share control (T-055).
     assert f'content="{ORIGIN}/og.png?v={VERSION}"' in notice
     assert "data-share-control" not in notice

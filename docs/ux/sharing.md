@@ -73,7 +73,7 @@ extra styles in [mockups/sharing.css](mockups/sharing.css), on top of
 | IDs | Used exactly as in the registries. No aliases, no names, no transliteration at URL time (IDs are already transliterated). |
 | Fragments (`#…`) | Allowed for scrolling inside a page only (e.g. `#pres-2025-r1`, `#m-2-5`). A fragment never changes what the preview shows, and crawlers ignore it. |
 | Unknown ID or invalid path | 404 page with links to the indexes. Never a "closest match" redirect. |
-| An item that is no longer published | The URL keeps answering with a short notice and a link to the methodology changelog. The URL and the IDs are never reused. |
+| An item that is no longer published | The URL keeps answering with a short notice and a link to the public changelog (`/pentru-jurnalisti/#modificari`, T-057). The URL and the IDs are never reused. |
 
 ## 3. Closed vocabularies
 
@@ -555,28 +555,64 @@ Mock-up: [mockups/share-control.html](mockups/share-control.html).
 ## 12. "Pentru jurnaliști" page
 
 Wireframe: [mockups/journalists.html](mockups/journalists.html).
-Route: `/pentru-jurnalisti/`, linked from the footer and from every "Use in an
-article" panel.
+Route: `/pentru-jurnalisti/`, linked from the footer of every page (and, once
+T-056 builds it, from every "Use in an article" panel). *Built by T-057
+(2026-12-07);* the copy is the `[journalists]` and `[changelog]` sections of
+`src/sondaje/site/locale/ro.toml`, the template `journalists.html.j2`.
 
-Sections, in order:
+Sections, in order (anchor in brackets):
 
-1. **What you can use, in one sentence**: graphics and data are free to
-   reuse with attribution, including commercially (CC BY 4.0, ADR-0014). The
-   final terms text is T-057; pollsters' reports are not relicensed.
-2. **Quick start in three steps**: open the item → "Distribuie" → "Folosește
-   în articol" → download image + copy attribution.
-3. **How to cite** (the attribution string, §10.2) and **stable links** (one
-   paragraph on §1 of this document: the URL always shows the latest data;
-   cite the data date).
-4. **What the numbers mean and do not mean**: the caveats of §7 in plain
-   words, and the "Ce nu spunem" box (ADR-0003): a systematic deviation is a
-   statistical pattern, not evidence of intent.
-5. **Example graphics** (2–3 curated items, chosen at launch).
-6. **Data downloads** (`/date/`) and the methodology.
-7. **Corrections and right of reply**: how data errors are reported and
-   corrected, and that pollsters had a right of reply (T-053).
-8. **Contact.**
-9. Disabled: "Embed interactiv (în curând)".
+1. **What you can use, in one sentence** (page head): graphics and data are
+   free to reuse with attribution, including commercially (CC BY 4.0,
+   ADR-0014); pollsters' reports and AEP/BEC documents are not relicensed.
+   In pre-launch mode a callout under the head says the page describes the
+   rules that apply from the launch and that preview figures are not to be
+   quoted.
+2. **About** (`#despre`): one paragraph, links to the methodology, the
+   sources and the repository.
+3. **How to cite** (`#citare`): the quick start in three steps (open the
+   item, copy the footer's attribution, keep the interval, data date and
+   link next to the number; "Folosește în articol" is announced as coming,
+   T-056 updates the steps when it exists); the attribution string of §10.2
+   as a model with slots and as an example for `/efecte-de-casa/finale/`; a
+   short form for radio, TV and short texts (`journalists.cite_short`:
+   brand, host, data date); **stable links** (§1 point 4: the URL shows the
+   latest data, so cite the data date) and the **data version**, with a link
+   to the commit of the current build.
+4. **Reuse terms** (`#licenta`): what CC BY 4.0 covers and allows; its
+   conditions in four lines (credit and link, licence and link, say what you
+   changed, no implied endorsement), with no condition added; the request to
+   keep the caveats, marked as a request and not a term; what is not
+   covered (pollsters' reports and archived copies, AEP/BEC documents, the
+   pollsters' replies quoted on their cards, the document titles of the
+   sources page); MIT for the code; links to `LICENSE-DATA`, the Romanian
+   CC deed and `LICENSE`. The summary says the licence text prevails.
+5. **What the numbers mean and do not mean** (`#cifre`): the five caveats of
+   §7 in plain words, then the "Ce nu spunem" and "Rezultate preliminare"
+   callouts (ADR-0003, ADR-0007).
+6. **Example graphics** (`#exemple`): three pages that show every analysed
+   house, none singled out: the most recent election, the pooled final-poll
+   page and the campaign heatmap. The owner may change the choice at launch.
+7. **Data and method** (`#date`): the CSV files and the column dictionary in
+   the repository, the methodology and the sources; `/date/` is announced as
+   coming (T-056 links it).
+8. **Corrections and right of reply** (`#corecturi`): how to report an error
+   (a GitHub issue; public, needs an account, no personal data); the
+   commitments (an answer within 7 days, a confirmed error corrected and
+   listed within 14 days of the confirmation, a material change for a house
+   waits for its right-of-reply period first, nothing deleted without a
+   trace); what gets a changelog entry; the right of reply in one paragraph,
+   the cards with a published reply and the procedure.
+9. **The changelog** (`#modificari`, ADR-0019 D9): the entries of
+   `data/changelog/changelog.csv` (DATA_MODEL.md §12), newest first, each
+   with its date, type, summary, pages and the first `data_version` that
+   carries it (linked to its commit); a pending entry shows "în pregătire"
+   on the preview and the build's own version in a public build. Each entry
+   has the anchor `#modificari-<change_id>`. The retired-route notice
+   (§2) links here.
+10. **Contact** (`#contact`): the repository's GitHub issues (owner decision
+    on PR #64; no email address on the site), the pollsters' route (the reply
+    to their notice), and the disabled "Grafic interactiv (în curând)".
 
 ## 13. Copy (Romanian; reviewed by T-051)
 
@@ -705,7 +741,14 @@ the interval or the "≈" wording, so the number never travels without C1.
 3. **Snapshots for citation.** Journalists may want a link that keeps
    showing the numbers they cited after a data update. Options: none (cite
    the data date, keep a public changelog), or versioned paths
-   (`/v/{data_version}/…`). Not part of this scheme.
+   (`/v/{data_version}/…`). Not part of this scheme. *Answered by
+   [ADR-0019](../decisions/0019-public-web-stack.md) D9 and built by T-057
+   (2026-12-07):* no versioned paths. Every page carries `data_date` and
+   `data_version`; the public changelog (`data/changelog/changelog.csv`,
+   DATA_MODEL.md §12) lists each published change with the first
+   `data_version` that carries it, on `/pentru-jurnalisti/#modificari`
+   (a section, not a new route keyword: ADR-0015 froze the keywords); any
+   `data_version` can be rebuilt from its commit in the public repository.
 4. **Share measurement** (PLAN Q6): decided with T-050; §4.4 sets the
    constraints. *Answered 2026-12-02 (owner: host-level aggregate counts
    only; T-050 [ADR-0019](../decisions/0019-public-web-stack.md) D7):*
@@ -745,4 +788,5 @@ the interval or the "≈" wording, so the number never travels without C1.
 | 2026-12-02 | T-050: Part B only, routes unchanged. §14 points 3, 4 and 9 and §15 question 4 marked as settled by the draft ADR on the public web stack. |
 | 2026-12-02 | T-051: Part B only, routes unchanged. §13 drafts replaced by the reviewed copy in the locale file (`[share]`, `[reuse]`, `[caveat_band]`, `[preview]`, `[caption]`), result first (ADR-0016), with one wording per metric for T-055; §7 examples and §10.2 aligned (the 90% interval, "preliminar", the data date format, the brand "Sondaje la Control"). |
 | 2026-12-07 | T-052: the public site generates every route of §4.1 that `build/` supports. The common "others" bucket of `build/` (`_others`, not a slug) has the path segment `altii` (§4.1 notes). The pooled single findings `/constatari/{p}/{lean}/toate/finale/` exist (one per `bias.csv` row) and the pooled cells link to them. The comparisons and the picker `/comparatie/` exist (§5; the picker is a static list of every canonical selection, no script). `/pentru-jurnalisti/` exists as a slot page (T-057 writes it). `/date/` (T-056) and `/incorporare/` stay reserved. A published URL that leaves `build/` keeps a notice page (§2, the route ledger of [site.md](site.md)). |
+| 2026-12-07 | T-057: routes unchanged. §12 describes the built page `/pentru-jurnalisti/` (sections and anchors, reuse terms, corrections, contact); the public changelog is its section `#modificari` (no new keyword), and the notice of a retired URL links there (§2). §15 question 3 answered (ADR-0019 D9). |
 | 2026-12-07 | T-055: Part B only, routes unchanged. §8.3 is the preview contract as built (result first, ADR-0016; peers only as labelled context; the T-032 peer headline is dropped); §8.4 adds the "no interval" and "withheld" states; §8.5 and §8.6 as built; §8.7 new (renderer, sizes, build time, cache); §11 grades on the card preview after Q4 (Decision 1) and §11.1 the control as built; §14 point 11 built. The `og.png` files exist in both modes; only public pages link them. |

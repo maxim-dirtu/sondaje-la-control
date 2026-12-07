@@ -1,0 +1,2 @@
+change_id,published_date,data_version,change_type,summary,pages,source_url,source_type,retrieved_at,verified,notes
+launch,,,launch,"Lansarea publică a site-ului: prima versiune publică a datelor, a constatărilor și a notelor provizorii ale institutelor.",/,https://github.com/maxim-dirtu/sondaje-la-control/blob/main/tasks/T-059-go-live.md,other,2026-12-07,false,"Written by T-057 before the launch. T-059 fills published_date and data_version once the first public deploy is live, and sets verified = true after checking them against the deploy."
