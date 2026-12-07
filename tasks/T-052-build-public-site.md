@@ -355,6 +355,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   both modes; the CSP has no `'unsafe-inline'`. The deploy workflow is
   manual only, pinned by SHA, and runs `reply-check --publication` and
   `wording-scan` before a public upload.
+- 2026-12-07 (coordinator), **owner decisions on PR #64:** no contact
+  address on the site for now (the about page links the repository's GitHub
+  issues until T-057); system fonts on the pages (T-055 adds the web fonts
+  with the image fonts); the 11 comparison pages are published at launch.
+  The owner reviewed the local pre-launch preview.
 
 ## Outcome
 **Status: review**, waiting for the owner's setup (deploy.md steps 1–6) and
