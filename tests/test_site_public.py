@@ -603,6 +603,20 @@ def test_public_pages_carry_the_og_tags_and_their_own_image(public) -> None:
     assert result.images.largest <= og.MAX_BYTES
 
 
+def test_every_preview_carries_the_caveat_band(site_data) -> None:
+    """sharing.md §7: C1 next to every number, C2, C3, C4 and C5 on every page preview."""
+    date = RO("caveat_band.data_date", date=RO.date("2026-12-02"))
+    method = RO("caveat_band.method", m_id="")
+    for route, share in _shares(site_data).items():
+        image = share.image
+        expected = route if share.shareable else routes.HOME
+        assert image.state and image.url == f"{ORIGIN}{expected}", route
+        assert image.footer.startswith(date), route
+        if share.shareable:
+            assert image.baseline and method in image.footer, route
+            assert not image.number or image.c1, route
+
+
 def test_pooled_previews_never_use_the_peer_baseline(site_data) -> None:
     """ADR-0016: a pooled m is a deviation from the result; the peer wording would be false."""
     peers = [

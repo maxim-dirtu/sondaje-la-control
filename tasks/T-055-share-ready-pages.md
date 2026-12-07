@@ -1,7 +1,7 @@
 ---
 id: T-055
 title: "Share-ready pages: Open Graph metadata, preview images, share actions"
-status: in-progress     # todo | in-progress | review | done | blocked | dropped
+status: review          # todo | in-progress | review | done | blocked | dropped
 phase: 5
 depends_on: [T-052]
 owner: agent (claude-opus)
@@ -93,22 +93,45 @@ on only in public mode.
 3. **How `og.png` states look** for insufficient data and for "no grade yet".
 
 ## Acceptance criteria
-- [ ] In public mode every shareable page has the metadata of §8.5 and an
+- [x] In public mode every shareable page has the metadata of §8.5 and an
       `og.png` that passes the size and weight checks. In pre-launch mode
       there is none of it (tested).
-- [ ] The caveat band of §7 is on every preview. Five sample previews (card,
+- [x] The caveat band of §7 is on every preview. Five sample previews (card,
       election, heatmap, comparison, single finding) are attached to the Log
       as files or paths.
-- [ ] Tests: a pooled `m` preview never uses the peer baseline; a metric
+- [x] Tests: a pooled `m` preview never uses the peer baseline; a metric
       without an interval never shows its sensitivity range as an interval.
-- [ ] The share actions work without any third-party request on page load
+- [x] The share actions work without any third-party request on page load
       (tested), and are absent in pre-launch mode.
-- [ ] The CI checks of §14 point 11 run and pass.
-- [ ] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+- [x] The CI checks of §14 point 11 run and pass.
+- [x] `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
       and `uv run sondaje validate` pass.
 
 ## Follow-ups
 Work discovered during the task, proposed for the coordinator to assign IDs.
+- **T-054 stage 2:** review the preview images (paths in the Log) and the
+  new copy keys (Log, "other choices"); decide whether grade previews go
+  public at launch (`sondaje site --withhold-grade-previews` withholds them);
+  try the share menu on real phones (device share menu, copy link, the
+  WhatsApp and X intents) and paste a preview link into the Facebook sharing
+  debugger and WhatsApp once a public deploy exists (T-059).
+- **Copy (T-051 / T-054):** `preview.metric_pooled` (used by the pooled
+  finding page and its preview) reads "Pe 1 alegeri" when a pair rests on one
+  election; it needs a count helper. `preview.pollster_description` is no
+  longer used (the card description is built from parts that also cover "no
+  final poll", "no grade" and a withheld grade): remove or reword it.
+- **T-056:** add "Folosește în articol" to the share control (it opens the
+  §10 panel); build `chart.png`, `chart-portrait.png` and `chart.svg` on
+  `sondaje.site.og` (`Canvas`, the fonts, `rasterise`, `render_images` and
+  its cache); the CSV `url` column can reuse `Share.route`.
+- **T-058:** `og.png` requests are a proxy for pasted links: per-page images
+  live at `{route}og.png`, the generic one at `/og.png`; no parameter was
+  added to share links (Q6).
+- **AGENTS.md §8 and the README map (coordinator):** `sondaje site
+  --image-cache`, `--withhold-grade-previews`; `wording-scan` source
+  `previews`; `src/sondaje/site/og.py`, `previews.py`, `fonts/`.
+- **Pages and images use different fonts** (system stack vs Inter): revisit
+  the page fonts if the budgets are ever raised (Decision 4).
 
 ## Log
 Dated entries: decisions, dead ends, sources, data discrepancies.
@@ -153,7 +176,7 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   2. **Build time and image count** (Decision 2): 179 images on the MVP data
      (178 shareable pages and the generic `/og.png`), 60–95 KB each (limit
      300 KB), 14 MB in all. Rendering runs in a process pool (from 24 new
-     images) and adds about 4 s to a build; the images are **cached between
+     images) and adds about 4.4 s to a 4.9 s build; the images are **cached between
      builds** in `build/og-cache/` (git-ignored), keyed by the SHA-256 of the
      SVG, the resvg-py version and the font files, so a cached PNG has the
      same bytes as a fresh one and an unchanged image costs nothing. Images
@@ -211,11 +234,72 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
   `site-check`: 0 issues in pre-launch mode; a public build with a temporary
   ledger outside the repository and `site-check --mode public`: 0 issues;
   `sondaje wording-scan`: 211 texts, 0 issues; focused tests pass.
+- 2026-12-07 (agent), **build time** (8 logical cores, MVP data, after the
+  pipeline): pages only 4.9 s (T-052: about 4 s; the preview models add
+  about 1 s); with the 179 images rendered fresh 9.3 s; with a warm cache
+  5.8 s. A script that calls `build_site` needs the usual
+  `if __name__ == "__main__":` guard on Windows (process pool); the CLI and
+  pytest have it.
+- 2026-12-07 (agent), **sample previews** (render with `uv run sondaje site
+  --skip-pipeline`; `build/` is git-ignored, so no copy is committed, as
+  sharing.md asks for none):
+  1. card: `build/site/institute/atlasintel/og.png` (no grade:
+     `build/site/institute/verifield/og.png`);
+  2. election: `build/site/alegeri/pres-2025-r1/og.png`;
+  3. heatmap: `build/site/efecte-de-casa/campanie/pres-2025-r1/og.png`
+     (pooled, against the result: `build/site/efecte-de-casa/finale/og.png`);
+  4. comparison: `build/site/comparatie/atlasintel/curs/sociopol/verifield/og.png`;
+  5. single finding: `build/site/constatari/atlasintel/george-simion/pres-2025-r1/campanie/og.png`
+     (states: insufficient data `…/atlasintel/aur/parl-2024-cd/campanie/og.png`,
+     no interval `…/atlasintel/aur/parl-2024-cd/finale/og.png`, "≈" and one
+     election `…/atlasintel/crin-antonescu/toate/finale/og.png`; generic
+     `build/site/og.png`).
+- 2026-12-07 (agent), **checks before review:** `uv sync`; `uv run pytest`
+  907 passed (4 min 15 s); `uv run ruff check .` and `uv run ruff format
+  --check .` clean; `uv run sondaje validate` 0 errors, 104 warnings (all
+  existing); `uv run sondaje pipeline` 11 steps ok; `uv run sondaje
+  wording-scan` 211 texts, 0 issues; `uv run sondaje site --skip-pipeline`
+  then `uv run sondaje site-check`: 187 HTML files, 0 issues; public build
+  `uv run sondaje site --skip-pipeline --mode public --ledger <tmp>
+  --record-routes --output <tmp>` then `uv run sondaje site-check --site
+  <tmp> --mode public`: 0 issues (the committed ledger is untouched).
+  `origin/main` has not moved (30ed4e6), so no rebase.
 
 ### Next steps
-- Full test suite, `validate`, the sample previews in the Log, Outcome,
-  status `review`.
+- Done: steps 1–10. The coordinator reviews; T-054 stage 2 reviews the
+  previews and the new copy (Follow-ups).
 
 ## Outcome
-Filled in when the task moves to `review`: what was delivered, key commits,
-known limitations.
+**Status: review.**
+
+- **Delivered:**
+  - `sondaje.site.og`: the renderer (SVG in Python, resvg through
+    `resvg-py` 0.5.0, the committed Inter 4.1 and Source Serif 4.005 fonts
+    only; text measured with fontTools; headlines never truncated; process
+    pool; content-addressed cache `build/og-cache/`).
+  - `sondaje.site.previews`: the preview contract (sharing.md §8.3), one
+    `Share` per page (`og:title`, `og:description`, caption, alt text and
+    the `og.png` model), result first (ADR-0016), the generic preview.
+  - Build: `og.png` for the 178 shareable pages and `/og.png` (both modes);
+    the §8.5 tags and the share control (`data-share-control`,
+    `/assets/share.js`) in public mode only; `--image-cache`,
+    `--withhold-grade-previews`. The campaign finding page shows the M-3.5
+    verdict its preview leads with.
+  - `site-check`: §14 point 11 (tags, `og:url` = canonical, images 1200 × 630
+    and ≤ 300 KB, share control by mode, non-canonical comparison links, the
+    excluded words in the `og:` text; the share script in the weight).
+  - `wording-scan`: source `previews` (`og:` text, captions, image text).
+  - Docs: sharing.md §8.3–§8.7, §11, §11.1, §14, changelog; site.md;
+    `src/sondaje/site/fonts/README.md`.
+- **Dependencies:** `resvg-py==0.5.0` (MIT; exact pin, the bytes depend on
+  it) and `fonttools` (MIT), in `pyproject.toml` and `uv.lock`. **Fonts:**
+  Inter 4.1 Regular, SemiBold, Bold and Source Serif 4.005 Regular (TTF,
+  unmodified, SIL OFL 1.1, licence texts committed).
+- **Key commits:** `c2fd7b5` (start), `3841a65` (dependencies, fonts),
+  `8945511` and `13b1e8e` (renderer, contract, share control, og tags),
+  `8c4de48` (site-check), `0ce8f44` (wording-scan), `391f143` (tests),
+  `d00dedb` (docs).
+- **Known limitations:** no "Folosește în articol" yet (T-056); the share
+  menu is not tried on a real phone (T-054); the pages keep the system fonts
+  (Decision 4); the printed URL in an image is shortened when long (the full
+  URL is in `og:url` and the alt text).
