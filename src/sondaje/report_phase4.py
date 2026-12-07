@@ -50,6 +50,7 @@ from sondaje.stats.bayes import (
     BayesResult,
     BayesSettings,
     compute_bayes,
+    needs_graded_fit,
 )
 
 if TYPE_CHECKING:
@@ -190,12 +191,25 @@ def compute_phase4(
     calibration = calibration_grid(prepared, market, prepare_window=prepare_window)
     trust: TrustResult | None = None
     trust_note = ""
+    graded_bayes = bayes
+    if needs_graded_fit(metrics, prepared.config):
+        graded_bayes = compute_bayes(
+            metrics,
+            prepared.config,
+            BayesSettings(),
+            nominations=prepared.nominations,
+            common_miss=campaign.common,
+            graded_only=True,
+        )
     tables = {
         "final_polls": metrics.final_polls,
         "relative_accuracy": run.relative.relative_accuracy,
-        "bias": bayes.bias,
-        "house_election_error": bayes.house_election_error,
-        "bayes_diagnostics": bayes.diagnostics,
+        "bias": graded_bayes.bias,
+        "house_election_error": graded_bayes.house_election_error,
+        "bayes_diagnostics": graded_bayes.diagnostics,
+        "bias_all": bayes.bias,
+        "house_election_error_all": bayes.house_election_error,
+        "bayes_diagnostics_all": bayes.diagnostics,
         "convergence": convergence.flags,
         "herding": herding.ratios,
         "verdicts": campaign.verdicts,

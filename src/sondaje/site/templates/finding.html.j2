@@ -6,6 +6,7 @@
   <p class="eyebrow">{{ t('finding.eyebrow') }} · {{ label }}</p>
   <h1><a href="{{ house_route }}">{{ house }}</a> · {{ party(entity, swatch) }}</h1>
   <p class="question">{{ t('heatmap.question') }}</p>
+  {% if annulled_notice %}<p class="callout callout--caveat" data-annulled="true">{{ annulled_notice }}</p>{% endif %}
   {{ takeaway(t, finding, meta, ['noci']) }}
 </div>
 <div class="selectors">

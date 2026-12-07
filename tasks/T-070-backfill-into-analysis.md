@@ -139,7 +139,11 @@ Dated entries: decisions, dead ends, sources, data discrepancies.
      modes), all checks; Outcome.
 
 ## Next steps
-- Step 1 running; then step 2.
+- Steps 1-6 coded (not yet tested): config, graded fit, trust scope and G1,
+  `provisional` rule (weights not validated), prep `election_status`, site
+  notice and names, stale rows dropped. Next: run the test suite and fix
+  the pinned outputs; report section 12 text; METHODOLOGY/AGENTS docs;
+  before/after table in the Log.
 
 ## Outcome
 Filled in when the task moves to `review`: what was delivered, key commits,

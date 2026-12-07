@@ -123,21 +123,26 @@ def real_pipeline(tmp_path_factory: pytest.TempPathFactory) -> RealPipeline:
 
 @contextlib.contextmanager
 def real_scope() -> Iterator[None]:
-    """The real default analysis scope (:data:`sondaje.config.MVP_ELECTIONS`, T-061), for code
-    that runs on the real ``data/``."""
+    """The real default analysis and grade scopes (:data:`sondaje.config.ANALYSIS_ELECTIONS`,
+    T-061; :data:`sondaje.config.GRADED_ELECTIONS`, T-070), for code that runs on the real
+    ``data/``."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(config_module, "DEFAULT_ANALYSIS_ELECTIONS", config_module.MVP_ELECTIONS)
+        patch.setattr(
+            config_module, "DEFAULT_ANALYSIS_ELECTIONS", config_module.ANALYSIS_ELECTIONS
+        )
+        patch.setattr(config_module, "DEFAULT_GRADED_ELECTIONS", config_module.GRADED_ELECTIONS)
         yield
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _fixture_scope() -> Iterator[None]:
-    """Fictitious data (2099 elections, synthetic IDs) is analysed whole: for the test session the
-    default analysis scope is every registered election (T-061). Code on the real ``data/``
-    restores the real default with :func:`real_scope` (``real_pipeline``, the tests that use it,
-    and the tests marked ``real_scope``)."""
+    """Fictitious data (2099 elections, synthetic IDs) is analysed and graded whole: for the test
+    session the default analysis and grade scopes are every registered election (T-061, T-070).
+    Code on the real ``data/`` restores the real defaults with :func:`real_scope`
+    (``real_pipeline``, the tests that use it, and the tests marked ``real_scope``)."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(config_module, "DEFAULT_ANALYSIS_ELECTIONS", None)
+        patch.setattr(config_module, "DEFAULT_GRADED_ELECTIONS", None)
         yield
 
 
